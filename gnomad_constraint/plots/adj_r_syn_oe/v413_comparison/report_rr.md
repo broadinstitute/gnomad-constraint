@@ -1,0 +1,298 @@
+# The regional mutation rate (rr) in v4.1.3 constraint
+
+**What rr is.** The pipeline's expected counts come from per-context mutation rates and
+coverage, so they miss regional variation in mutation rate (GC content, recombination and
+similar). rr is a factor per 1 kb window and trinucleotide context that multiplies each
+site's expected count:
+
+- **Model:** per context, a logistic model of where synonymous de novo mutations
+  (Satterstrom 2026 ASD and DDD) fall against a 5% sample of synonymous sites absent from
+  gnomAD exomes, using 13 genomic features at 4 scales (1 kb to 1 Mb; CpG contexts leave out
+  the 5 methylation-correlated ones). Training sites are in the plateau models' coverage
+  range, outside genes with a QC flag.
+- **Penalty:** a ridge penalty, tuned by fitting on odd chromosomes and scoring on even
+  ones, and vice versa.
+- **Normalization:** rr is divided by its expected-weighted mean over each context's exome
+  synonymous Ensembl MANE Select sites, so their total expected count doesn't change.
+- **Scope:** the genomic features cover chr1-22, so chrX and chrY get rr 1.
+- **Use:** rr multiplies the per-variant expected counts before aggregation, and every
+  metric is recomputed (`.rr` outputs).
+
+This compares a full-scale v4.1.3 run **without rr** with two rr variants. The run without
+rr differs from v4.1.2 by #51's fixes, covered in [the fixes report](report_v413_fixes.md).
+
+| Run | What it is | Output |
+|---|---|---|
+| **v4.1.3, no rr** | v4.1.1's settings with every fix merged | `gs://gnomad/v4.1.3/constraint_final_fixes/` |
+| **rr, ridge 0.3** | every feature, tuned ridge penalty (0.3), normalized | `…_rr_ridge/` |
+| **rr, Gnocchi way** | Bonferroni feature screen, no ridge penalty, unnormalized (`--rr-feature-selection bonferroni --rr-penalties 0 --skip-rr-normalization`) | `…_rr_gnocchi/` |
+
+Unless stated otherwise, the numbers are over the Ensembl MANE Select transcripts, and
+"ranked" means having a LOEUF decile.
+
+## What makes each variant
+
+All the differences from the run without rr come from the rr factor on expected counts.
+
+| Variant | What makes it | PR / commit | Impact shown in |
+|---|---|---|---|
+| Both | DNM and genomic-feature imports | [#64](https://github.com/broadinstitute/gnomad-constraint/pull/64) (merged, [18edb24](https://github.com/broadinstitute/gnomad-constraint/commit/18edb246f16f4c6ec524f34ddd1f1d4e7320fb1b)) | inputs to rr only |
+| Both | rr models and rates per window | [gnomad_methods #863](https://github.com/broadinstitute/gnomad_methods/pull/863) | [§1 / Fig. 1, 2](#s1) |
+| Both | rr training steps and `--compute-rr` | [#66](https://github.com/broadinstitute/gnomad-constraint/pull/66) | [§1 / Fig. 1, 2](#s1) |
+| Both | rr applied to expected counts before aggregation | [#65](https://github.com/broadinstitute/gnomad-constraint/pull/65) | [§1 / Fig. 1, 2](#s1) |
+| Ridge 0.3 | Ridge penalty and its tuning | [gnomad_methods #867](https://github.com/broadinstitute/gnomad_methods/pull/867) | [Fig. 1](#fig1), [§2](#s2) |
+| Gnocchi way | Feature screen ([gnomad_methods #867](https://github.com/broadinstitute/gnomad_methods/pull/867)); `--rr-feature-selection`, `--skip-rr-normalization` ([#66](https://github.com/broadinstitute/gnomad-constraint/pull/66)) | [#66](https://github.com/broadinstitute/gnomad-constraint/pull/66), [gnomad_methods #867](https://github.com/broadinstitute/gnomad_methods/pull/867) | [Fig. 1](#fig1), [§2](#s2) |
+
+Synonymous fit of each variant: [§2 / Fig. 3](#s2), [noise and outliers / Fig. 4](#s2-1),
+[s_het / Fig. 5](#s2-2), [gene lists / Fig. 6](#s2-3), [known genes / Fig. 7](#s3).
+
+## Summary
+
+- **rr with the ridge penalty** moves LOEUF by a median +1.8% (5-95%: -10% to +6%), and
+  20% of MANE Select transcripts change decile. **The Gnocchi way** moves it more
+  (-12% to +7.5%; 25% change decile).
+- **Ridge fits synonymous counts best.** On the core set (autosomal, no gene flag, ≥ 20
+  expected) the noise (mean z²) drops from 3.51 to 2.82 with ridge, against 3.10 for
+  Gnocchi. Unflagged synonymous outliers halve with ridge (76 → 38).
+- **Synonymous o/e by s_het decile is nearly flat in every run** (range 0.024-0.036), so
+  the climb in the top LOEUF decile mostly comes from how LOEUF sorts genes. The gene lists
+  barely move under either variant. On this evidence ridge is the one to ship.
+- **Sanity checks:** 17 well-known haploinsufficient genes keep their deciles in every
+  run. The biggest rr movers are small genes on chr16 and chr19 at the unconstrained end.
+
+---
+
+<a id="s1"></a>
+## 1. How rr moves LOEUF
+
+<a id="fig1"></a>
+
+![LOEUF, no rr vs each rr variant](figures/rr/fig1_loeuf_change.png)
+
+*Data: Ensembl MANE Select transcripts with a LOEUF in the run without rr and in the rr
+run (17,818 ranked in both); c's medians per decile of the run without rr, with
+bootstrap 95% CIs.*
+
+<a id="fig2"></a>
+
+![LOEUF, no rr vs each rr variant, per transcript](figures/rr/fig2_loeuf_scatter.png)
+
+*Data: the same transcripts, one point each; the line is y = x.*
+
+- **Where rr acts (c):** ridge raises LOEUF most in the middle deciles (median
+  +2.0-2.5%) and least in decile 9 (+0.4%). Gnocchi's medians stay under +1%.
+- **The 0.3 penalty was chosen by the tuning**, at full scale, over the default grid
+  0.05-1.0 (lowest held-out log loss); it isn't the `RR_RIDGE_PENALTY` fallback.
+- **Ridge:** median +1.8%, 5-95% -10.2% to +6.4%. 3,632 of 17,818 ranked MANE Select
+  transcripts (20.4%, 95% CI 19.8-21.0%) change decile. The left tail is genes whose
+  expected count rose; the largest are small genes on chr16 and chr19. The normalization
+  factors are 1.000-1.020.
+- **Gnocchi way:** 14 contexts keep 1-5 features after the Bonferroni screen. All
+  14 models converge, and the other 18 contexts get rr 1. LOEUF moves the most: 5-95%
+  -12.2% to +7.5%, and 4,507 (25.3%, 95% CI 24.7-25.9%) change decile. rr isn't
+  normalized, so totals shift too: synonymous o/e over MANE Select goes from 1.020 to 1.006.
+
+<details><summary>Click to expand: the numbers, and the biggest movers</summary>
+
+| LOEUF change vs no rr | 1% | 5% | 25% | 50% | 75% | 95% | 99% | \|change\| > 5% | change decile |
+|---|---|---|---|---|---|---|---|---|---|
+| ridge 0.3 | -16.6% | -10.2% | -1.3% | +1.8% | +4.2% | +6.4% | +7.7% | 5,189 | 3,632 |
+| Gnocchi way | -19.1% | -12.2% | -3.6% | +0.2% | +3.8% | +7.5% | +9.6% | 6,603 | 4,507 |
+
+Biggest LOEUF changes (MANE Select, ≥ 10 expected pLoF):
+
+| Variant | Gene | chr | obs | exp: no rr → rr | LOEUF: no rr → rr | decile |
+|---|---|---|---|---|---|---|
+| ridge | HES4 | 1 | 17 | 10.6 → 13.8 | 2.40 → 1.84 | 9 → 9 |
+| ridge | JMJD8 | 16 | 56 | 37.4 → 51.1 | 1.87 → 1.37 | 9 → 8 |
+| ridge | IZUMO4 | 19 | 51 | 36.8 → 50.5 | 1.75 → 1.28 | 9 → 7 |
+| Gnocchi | HES4 | 1 | 17 | 10.6 → 15.2 | 2.40 → 1.68 | 9 → 9 |
+| Gnocchi | JMJD8 | 16 | 56 | 37.4 → 54.2 | 1.87 → 1.29 | 9 → 8 |
+| Gnocchi | GPX4 | 19 | 28 | 27.6 → 43.2 | 1.39 → 0.89 | 8 → 4 |
+
+</details>
+
+---
+
+<a id="s2"></a>
+## 2. Which rr to ship
+
+<a id="fig3"></a>
+
+![Synonymous o/e by LOEUF decile, and dispersion](figures/rr/fig3_syn_oe_noise.png)
+
+*Data: Ensembl MANE Select transcripts; a and c the ranked ones by each run's own LOEUF
+decile (about 1,780 per decile); b all 18,341 with a synonymous expected count in every
+run (open) and the 17,027 core ones (filled: autosomal, no gene flag, ≥ 20 expected);
+d the core set. Noise is the mean z² with expected rescaled to the observed total. a:
+Poisson 95% CIs; b-d: bootstrap 95% CIs; d pairs each transcript with itself.*
+
+- **a, c. Synonymous o/e should be flat across LOEUF deciles.** Without rr it climbs at
+  the unconstrained end, to 1.114 in decile 9. Ridge and Gnocchi bring that down to
+  1.091 and 1.076, cutting the range across deciles from 0.113 to 0.087 and 0.086.
+  Gnocchi's whole curve sits lower because its rr isn't
+  normalized.
+- **b. Noise** (1 would be Poisson). Core set: 3.51 without rr, 2.82 ridge, 3.10 Gnocchi.
+  All transcripts: 5.00, 4.29, 4.56.
+- **d. Ridge's drop is clearly the largest** when each transcript is compared with itself:
+  -0.69 (95% CI -0.79 to -0.60), against -0.41 (-0.51 to -0.33) for Gnocchi.
+- **Caveat:** the rr background is gnomAD-absent synonymous sites, so these synonymous
+  checks aren't fully independent of rr's training data. The gene lists below are.
+
+<a id="s2-1"></a>
+### 2.1 Why the noise numbers differ, and the outliers
+
+<a id="fig4"></a>
+
+![Noise by gene size, its parts, and the outliers](figures/rr/fig4_noise_outliers.png)
+
+*Data: a the 17,027 core transcripts by expected synonymous count (517 to 6,115 per bin);
+b and c all 18,341 MANE Select transcripts; outliers are |z| > 8.*
+
+- **a. Noise grows with gene size**: 1.1 at 20-50 expected, 12.7 at ≥ 800 without rr. The
+  error is a mutation-rate misestimate that scales with the count, not Poisson noise, so the
+  mean is driven by large genes. rr cuts it most there (12.7 → 8.8 with ridge).
+- **b. Over all transcripts, about 1.8 of the 5.0 is 247 outliers** (1.3% of transcripts)
+  and 0.6 is flagged, chrX/Y or small transcripts. That is why the all-transcript noise
+  (~5) is so much higher than the core set's (~3.5). The earlier rr follow-up report's 2.91
+  (no rr) used a similar core set on a different synonymous count export; its ridge
+  drop (−16%) is close to this one (−20%).
+- **c. The outliers rr can fix are the unflagged excesses**: 76 without rr, 38 ridge, 51
+  Gnocchi. The ~128 low-mapping-quality
+  deficits, 24 histone genes and ~17 low-coverage excesses don't move.
+
+<a id="s2-2"></a>
+### 2.2 By s_het decile
+
+<a id="fig5"></a>
+
+![Synonymous o/e and rr's LOEUF change by s_het decile](figures/rr/fig5_shet.png)
+
+*Data: 16,901 autosomal Ensembl MANE Select transcripts without a gene flag that have a
+gnomAD v4 LoF s_het (Kar et al. 2026, Supplementary Table 3, posterior mean); decile 0 =
+highest s_het. a: Poisson 95% CIs; b: bootstrap 95% CIs of the median.*
+
+- **a. Binned by s_het, synonymous o/e is nearly flat in every run**: range 0.028 without
+  rr, 0.025 ridge, 0.036 Gnocchi (whose level is lower, unnormalized). The
+  top LOEUF decile's 1.11 is mostly how LOEUF sorts genes, so the LOEUF-decile flattening
+  above is weak evidence for either variant.
+- **b. Ridge raises LOEUF about evenly across s_het deciles** (median +1.6% in decile 0 to
+  +2.5% in decile 9); Gnocchi by 0.2-1.5%.
+
+<a id="s2-3"></a>
+### 2.3 Gene lists
+
+<a id="fig6"></a>
+
+![Gene lists by LOEUF decile](figures/rr/fig6_gene_lists.png)
+
+*Data: ranked Ensembl MANE Select transcripts of each list's genes; the share in the
+decile(s) where the list should sit, with 95% Wilson intervals.*
+
+<a id="fig6b"></a>
+
+![Gene lists across all deciles](figures/rr/fig6b_gene_lists_by_decile.png)
+
+*Data: the same genes, the share of each list in every LOEUF decile.*
+
+- **The gene lists barely move under either variant; every interval overlaps.**
+  Haploinsufficient genes in decile 0: 65.6% no rr, 67.2% ridge, 67.2% Gnocchi; 311 genes,
+  so 1.6 points is 5 genes. Olfactory receptors in decile 9: 59% no rr, 62.5% ridge, 63%
+  Gnocchi.
+- So rr reshuffles LOEUF within deciles more than it changes which genes look
+  constrained. The case for it rests on the synonymous noise and outliers.
+
+**For discussion:** ridge fits synonymous counts best (noise and outliers), keeps every
+context's model, and stays normalized. Gnocchi drops 18 contexts' models and shifts totals.
+Ridge is the one to ship.
+
+<details><summary>Click to expand: the numbers</summary>
+
+| Synonymous o/e by LOEUF decile | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | range |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| no rr | 1.000 | 1.003 | 1.012 | 1.006 | 1.007 | 1.008 | 1.026 | 1.044 | 1.074 | 1.114 | 0.113 |
+| ridge 0.3 | 1.004 | 1.006 | 1.011 | 1.010 | 1.007 | 1.017 | 1.024 | 1.042 | 1.061 | 1.091 | 0.087 |
+| Gnocchi way | 0.990 | 0.990 | 0.995 | 0.998 | 0.994 | 1.002 | 1.011 | 1.032 | 1.049 | 1.076 | 0.086 |
+
+| Run | noise, core (17,027) | noise, all (18,341) | unflagged excess outliers | all outliers | total synonymous o/e |
+|---|---|---|---|---|---|
+| no rr | 3.51 | 5.00 | 76 | 247 | 1.020 |
+| ridge 0.3 | 2.82 | 4.29 | 38 | 209 | 1.020 |
+| Gnocchi way | 3.10 | 4.56 | 51 | 221 | 1.006 |
+
+| Synonymous o/e by s_het decile | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | range |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| no rr | 1.030 | 1.025 | 1.024 | 1.027 | 1.018 | 1.024 | 1.023 | 1.030 | 1.032 | 1.045 | 0.028 |
+| ridge 0.3 | 1.030 | 1.024 | 1.020 | 1.024 | 1.020 | 1.027 | 1.022 | 1.028 | 1.036 | 1.045 | 0.025 |
+| Gnocchi way | 1.013 | 1.009 | 1.002 | 1.009 | 1.005 | 1.015 | 1.010 | 1.015 | 1.024 | 1.039 | 0.036 |
+
+| Gene list (n) | Decile(s) | no rr | ridge | Gnocchi |
+|---|---|---|---|---|
+| Haploinsufficient (311) | 0 | 65.6% | 67.2% | 67.2% |
+| Autosomal dominant (694) | 0 | 22.2% | 22.2% | 21.8% |
+| Autosomal recessive (1,143) | 0-1 | 7.8% | 7.5% | 7.1% |
+| Olfactory receptors (120) | 9 | 59.2% | 62.5% | 63.3% |
+| Homozygous LoF tolerant (301) | 9 | 12.6% | 14.0% | 14.3% |
+
+</details>
+
+---
+
+<a id="s3"></a>
+## 3. Gene sanity checks
+
+<a id="fig7"></a>
+
+![Well-known haploinsufficient genes](figures/rr/fig7_known_genes.png)
+
+*Data: the Ensembl MANE Select transcript of 17 well-known haploinsufficient genes,
+sorted by LOEUF without rr; the grey bar is the pLoF o/e 90% CI without rr.*
+
+- All 17 genes keep their decile in every run: decile 0, except NF1 (decile 1) and PTEN
+  (decile 2). SHANK3 has no Ensembl MANE Select row in these releases, so it's left
+  out.
+- The largest rr shifts here are PTEN (0.60 → 0.64 with ridge or Gnocchi), TSC2
+  (0.20 → 0.17) and ANKRD11 (0.13 → 0.12 with ridge, 0.11 with Gnocchi).
+
+<details><summary>Click to expand: LOEUF per gene</summary>
+
+| Gene | no rr | ridge | Gnocchi |
+|---|---|---|---|
+| SCN2A | 0.155 | 0.163 | 0.164 |
+| SYNGAP1 | 0.125 | 0.127 | 0.125 |
+| ARID1B | 0.193 | 0.193 | 0.192 |
+| CHD8 | 0.151 | 0.157 | 0.154 |
+| DYRK1A | 0.199 | 0.207 | 0.208 |
+| ANKRD11 | 0.132 | 0.117 | 0.112 |
+| KMT2D | 0.135 | 0.137 | 0.133 |
+| NSD1 | 0.150 | 0.149 | 0.148 |
+| PTEN | 0.603 | 0.639 | 0.643 |
+| NF1 | 0.439 | 0.458 | 0.451 |
+| TSC2 | 0.197 | 0.174 | 0.174 |
+| SCN1A | 0.108 | 0.113 | 0.114 |
+| STXBP1 | 0.100 | 0.100 | 0.096 |
+| FOXP1 | 0.236 | 0.246 | 0.248 |
+| MED13L | 0.060 | 0.062 | 0.061 |
+| KMT2A | 0.071 | 0.072 | 0.071 |
+| EHMT1 | 0.158 | 0.151 | 0.150 |
+
+</details>
+
+---
+
+## How this was made
+
+- **Runs:** `--version 4.1.3`, from `--prepare-context-ht` on, with v4.1.1's settings and
+  every open PR merged (gnomad-constraint #51, #64-#67; gnomad_methods #863, #865, #867).
+  The rr variants share the upstream Tables and differ only from `--create-rr-training-set`
+  on.
+- **Data:** `scripts/export_release_compare.py` (Dataproc) writes one slim table per
+  release to `data/`.
+- **Analysis:** `scripts/analysis.py` (run from this folder) makes the figures in
+  `figures/rr/` and writes `figures/numbers.json`.
+- **s_het:** gnomAD v4 LoF s_het, Kar et al. 2026, Supplementary Table 3 (posterior mean),
+  in `data/shet/`.
+- **Gene lists:** [macarthur-lab/gene_lists](https://github.com/macarthur-lab/gene_lists/tree/fcc849637bd71e683bffc618e1a48081a8df08f8/lists):
+  - haploinsufficient: the three 2016 curated haploinsufficiency lists plus ClinGen level 3
+    (2018);
+  - `all_ad`, `all_ar`, `olfactory_receptors`, and `homozygous_lof_tolerant_twohit`.
