@@ -303,13 +303,78 @@ sites with a saturating curve in place of each straight line (Section 8).*
   ranking by μ, like the benchmark's, sees the top row.
 - **In every panel, most of the spread is between substitution types at the same μ**, not
   along μ: at the same point in the ranking, C>G contexts sit high and C>A and A>T
-  contexts low. A ranking by μ alone can't separate those. Fig. 7c puts a number on it.
+  contexts low. A ranking by μ alone can't separate those. Fig. 10c puts a number on it.
 
-Three more views across releases:
+Figs. 7 and 8 show the same ranking cumulatively: the O/E of the first q% of sites as more
+are added, least mutable first, so 1 − O/E is D(−μ) at a cutoff of q. Fig. 7 colours by
+substitution type, and Fig. 8 gives each context its own shade in a and its own row in b.
+Fig. 7 comes twice: with a linear x, which shows the whole range, and with a log x, which
+spreads out the least mutable sites the benchmark looks at. Fig. 8 uses the log x.
 
 <a id="fig7"></a>
 
-![D at every cutoff, the cumulative observed-minus-expected gap, and the share of context spread that is a function of μ](figures/fig7_continuous.png)
+![Cumulative O/E of the least mutable sites under the released model and the saturating curves, and what they are made of, by substitution type, linear x](figures/fig7_cumulative_substitution_linear.png)
+
+![The same as above, log x](figures/fig7_cumulative_substitution_log.png)
+
+<a id="fig8"></a>
+
+![Cumulative O/E coloured by context, and the share of the first q% from each context, one row per context](figures/fig8_cumulative_context_log.png)
+
+*Data: the v4.1.3 training sites of Fig. 2. x: the first q% of sites ranked by μ, on a
+linear scale (first image of Fig. 7) or a log scale (second image, and Fig. 8). a:
+cumulative O/E (relative to all) under the released model as each context is added,
+coloured by its substitution type (Fig. 7) or by context (Fig. 8, shades within a
+substitution type); the dashed black line is the same under the saturating curves. b: the
+share of the first q% of sites from each substitution type (Fig. 7) or from each context
+(Fig. 8: one row per context, grouped by substitution type with labels in its colour and
+ordered by μ within each type, blank until the ranking reaches it; m0–m2 are the
+methylation levels of CpG sites). It depends only on the ranking by μ, so it is the same
+under either model.*
+
+- **b. Ranking by μ samples a handful of contexts, not a spread of mutation rates.** The
+  first 1.3% of sites is a single context, C[A>T]A. The least mutable 5% is 9 contexts:
+  about a quarter of it is C[A>T]A and about 80% is A>T. So the 5% number mostly reflects
+  how well those few contexts are calibrated.
+- **a. Under the released model the shortfall is largest there and narrows as contexts are
+  added:** cumulative O/E is 0.79 for the first context, 0.82 at 5%, 0.84 at 10% and about
+  0.90 at 20%. It reaches 1 at about 58% of sites, rises to 1.03 around 75% as the C>T
+  contexts come in, and ends at 1 by definition.
+- **a, dashed. Under the saturating curves it is 0.98–1.00 over the first 10% of sites**
+  and 0.96–1.02 throughout, for the same contexts. So the shortfall in the tail comes
+  mostly from the straight line, not from A>T as a type; A>T's own offset (Section 8)
+  shows in the more mutable A>T contexts.
+
+Fig. 9 shows the same ranking as bars: where each context sits along it, with CpG
+transitions split by methylation level.
+
+<a id="fig9"></a>
+
+![Where each context sits in the ranking by μ, with CpG transitions by methylation level and a zoom on the last 3%](figures/fig9_context_intervals.png)
+
+*Data: as Fig. 8. a: as Fig. 8a, coloured by substitution type, with CpG transitions in
+greys by methylation level. b: each context as a bar over the stretch of the ranking it
+occupies (log x), grouped by substitution type and ordered by μ within each type. c: the
+last 3% of the ranking on a linear x, where the CpG transitions sit (shaded at the right
+edge of b). m0–m2 are methylation levels, m0 unmethylated.*
+
+- **b. The least mutable contexts are A>T, then A>C.** The first 5% is 5 A>T contexts (79%
+  of its sites) and 4 A>C contexts. The other types come in much later: C>G at about 18%,
+  C>A 19%, A>G 41% and C>T 66%.
+- **c. Methylation only splits the CpG transitions, and all of them sit in the last 3% of
+  the ranking.** Even unmethylated CpG transitions (μ from 1.5 × 10⁻⁸) are more mutable
+  than every other site (at most 1.14 × 10⁻⁸). In order: m0 at 97.1–97.8%, m1 at
+  97.8–98.2%, m2 at 98.2–100%. So methylation doesn't reach the least mutable tail or
+  D(−μ); it matters at the other end, where the CpG line passes 1 (Section 5).
+- **CpG transversions are not split by methylation.** The 8 transversion contexts at CpG
+  sites (e.g. G[C>A]G, C[C>G]G) have one rate each in the model and sit between 53% and
+  91% of the ranking.
+
+Three more views across releases:
+
+<a id="fig10"></a>
+
+![D at every cutoff, the cumulative observed-minus-expected gap, and the share of context spread that is a function of μ](figures/fig10_continuous.png)
 
 *Data: as Fig. 2. a: D for the first q% of sites ranked by μ, from either end. b: the
 difference between cumulative observed and cumulative expected counts, each as a share of
@@ -335,9 +400,9 @@ by up to 20% in the least mutable 1–5% of sites, and very little across the re
 
 ## 7. How much it matters, and when
 
-<a id="fig8"></a>
+<a id="fig11"></a>
 
-![Where −μ sits among the 18 Genetics Gym methods](figures/fig8_methods.png)
+![Where −μ sits among the 18 Genetics Gym methods](figures/fig11_methods.png)
 
 *Data: the Genetics Gym note, section 8.4: D under the current expected counts, and under
 the note's full model with the missense stratification ("corrected").*
@@ -386,9 +451,9 @@ A few things to keep in mind when reading D(−μ) on missense:
 
 ## 8. A simple fix: a saturating curve instead of each straight line
 
-<a id="fig9"></a>
+<a id="fig12"></a>
 
-![The straight plateau lines against saturating curves fit to the same sites](figures/fig9_saturating.png)
+![The straight plateau lines against saturating curves fit to the same sites](figures/fig12_saturating.png)
 
 *Data: the training sites of Fig. 2. Each straight line replaced by 1 − exp(−(a + b·μ)),
 fit by binomial likelihood to the same group (non-CpG, CpG) of the same sites; the same

@@ -26,6 +26,9 @@ import report_style as rs  # noqa: E402
 
 rs.apply(15)
 import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.colors import LinearSegmentedColormap, LogNorm, to_rgb  # noqa: E402
+from matplotlib.gridspec import GridSpec  # noqa: E402
+from matplotlib.patches import Patch  # noqa: E402
 
 VERSIONS = ["v2.1.1", "v4.1.1", "v4.1.3"]
 VC = {"v2.1.1": rs.MUTED, "v4.1.1": rs.SECONDARY, "v4.1.3": rs.INK}
@@ -627,7 +630,7 @@ def fig_plateau(res: dict, coefs: dict, sat: dict, summ: dict) -> dict:
 
 
 def fig_methods(j: pd.DataFrame) -> dict:
-    """Fig. 8: where -mu sits among the 18 methods, and how much his correction moves them."""
+    """Fig. 11: where -mu sits among the 18 methods, and how much his correction moves them."""
     m = j[j.table == "methods"]
     wide = m.pivot_table(index="setup", columns=["scope", "stratum"], values="value")
     wide = wide.sort_values(("GW", "current"))
@@ -668,7 +671,7 @@ def fig_methods(j: pd.DataFrame) -> dict:
     rs.panel(ax[1], "b", "How much each method moves")
     rs.finish(ax[1], grid="x")
     fig.tight_layout(w_pad=2.0)
-    rs.save(fig, FIG / "fig8_methods.png")
+    rs.save(fig, FIG / "fig11_methods.png")
     meth = wide.drop(index=mu)
     return {
         "spearman_GW": float(
@@ -784,7 +787,7 @@ def fig_cpg(res: dict, coefs: dict, sat: dict, summ: dict) -> None:
 
 
 def fig_continuous(summ: dict) -> None:
-    """Fig. 7: D at every cutoff, the cumulative observed-vs-expected gap, and the mu trend's share."""
+    """Fig. 10: D at every cutoff, the cumulative observed-vs-expected gap, and the mu trend's share."""
     fig, ax = plt.subplots(
         1, 3, figsize=(13, 4.6), gridspec_kw={"width_ratios": [1.2, 1.2, 0.8]}
     )
@@ -851,7 +854,7 @@ def fig_continuous(summ: dict) -> None:
     rs.panel(ax[2], "c", "How much is μ")
     rs.finish(ax[2])
     fig.tight_layout(w_pad=2.0)
-    rs.save(fig, FIG / "fig7_continuous.png")
+    rs.save(fig, FIG / "fig10_continuous.png")
 
 
 SUBST = ["A>C", "A>G", "A>T", "C>A", "C>G", "C>T", "CpG C>T"]
@@ -1196,7 +1199,7 @@ def fig_abstract(summ: dict, j: pd.DataFrame) -> None:
 
 
 def fig_saturating(summ: dict) -> None:
-    """Fig. 9: the straight plateau lines against saturating curves fit to the same sites."""
+    """Fig. 12: the straight plateau lines against saturating curves fit to the same sites."""
     fig, ax = plt.subplots(
         1, 3, figsize=(13, 4.6), gridspec_kw={"width_ratios": [1.25, 1.2, 1.0]}
     )
@@ -1295,7 +1298,7 @@ def fig_saturating(summ: dict) -> None:
     rs.panel(ax[2], "c", "Same sites, same groups")
     rs.finish(ax[2])
     fig.tight_layout(w_pad=2.0)
-    rs.save(fig, FIG / "fig9_saturating.png")
+    rs.save(fig, FIG / "fig12_saturating.png")
 
 
 def summarize_short(g: pd.DataFrame, tot: float) -> dict:
@@ -1317,6 +1320,444 @@ def summarize_short(g: pd.DataFrame, tot: float) -> dict:
             for c in CLASSES
         },
         "cpg_max_pred": float(g[g.cpg].pred.max()),
+    }
+    return out
+
+
+CUM_XMIN = 0.1
+"""Smallest share of sites (in %) shown on the cumulative figures' log axis."""
+
+
+def context_label_expr(g: pd.DataFrame) -> pd.Series:
+    """Label each context as 5'[ref>alt]3', e.g. C[A>T]A.
+
+    CpG sites also get their methylation level, e.g. A[C>T]G m2.
+    """
+    lab = g.context.str[0] + "[" + g.ref + ">" + g.alt + "]" + g.context.str[2]
+    return lab + np.where(g.cpg, " m" + g.methylation_level.astype(str), "")
+
+
+def context_colours(g: pd.DataFrame) -> dict:
+    """Give each context a shade of its substitution type's colour, alternating along mu."""
+    shades = [0.0, 0.45, -0.35, 0.65, -0.55, 0.25, -0.15]
+    out, seen = {}, {}
+    for _, r in g.iterrows():
+        k = seen.get(r.subst, 0)
+        seen[r.subst] = k + 1
+        base = np.array(to_rgb(SUBST_C[r.subst]))
+        t = shades[k % len(shades)]
+        c = base + (1 - base) * t if t > 0 else base * (1 + t)
+        out[r.lab] = tuple(np.clip(c, 0, 1))
+    return out
+
+
+def cumulative_segments(g: pd.DataFrame, tot: float, n: int = 40) -> list:
+    """Cumulative O/E of the first q of sites, sampled inside each context, one segment each."""
+    segs, o0, e0 = [], 0.0, 0.0
+    for _, r in g.iterrows():
+        f = np.linspace(0, 1, n)
+        q = r.q_lo + f * (r.q_hi - r.q_lo)
+        e = e0 + f * r.exp
+        y = np.where(e > 0, (o0 + f * r.obs) / np.where(e > 0, e, 1) / tot, np.nan)
+        segs.append((q, y, r))
+        o0 += r.obs
+        e0 += r.exp
+    return segs
+
+
+SHARE_CMAP = LinearSegmentedColormap.from_list(
+    "share", ["#dcdcd8", "#898781", "#0b0b0b"]
+)
+SHARE_CMAP.set_under("#dcdcd8")
+SHARE_CMAP.set_bad("white")
+
+
+def context_share_heatmap(bx: plt.Axes, g: pd.DataFrame, log: bool) -> None:
+    """Fig. 8b: share of the first q% of sites from each context, one row per context.
+
+    Rows are grouped by substitution type (in SUBST order, labels in its colour) and
+    ordered by mu within each type; a context's row is blank until it enters the ranking.
+    """
+    edges = np.geomspace(CUM_XMIN / 100, 1, 401) if log else np.linspace(0, 1, 501)
+    mid = np.sqrt(edges[:-1] * edges[1:]) if log else (edges[:-1] + edges[1:]) / 2
+    frac = np.clip(
+        (np.minimum(g.q_hi.values[:, None], mid[None, :]) - g.q_lo.values[:, None])
+        / (g.q_hi - g.q_lo).values[:, None],
+        0,
+        1,
+    )
+    w = frac * g.pos.values[:, None]
+    share = w / w.sum(axis=0, keepdims=True)
+    order = sorted(range(len(g)), key=lambda i: (SUBST.index(g.subst.iloc[i]), i))
+    mesh = bx.pcolormesh(
+        edges * 100,
+        np.arange(len(g) + 1),
+        np.ma.masked_equal(share[order], 0),
+        cmap=SHARE_CMAP,
+        norm=LogNorm(1e-3, 1),
+        shading="flat",
+    )
+    bx.set_ylim(len(g), 0)
+    bx.set_yticks(np.arange(len(g)) + 0.5)
+    bx.set_yticklabels(g.lab.iloc[order], fontsize=10)
+    for t, i in zip(bx.get_yticklabels(), order):
+        t.set_color(SUBST_C[g.subst.iloc[i]])
+    bx.tick_params(axis="y", length=0, pad=4)
+    types = g.subst.iloc[order].values
+    for s in SUBST:
+        rows = np.flatnonzero(types == s)
+        if rows[0] > 0:
+            bx.axhline(rows[0], color="white", lw=3)
+        bx.text(
+            1.01,
+            (rows[0] + rows[-1] + 1) / 2,
+            s,
+            transform=bx.get_yaxis_transform(),
+            color=SUBST_C[s],
+            fontsize=14,
+            fontweight="bold",
+            va="center",
+            ha="left",
+        )
+    cax = bx.inset_axes([0.12, 0.05, 0.3, 0.012])
+    cb = bx.figure.colorbar(mesh, cax=cax, orientation="horizontal", extend="min")
+    cb.set_ticks([1e-3, 1e-2, 1e-1, 1])
+    cb.set_ticklabels(["0.1%", "1%", "10%", "100%"])
+    cb.ax.tick_params(labelsize=12)
+    cb.outline.set_visible(False)
+    cax.set_title(
+        "share of the first q% from this context\n(blank: not reached yet)",
+        fontsize=12,
+        loc="left",
+    )
+
+
+def cumulative_oe_panel(
+    ax: plt.Axes,
+    g: pd.DataFrame,
+    tot: float,
+    gs: pd.DataFrame,
+    tots: float,
+    colour: callable,
+    log: bool,
+) -> None:
+    """Figs. 7a and 8a: cumulative O/E under the lines (coloured) and the curves (dashed)."""
+    xmin = CUM_XMIN if log else 0.0
+    k = 0
+    for q, y, r in cumulative_segments(g, tot):
+        keep = q * 100 >= xmin
+        ax.plot(
+            q[keep] * 100,
+            y[keep],
+            color=colour(r),
+            lw=4,
+            solid_capstyle="butt",
+            zorder=3,
+        )
+        if log and r.q_lo < 0.05 and r.q_hi - r.q_lo > 0.003:
+            xm = 100 * np.sqrt(max(r.q_lo, xmin / 100) * r.q_hi)
+            if r.q_hi > 0.05:
+                xm = 5.4
+            ax.text(
+                xm,
+                y[-1] - (0.03 if k % 2 == 0 else 0.10),
+                r.lab,
+                rotation=90,
+                ha="center",
+                va="top",
+                fontsize=10,
+                color=SUBST_C[r.subst],
+            )
+            k += 1
+    qs, ys = zip(*[(q, y) for q, y, _ in cumulative_segments(gs, tots)])
+    qs, ys = np.concatenate(qs) * 100, np.concatenate(ys)
+    keep = qs >= xmin
+    ax.plot(qs[keep], ys[keep], color=rs.INK, lw=2, ls="--", zorder=4)
+    ax.axhline(1, color=rs.MUTED, lw=1.5, ls=":")
+    ax.axvline(5, color=rs.ORANGE, lw=2)
+    t5 = window(g, tot, 0, 0.05)["rel"]
+    t5s = window(gs, tots, 0, 0.05)["rel"]
+    ax.text(
+        5.9 if log else 6.5,
+        0.64,
+        f"Genetics Gym cutoff (5%): O/E {t5:.2f} with "
+        f"straight\nlines, {t5s:.2f} with saturating curves (dashed)",
+        color=rs.ORANGE,
+        fontsize=12,
+        va="bottom",
+    )
+    if log:
+        ax.text(0.11, 0.965, "saturating curves", fontsize=12, color=rs.INK, va="top")
+        ax.text(
+            0.11,
+            0.80,
+            "straight lines (released model)",
+            fontsize=12,
+            color=rs.INK,
+            va="bottom",
+        )
+    else:
+        ax.text(25, 1.02, "saturating curves", fontsize=12, color=rs.INK, va="bottom")
+        ax.text(
+            25,
+            0.88,
+            "straight lines (released model)",
+            fontsize=12,
+            color=rs.INK,
+            va="top",
+        )
+    if log:
+        ax.set_xscale("log")
+    ax.set_xlim(xmin, 100)
+    ax.set_ylim(0.6, 1.1)
+    ax.set_ylabel("O/E of the first q% of sites\n(relative to all; D(−μ) = 1 − this)")
+    rs.panel(
+        ax,
+        "a",
+        "Cumulative O/E as sites are added, least mutable first " "(v4.1.3 synonymous)",
+    )
+    rs.finish(ax)
+
+
+def fig_cumulative(raw: dict, coefs: dict, sat: dict, by: str, xscale: str) -> dict:
+    """Figs. 7 and 8: cumulative O/E of the least mutable sites, and what they are made of.
+
+    ``by`` is ``"substitution"`` (Fig. 7: colours by substitution type) or ``"context"``
+    (Fig. 8: one shade per context, within its substitution type's colour). ``xscale``
+    is ``"linear"`` (the whole range) or ``"log"`` (spreads out the least mutable sites);
+    the report shows Fig. 7 with both and Fig. 8 with the log x only.
+    """
+    log = xscale == "log"
+    g, tot = prepare(raw["v4.1.3"], coefs["v4.1.3"])
+    gs, tots = prepare(raw["v4.1.3"], sat["v4.1.3"], saturating=True)
+    for d in (g, gs):
+        d["subst"] = np.where(d.cpg, "CpG C>T", d.ref + ">" + d.alt)
+        d["lab"] = context_label_expr(d)
+    cc = context_colours(g)
+    colour = (lambda r: cc[r.lab]) if by == "context" else (lambda r: SUBST_C[r.subst])
+
+    fig, (ax, bx) = plt.subplots(
+        2,
+        1,
+        figsize=(13, 26) if by == "context" else (13, 10),
+        sharex=True,
+        gridspec_kw={"height_ratios": [6, 17.5] if by == "context" else [1.6, 1]},
+    )
+    cumulative_oe_panel(ax, g, tot, gs, tots, colour, log)
+
+    qgrid = np.geomspace(CUM_XMIN / 100, 1, 300) if log else np.linspace(1e-4, 1, 400)
+    frac = np.clip(
+        (np.minimum(g.q_hi.values[:, None], qgrid[None, :]) - g.q_lo.values[:, None])
+        / (g.q_hi - g.q_lo).values[:, None],
+        0,
+        1,
+    )
+    w = frac * g.pos.values[:, None]
+    share = w / w.sum(axis=0, keepdims=True)
+    if by == "context":
+        context_share_heatmap(bx, g, log)
+    else:
+        bx.stackplot(
+            qgrid * 100,
+            [share[(g.subst == s).values].sum(axis=0) for s in SUBST],
+            colors=[SUBST_C[s] for s in SUBST],
+            lw=0,
+        )
+        bx.set_ylim(0, 1)
+        bx.set_yticks([0, 0.25, 0.5, 0.75, 1])
+        bx.set_yticklabels(["0%", "25%", "50%", "75%", "100%"])
+        bx.set_ylabel("share of the first q%\nof possible sites")
+    bx.axvline(5, color=rs.ORANGE, lw=2)
+    bx.set_xlabel(
+        "first q% of synonymous sites, ranked by μ (least mutable first"
+        + ("; log scale)" if log else ")")
+    )
+    if log:
+        bx.set_xticks([0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100])
+        bx.set_xticklabels(
+            ["0.1", "0.2", "0.5", "1", "2", "5", "10", "20", "50", "100"]
+        )
+    rs.panel(
+        bx,
+        "b",
+        "What the first q% is made of"
+        + (", context by context" if by == "context" else "")
+        + " (the same under either model)",
+    )
+    rs.finish(bx, grid=None)
+    title = (
+        "substitution type; each shade in a is one context, and labels in b are coloured "
+        "by type"
+        if by == "context"
+        else "substitution type of the context being added (a) or making up the share (b)"
+    )
+    fig.legend(
+        handles=[Patch(color=SUBST_C[s], label=s) for s in SUBST],
+        loc="lower center",
+        ncol=7,
+        fontsize=12,
+        title=title,
+        title_fontsize=12,
+        bbox_to_anchor=(0.5, -0.01),
+    )
+    fig.tight_layout(
+        h_pad=2.0, rect=(0, 0.035, 0.93, 1) if by == "context" else (0, 0.08, 1, 1)
+    )
+    num = 8 if by == "context" else 7
+    rs.save(fig, FIG / f"fig{num}_cumulative_{by}_{xscale}.png")
+    sh5 = w[:, np.searchsorted(qgrid, 0.05)]
+    top = np.argsort(-sh5)
+    return {
+        "contexts_in_first_5pct": int((g.q_lo < 0.05).sum()),
+        "top_context": g.lab.iloc[top[0]],
+        "top_context_share": float(sh5[top[0]] / sh5.sum()),
+        "top_two_share": float(sh5[top[:2]].sum() / sh5.sum()),
+        "first_context_alone_up_to_pct": float(100 * g.q_hi.iloc[0]),
+    }
+
+
+METH_GREY = {0: "#b9b9b4", 1: "#7b7b76", 2: "#262626"}
+"""Greys for CpG transitions by methylation level in Fig. 9 (METH_C's greens clash with A>C)."""
+METH_NAME = {0: "m0 (unmethylated)", 1: "m1", 2: "m2 (most methylated)"}
+INTERVAL_ZOOM = (97.0, 100.0)
+"""Range of the ranking, in %, shown on Fig. 9c's linear axis."""
+
+
+def fig_context_intervals(raw: dict, coefs: dict, sat: dict) -> dict:
+    """Fig. 9: where each context sits in the ranking by mu, CpG transitions by methylation.
+
+    a: as Fig. 8a, coloured by substitution type, with CpG transitions in greys by
+    methylation level. b: each context as a bar over the stretch of the ranking it
+    occupies (log x), grouped by substitution type and ordered by mu within each. c: the
+    last 3% of the ranking on a linear x, where the CpG transitions sit.
+    """
+    g, tot = prepare(raw["v4.1.3"], coefs["v4.1.3"])
+    gs, tots = prepare(raw["v4.1.3"], sat["v4.1.3"], saturating=True)
+    for d in (g, gs):
+        d["subst"] = np.where(d.cpg, "CpG C>T", d.ref + ">" + d.alt)
+        d["lab"] = context_label_expr(d)
+
+    def colour(r: pd.Series) -> str:
+        return METH_GREY[r.methylation_level] if r.cpg else SUBST_C[r.subst]
+
+    order = sorted(range(len(g)), key=lambda i: (SUBST.index(g.subst.iloc[i]), i))
+    n = len(g)
+    fig = plt.figure(figsize=(15, 24))
+    grid = GridSpec(
+        2,
+        2,
+        figure=fig,
+        width_ratios=[4.4, 1.25],
+        height_ratios=[6, 16],
+        wspace=0.12,
+        hspace=0.09,
+    )
+    ax = fig.add_subplot(grid[0, 0])
+    bx = fig.add_subplot(grid[1, 0], sharex=ax)
+    bz = fig.add_subplot(grid[1, 1], sharey=bx)
+    key = fig.add_subplot(grid[0, 1])
+    key.axis("off")
+
+    cumulative_oe_panel(ax, g, tot, gs, tots, colour, True)
+    plt.setp(ax.get_xticklabels(), visible=False)
+
+    for axis, lo_lim in ((bx, CUM_XMIN / 100), (bz, INTERVAL_ZOOM[0] / 100)):
+        for row, i in enumerate(order):
+            r = g.iloc[i]
+            if r.q_hi <= lo_lim:
+                continue
+            lo = max(r.q_lo, lo_lim)
+            axis.barh(
+                row + 0.5,
+                (r.q_hi - lo) * 100,
+                left=lo * 100,
+                height=0.75,
+                color=colour(r),
+                lw=0,
+                zorder=3,
+            )
+            axis.plot(
+                [lo_lim * 100, lo * 100],
+                [row + 0.5] * 2,
+                color="#ecece9",
+                lw=0.8,
+                zorder=1,
+            )
+    types = g.subst.iloc[order].values
+    for s in SUBST:
+        rows = np.flatnonzero(types == s)
+        for axis in (bx, bz):
+            if rows[0] > 0:
+                axis.axhline(rows[0], color=rs.MUTED, lw=0.8, zorder=2)
+        bz.text(
+            1.04,
+            (rows[0] + rows[-1] + 1) / 2,
+            s,
+            transform=bz.get_yaxis_transform(),
+            color=SUBST_C[s],
+            fontsize=14,
+            fontweight="bold",
+            va="center",
+            ha="left",
+        )
+    bx.set_ylim(n, 0)
+    bx.set_yticks(np.arange(n) + 0.5)
+    bx.set_yticklabels(g.lab.iloc[order], fontsize=10)
+    for t, i in zip(bx.get_yticklabels(), order):
+        r = g.iloc[i]
+        if r.cpg:
+            t.set_color(
+                METH_GREY[r.methylation_level] if r.methylation_level else "#8f8f8a"
+            )
+        else:
+            t.set_color(SUBST_C[r.subst])
+    plt.setp(bz.get_yticklabels(), visible=False)
+    for axis in (bx, bz):
+        axis.axvline(5, color=rs.ORANGE, lw=2)
+        rs.finish(axis, grid=None)
+        axis.grid(axis="x", color="#e6e6e3", lw=0.8, zorder=0)
+        axis.tick_params(axis="y", length=0, pad=4)
+    bx.set_xscale("log")
+    bx.set_xlim(CUM_XMIN, 100)
+    bx.set_xticks([0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100])
+    bx.set_xticklabels(["0.1", "0.2", "0.5", "1", "2", "5", "10", "20", "50", "100"])
+    bx.set_xlabel(
+        "first q% of synonymous sites, ranked by μ (least mutable first; log scale)"
+    )
+    bx.axvspan(*INTERVAL_ZOOM, color="#d9d9d5", zorder=0)
+    rs.panel(bx, "b", "Where each context sits in the ranking")
+    bz.set_xlim(*INTERVAL_ZOOM)
+    bz.set_xticks([97, 98, 99, 100])
+    bz.set_xlabel("last 3%, linear scale")
+    rs.panel(bz, "c", "Zoom: the last 3%")
+    handles = [Patch(color=SUBST_C[s], label=s) for s in SUBST[:-1]]
+    handles += [
+        Patch(color=METH_GREY[m], label=f"CpG C>T {METH_NAME[m]}") for m in (0, 1, 2)
+    ]
+    key.legend(
+        handles=handles,
+        loc="center left",
+        fontsize=12,
+        frameon=False,
+        title="substitution type;\nCpG transitions by\nmethylation level",
+        title_fontsize=12,
+        alignment="left",
+    )
+    fig.subplots_adjust(left=0.1, right=0.9, top=0.97, bottom=0.04)
+    rs.save(fig, FIG / "fig9_context_intervals.png")
+
+    cpg = g[g.cpg]
+    out = {
+        "most_mutable_non_cpg_mu": float(g[~g.cpg].mu.max()),
+        "least_mutable_cpg_transition_mu": float(cpg.mu.min()),
+    }
+    for m in (0, 1, 2):
+        d = cpg[cpg.methylation_level == m]
+        out[f"m{m}_pct_of_ranking"] = [100 * d.q_lo.min(), 100 * d.q_hi.max()]
+    tv = g[(g.context.str[1:] == "CG") & (g.ref == "C") & ~g.cpg]
+    out["cpg_transversions"] = {
+        "n": len(tv),
+        "pct_of_ranking": [100 * tv.q_lo.min(), 100 * tv.q_hi.max()],
     }
     return out
 
@@ -1358,6 +1799,10 @@ def main() -> None:
     fig_continuous(summ)
     fig_saturating(summ)
     summ["calibration"] = fig_calibration(raw, coefs, sat)
+    summ["cumulative"] = fig_cumulative(raw, coefs, sat, "substitution", "log")
+    fig_cumulative(raw, coefs, sat, "substitution", "linear")
+    fig_cumulative(raw, coefs, sat, "context", "log")
+    summ["methylation_ranking"] = fig_context_intervals(raw, coefs, sat)
     (FIG / "numbers.json").write_text(json.dumps(summ, indent=1, default=float) + "\n")
     print("wrote", FIG / "numbers.json")
 

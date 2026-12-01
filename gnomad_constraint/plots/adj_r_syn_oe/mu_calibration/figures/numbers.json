@@ -4509,5 +4509,35 @@
    "trend_at_low_end": 0.9864276762844022,
    "trend_at_high_end": 1.002679174146402
   }
+ },
+ "cumulative": {
+  "contexts_in_first_5pct": 9,
+  "top_context": "C[A>T]A",
+  "top_context_share": 0.26272950899218417,
+  "top_two_share": 0.4330850502305131,
+  "first_context_alone_up_to_pct": 1.3341187040103004
+ },
+ "methylation_ranking": {
+  "most_mutable_non_cpg_mu": 1.1392e-08,
+  "least_mutable_cpg_transition_mu": 1.5324e-08,
+  "m0_pct_of_ranking": [
+   97.07801650294951,
+   97.80745264522827
+  ],
+  "m1_pct_of_ranking": [
+   97.80745264522827,
+   98.18597772804239
+  ],
+  "m2_pct_of_ranking": [
+   98.18597772804237,
+   100.0
+  ],
+  "cpg_transversions": {
+   "n": 8,
+   "pct_of_ranking": [
+    53.355050469163935,
+    91.42104010686572
+   ]
+  }
  }
 }
