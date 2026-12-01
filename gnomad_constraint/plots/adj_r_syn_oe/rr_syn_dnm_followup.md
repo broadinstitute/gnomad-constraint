@@ -255,8 +255,6 @@ Questions raised in the Slack threads on the [initial report](https://atgu.slack
 
   </details></dd></dl>
 - **Why does synonymous obs/exp sit a little above 1 under every rr?**
-  <dl><dd><details>
-  <summary><b>Click to expand: the answer</b></summary>
 
   - **Added:** the offset comes from the baseline expected counts, and rr is built not to change it.
   - **The baseline is off by context.** Across the exported MANE Select synonymous sites with no correction, obs/exp is 1.015 overall:
@@ -359,7 +357,6 @@ Questions raised in the Slack threads on the [initial report](https://atgu.slack
 
     </details>
 
-  </details></dd></dl>
 - **Why not apply the regional correction before calibration, and refit the plateau model?** (rr is applied after calibration, to the existing per-variant expected Table.)
   <dl><dd><details>
   <summary><b>Click to expand: the answer</b></summary>
