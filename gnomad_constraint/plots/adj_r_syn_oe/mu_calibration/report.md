@@ -270,11 +270,38 @@ where the line predicts more than every site observed.*
 ## 6. Why only the first 5%? A continuous view
 
 The Genetics Gym D looks at one cutoff, because that is how the benchmark scores
-predictors. Three continuous views of the same question, on synonymous sites:
+predictors. The most direct view of the whole range is a calibration plot: each context's
+O/E along the ranking by μ, with a line for what a ranking by μ alone picks up. If μ told
+you nothing, that line would sit flat at 1.
 
 <a id="fig6"></a>
 
-![D at every cutoff, the cumulative observed-minus-expected gap, and the share of context spread that is a function of μ](figures/fig6_continuous.png)
+![Each context's synonymous O/E along the ranking by mutation rate, coloured by substitution type, with what μ alone predicts](figures/fig6_calibration.png)
+
+*Data: the v4.1.3 training sites of Fig. 2, all 101 contexts. x: percentile of sites
+ranked by μ, least mutable first; each context sits at the middle of its share of sites.
+This is the ranking the benchmark uses, and it keeps the axis readable: μ itself (top
+axis) spans about 150-fold, so on a linear scale most sites would crowd into the left
+edge. Points sized by possible sites and coloured by substitution type, CpG transitions
+apart, as in the [rr report's plateau figure](https://github.com/broadinstitute/gnomad-constraint/blob/3c8597a70b55dddc884ec64f8427f5bada22bf44/gnomad_constraint/plots/adj_r_syn_oe/followup/rr_plateau.png). Line: O/E of
+all sites within 5 percentile points either side. b: the same sites with a saturating
+curve in place of each straight line (Section 8).*
+
+- **a. Under the straight lines the line bends:** 0.82 at the least mutable end (A>T and
+  A>C transversions), up to 1.11 in the middle (A>G and C>T transitions), and 0.93 at the
+  CpG end. That bend is what a ranking by μ alone can pick up.
+- **b. Under the saturating curves it is close to flat:** 0.97–0.98 at both ends and at
+  most 1.06, with one dip to 0.89 around the 28th percentile, where several low C>A
+  contexts share a similar μ.
+- **In both panels, most of the spread is between substitution types at the same μ**, not
+  along μ: at the same point in the ranking, C>G contexts sit high and C>A and A>T
+  contexts low. A ranking by μ alone can't separate those. Fig. 7c puts a number on it.
+
+Three more views across releases:
+
+<a id="fig7"></a>
+
+![D at every cutoff, the cumulative observed-minus-expected gap, and the share of context spread that is a function of μ](figures/fig7_continuous.png)
 
 *Data: as Fig. 2. a: D for the first q% of sites ranked by μ, from either end. b: the
 difference between cumulative observed and cumulative expected counts, each as a share of
@@ -293,16 +320,16 @@ by a cubic in log μ.*
   0.10) is specific to each context, not a function of μ, and no ranking by μ can exploit
   it.
 
-Put together: μ predicts gnomAD obs/exp better than random at the extremes of its range, by up to 20% in the least mutable 1–5% of sites, and very little across
-the rest.
+Put together: μ predicts gnomAD obs/exp better than random at the extremes of its range,
+by up to 20% in the least mutable 1–5% of sites, and very little across the rest.
 
 ---
 
 ## 7. How much it matters, and when
 
-<a id="fig7"></a>
+<a id="fig8"></a>
 
-![Where −μ sits among the 18 Genetics Gym methods](figures/fig7_methods.png)
+![Where −μ sits among the 18 Genetics Gym methods](figures/fig8_methods.png)
 
 *Data: the Genetics Gym note, section 8.4: D under the current expected counts, and under
 the note's full model with the missense stratification ("corrected").*
@@ -351,9 +378,9 @@ A few things to keep in mind when reading D(−μ) on missense:
 
 ## 8. A simple fix: a saturating curve instead of each straight line
 
-<a id="fig8"></a>
+<a id="fig9"></a>
 
-![The straight plateau lines against saturating curves fit to the same sites](figures/fig8_saturating.png)
+![The straight plateau lines against saturating curves fit to the same sites](figures/fig9_saturating.png)
 
 *Data: the training sites of Fig. 2. Each straight line replaced by 1 − exp(−(a + b·μ)),
 fit by binomial likelihood to the same group (non-CpG, CpG) of the same sites; the same

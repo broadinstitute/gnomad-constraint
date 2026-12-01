@@ -627,7 +627,7 @@ def fig_plateau(res: dict, coefs: dict, sat: dict, summ: dict) -> dict:
 
 
 def fig_methods(j: pd.DataFrame) -> dict:
-    """Fig. 5: where -mu sits among the 18 methods, and how much his correction moves them."""
+    """Fig. 8: where -mu sits among the 18 methods, and how much his correction moves them."""
     m = j[j.table == "methods"]
     wide = m.pivot_table(index="setup", columns=["scope", "stratum"], values="value")
     wide = wide.sort_values(("GW", "current"))
@@ -668,7 +668,7 @@ def fig_methods(j: pd.DataFrame) -> dict:
     rs.panel(ax[1], "b", "How much each method moves")
     rs.finish(ax[1], grid="x")
     fig.tight_layout(w_pad=2.0)
-    rs.save(fig, FIG / "fig7_methods.png")
+    rs.save(fig, FIG / "fig8_methods.png")
     meth = wide.drop(index=mu)
     return {
         "spearman_GW": float(
@@ -693,7 +693,7 @@ METH_C = {0: "#9fe0c8", 1: rs.AQUA, 2: "#0f6b4a"}
 
 
 def fig_cpg(res: dict, coefs: dict, sat: dict, summ: dict) -> None:
-    """Fig. 6: the CpG plateau line in v2.1.1 and v4.1.3, and CpG O/E by methylation level."""
+    """Fig. 5: the CpG plateau line in v2.1.1 and v4.1.3, and CpG O/E by methylation level."""
     fig, ax = plt.subplots(
         1, 3, figsize=(13, 4.8), gridspec_kw={"width_ratios": [1, 1, 0.8]}
     )
@@ -851,7 +851,107 @@ def fig_continuous(summ: dict) -> None:
     rs.panel(ax[2], "c", "How much is μ")
     rs.finish(ax[2])
     fig.tight_layout(w_pad=2.0)
-    rs.save(fig, FIG / "fig6_continuous.png")
+    rs.save(fig, FIG / "fig7_continuous.png")
+
+
+SUBST = ["A>C", "A>G", "A>T", "C>A", "C>G", "C>T", "CpG C>T"]
+"""Substitution types (strand-collapsed), with CpG transitions apart, as in the rr report."""
+SUBST_C = dict(
+    zip(
+        SUBST,
+        ["#1baf7a", "#2a78d6", "#9d8ee0", "#eb6834", "#c4302b", "#e8a317", "#3a3a3a"],
+    )
+)
+TREND_C = "#d81b60"
+TREND_HALF_WIDTH = 0.05
+"""Half-width of the sliding window, in share of sites, for what mu alone predicts."""
+
+
+def mu_trend_by_rank(g: pd.DataFrame, tot: float, n: int = 201) -> tuple:
+    """O/E of the sites within TREND_HALF_WIDTH of each percentile of the ranking by mu."""
+    x = np.linspace(0, 1, n)
+    y = [
+        window(g, tot, max(0.0, q - TREND_HALF_WIDTH), min(1.0, q + TREND_HALF_WIDTH))[
+            "rel"
+        ]
+        for q in x
+    ]
+    return x, np.array(y)
+
+
+def fig_calibration(raw: dict, coefs: dict, sat: dict) -> dict:
+    """Fig. 6: each context's O/E along the ranking by mu, coloured by substitution type."""
+    fits = [
+        ("a", "Straight lines (v4.1.3)", prepare(raw["v4.1.3"], coefs["v4.1.3"])),
+        (
+            "b",
+            "Saturating curves (v4.1.3)",
+            prepare(raw["v4.1.3"], sat["v4.1.3"], saturating=True),
+        ),
+    ]
+    fig, axes = plt.subplots(1, 2, figsize=(13, 5.4), sharey=True)
+    out = {}
+    for ax, (letter, title, (g, tot)) in zip(axes, fits):
+        g = g.assign(
+            subst=np.where(g.cpg, "CpG C>T", g.ref + ">" + g.alt),
+            mid=100 * (g.q_lo + g.q_hi) / 2,
+        )
+        for st in SUBST:
+            t = g[g.subst == st]
+            ax.scatter(
+                t.mid,
+                t.rel,
+                s=10 + 160 * np.sqrt(t.pos / g.pos.max()),
+                color=SUBST_C[st],
+                edgecolor="white",
+                lw=0.6,
+                alpha=0.9,
+                zorder=3,
+                label=st,
+            )
+        x, y = mu_trend_by_rank(g, tot)
+        ax.plot(
+            100 * x, y, color=TREND_C, lw=3.5, zorder=4, label="what μ alone predicts"
+        )
+        ax.axhline(1, color=rs.MUTED, lw=1.5, ls=":", zorder=1)
+        ax.set_xlim(0, 100)
+        ax.set_ylim(0.55, 1.45)
+        ax.set_xlabel("sites ranked by μ, least to most mutable (percentile)")
+        top = ax.twiny()
+        ticks = [5, 25, 50, 75, 95]
+        mus = [g.mu[g.q_hi >= t / 100].iloc[0] * 1e8 for t in ticks]
+        top.set_xlim(0, 100)
+        top.set_xticks(ticks)
+        top.set_xticklabels([f"{m:.2g}" for m in mus], fontsize=11, color=rs.SECONDARY)
+        top.set_xlabel("μ (× 10⁻⁸)", fontsize=12, color=rs.SECONDARY)
+        for sp in ("top", "right"):
+            top.spines[sp].set_visible(False)
+        top.tick_params(length=3, color=rs.AXIS)
+        rs.panel(ax, letter, title, pad=38)
+        rs.finish(ax)
+        out[letter] = {
+            "trend_min": float(y.min()),
+            "trend_max": float(y.max()),
+            "trend_argmin_pct": float(100 * x[y.argmin()]),
+            "trend_argmax_pct": float(100 * x[y.argmax()]),
+            "trend_at_0": float(y[0]),
+            "trend_at_100": float(y[-1]),
+        }
+    axes[0].set_ylabel("synonymous O/E per context\n(relative to all)")
+    h, l = axes[0].get_legend_handles_labels()
+    fig.legend(
+        h,
+        l,
+        loc="lower center",
+        ncol=8,
+        fontsize=12,
+        handletextpad=0.3,
+        columnspacing=1.0,
+        bbox_to_anchor=(0.5, -0.01),
+    )
+    fig.tight_layout(w_pad=2.0, rect=(0, 0.07, 1, 1))
+    rs.save(fig, FIG / "fig6_calibration.png")
+    return out
 
 
 def fig_abstract(summ: dict, j: pd.DataFrame) -> None:
@@ -1059,7 +1159,7 @@ def fig_abstract(summ: dict, j: pd.DataFrame) -> None:
 
 
 def fig_saturating(summ: dict) -> None:
-    """Fig. 8: the straight plateau lines against saturating curves fit to the same sites."""
+    """Fig. 9: the straight plateau lines against saturating curves fit to the same sites."""
     fig, ax = plt.subplots(
         1, 3, figsize=(13, 4.6), gridspec_kw={"width_ratios": [1.25, 1.2, 1.0]}
     )
@@ -1158,7 +1258,7 @@ def fig_saturating(summ: dict) -> None:
     rs.panel(ax[2], "c", "Same sites, same groups")
     rs.finish(ax[2])
     fig.tight_layout(w_pad=2.0)
-    rs.save(fig, FIG / "fig8_saturating.png")
+    rs.save(fig, FIG / "fig9_saturating.png")
 
 
 def summarize_short(g: pd.DataFrame, tot: float) -> dict:
@@ -1220,6 +1320,7 @@ def main() -> None:
     fig_cpg(res, coefs, sat, summ)
     fig_continuous(summ)
     fig_saturating(summ)
+    summ["calibration"] = fig_calibration(raw, coefs, sat)
     (FIG / "numbers.json").write_text(json.dumps(summ, indent=1, default=float) + "\n")
     print("wrote", FIG / "numbers.json")
 

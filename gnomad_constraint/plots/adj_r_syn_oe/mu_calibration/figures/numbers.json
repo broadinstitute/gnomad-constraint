@@ -4475,5 +4475,23 @@
    "SIFT"
   ],
   "max_abs_change": 0.07700000000000001
+ },
+ "calibration": {
+  "a": {
+   "trend_min": 0.8165970095994582,
+   "trend_max": 1.11257807451909,
+   "trend_argmin_pct": 0.0,
+   "trend_argmax_pct": 53.0,
+   "trend_at_0": 0.8165970095994582,
+   "trend_at_100": 0.928003722286264
+  },
+  "b": {
+   "trend_min": 0.8943130337108574,
+   "trend_max": 1.0635548050223578,
+   "trend_argmin_pct": 28.000000000000004,
+   "trend_argmax_pct": 66.0,
+   "trend_at_0": 0.9830920408242266,
+   "trend_at_100": 0.9670636174050218
+  }
  }
 }
