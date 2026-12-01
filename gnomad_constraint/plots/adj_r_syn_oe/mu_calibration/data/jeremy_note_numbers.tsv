@@ -1,0 +1,112 @@
+table	setup	scope	stratum	value	lo	hi
+benchmark_missense	gnomAD current	GW	all	0.191	0.185	0.198
+benchmark_missense	gnomAD current	WG	all	0.197	0.191	0.204
+benchmark_missense	One model (Julia)	GW	all	0.042	0.034	0.050
+benchmark_missense	One model (Julia)	WG	all	0.049	0.041	0.056
+benchmark_missense	One model + context offsets	GW	all	0.061	0.054	0.069
+benchmark_missense	One model + context offsets	WG	all	0.065	0.058	0.073
+benchmark_missense	Missense stratification (any model)	GW	all	0.000	-0.008	0.008
+benchmark_missense	Missense stratification (any model)	WG	all	0.004	-0.004	0.012
+am_classes	gnomAD current	GW	All	0.190
+am_classes	gnomAD current	GW	AM < 0.1	0.158
+am_classes	gnomAD current	GW	AM 0.1-0.34	0.163
+am_classes	gnomAD current	GW	AM 0.34-0.564	0.154
+am_classes	gnomAD current	GW	AM > 0.564	0.164
+am_classes	One model (Julia)	GW	All	0.041
+am_classes	One model (Julia)	GW	AM < 0.1	0.027
+am_classes	One model (Julia)	GW	AM 0.1-0.34	0.004
+am_classes	One model (Julia)	GW	AM 0.34-0.564	-0.014
+am_classes	One model (Julia)	GW	AM > 0.564	0.002
+am_classes	One model + context offsets	GW	All	0.061
+am_classes	One model + context offsets	GW	AM < 0.1	0.025
+am_classes	One model + context offsets	GW	AM 0.1-0.34	0.024
+am_classes	One model + context offsets	GW	AM 0.34-0.564	0.007
+am_classes	One model + context offsets	GW	AM > 0.564	0.020
+synonymous_heldout	gnomAD current	GW	all	0.171
+synonymous_heldout	gnomAD current	WG	all	0.148
+synonymous_heldout	One model (Julia)	GW	all	0.005
+synonymous_heldout	One model (Julia)	WG	all	-0.029
+synonymous_heldout	One model + context offsets	GW	all	-0.003
+synonymous_heldout	One model + context offsets	WG	all	-0.018
+per_gene	gnomAD current	noise	all	3.35
+per_gene	One model (Julia)	noise	all	3.18
+per_gene	One model + context offsets	noise	all	3.23
+per_gene	gnomAD current	outliers	all	121
+per_gene	One model (Julia)	outliers	all	109
+per_gene	One model + context offsets	outliers	all	115
+methods	popEVE	GW	current	0.666
+methods	popEVE	GW	corrected	0.640
+methods	popEVE	WG	current	0.335
+methods	popEVE	WG	corrected	0.305
+methods	MisFit-S	GW	current	0.634
+methods	MisFit-S	GW	corrected	0.624
+methods	MisFit-S	WG	current	0.348
+methods	MisFit-S	WG	corrected	0.317
+methods	MPC	GW	current	0.616
+methods	MPC	GW	corrected	0.608
+methods	MPC	WG	current	0.298
+methods	MPC	WG	corrected	0.261
+methods	AlphaMissense	GW	current	0.605
+methods	AlphaMissense	GW	corrected	0.592
+methods	AlphaMissense	WG	current	0.397
+methods	AlphaMissense	WG	corrected	0.360
+methods	GPN-MSA	GW	current	0.528
+methods	GPN-MSA	GW	corrected	0.487
+methods	GPN-MSA	WG	current	0.321
+methods	GPN-MSA	WG	corrected	0.244
+methods	PrimateAI-3D	GW	current	0.494
+methods	PrimateAI-3D	GW	corrected	0.475
+methods	PrimateAI-3D	WG	current	0.351
+methods	PrimateAI-3D	WG	corrected	0.315
+methods	gMVP	GW	current	0.492
+methods	gMVP	GW	corrected	0.482
+methods	gMVP	WG	current	0.318
+methods	gMVP	WG	corrected	0.295
+methods	ESM-1v	GW	current	0.450
+methods	ESM-1v	GW	corrected	0.431
+methods	ESM-1v	WG	current	0.327
+methods	ESM-1v	WG	corrected	0.293
+methods	CPT	GW	current	0.443
+methods	CPT	GW	corrected	0.419
+methods	CPT	WG	current	0.367
+methods	CPT	WG	corrected	0.326
+methods	ESM-1b	GW	current	0.442
+methods	ESM-1b	GW	corrected	0.416
+methods	ESM-1b	WG	current	0.330
+methods	ESM-1b	WG	corrected	0.289
+methods	MisFit-D	GW	current	0.414
+methods	MisFit-D	GW	corrected	0.391
+methods	MisFit-D	WG	current	0.347
+methods	MisFit-D	WG	corrected	0.315
+methods	REVEL	GW	current	0.338
+methods	REVEL	GW	corrected	0.334
+methods	REVEL	WG	current	0.281
+methods	REVEL	WG	corrected	0.268
+methods	EVE	GW	current	0.288
+methods	EVE	GW	corrected	0.279
+methods	EVE	WG	current	0.271
+methods	EVE	WG	corrected	0.260
+methods	CADD	GW	current	0.282
+methods	CADD	GW	corrected	0.302
+methods	CADD	WG	current	0.173
+methods	CADD	WG	corrected	0.191
+methods	PolyPhen-2	GW	current	0.219
+methods	PolyPhen-2	GW	corrected	0.217
+methods	PolyPhen-2	WG	current	0.217
+methods	PolyPhen-2	WG	corrected	0.211
+methods	M-CAP	GW	current	0.192
+methods	M-CAP	GW	corrected	0.189
+methods	M-CAP	WG	current	0.174
+methods	M-CAP	WG	corrected	0.159
+methods	SIFT	GW	current	0.158
+methods	SIFT	GW	corrected	0.149
+methods	SIFT	WG	current	0.153
+methods	SIFT	WG	corrected	0.141
+methods	phyloP	GW	current	0.157
+methods	phyloP	GW	corrected	0.167
+methods	phyloP	WG	current	0.090
+methods	phyloP	WG	corrected	0.094
+methods	-mu (no biology)	GW	current	0.191
+methods	-mu (no biology)	GW	corrected	0.000
+methods	-mu (no biology)	WG	current	0.197
+methods	-mu (no biology)	WG	corrected	0.005
