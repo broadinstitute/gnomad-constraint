@@ -43,6 +43,13 @@ large it is, and what would fix it.
   below 1. Run through the full pipeline earlier, it put synonymous obs/exp at 1.000 and
   moved pLoF and missense by less than 1% relative to synonymous (Section 8). This
   doesn't need the full one-model refit.
+- **Both the line and the curve are rough per context, and that part is real.** After the
+  curve, context O/E still spreads by about ±9% on synonymous sites, mostly between
+  contexts of the same substitution type. These offsets replicate between halves of the
+  genes (correlation 0.996), and per-context levels fit on one half remove them on the
+  other without overfitting, but they don't carry over to missense. Per gene, any of these
+  changes moves expected counts by about 1% or less, well below each gene's own noise
+  (Section 8).
 - **For Genetics Gym now,** the missense stratification step from the note meets the
   condition with any model, including the current one. The next gnomAD release keeps the
   straight lines; the saturating curve is a candidate for after it.
@@ -79,14 +86,16 @@ What exactly the condition requires depends on the variants:
   The full version of the condition is that O/E is flat across the whole range of μ, not
   just at the two 5% tails (Section 6).
 - **On missense variants** it also involves biology. Mutation types differ in how damaging
-  their missense changes are: under the context-calibrated model in the note, missense
-  O/E is 0.96 for transversions and 1.02–1.06 for transitions, relative to all missense.
-  The least mutable sites are all transversions, so even well-calibrated expected counts
-  give D(−μ) > 0 on missense (0.04–0.06 in the note). Meeting the condition exactly on
-  missense means setting each mutation context's level from its own missense O/E, which
-  is what the stratification step does. As the note says, that also removes the real
-  difference between mutation types, which suits a benchmark (no credit for knowing the
-  mutation type) but not a constraint metric.
+  their missense changes are: under the context-calibrated model in the note, missense O/E
+  is 0.96 for transversions and 1.02–1.06 for transitions, relative to all missense (Fig.
+  12b breaks this down: A>T, A>C and C>G are more depleted, C>A is not). The least mutable
+  sites are all transversions, so even well-calibrated expected counts give D(−μ) > 0 on
+  missense: 0.04–0.06 in the note, and 0.06 on v4.1.3 sites with expected counts
+  calibrated per context (Fig. 12a). Meeting the condition exactly on missense means
+  setting each mutation context's level from its own missense O/E, which is what the
+  stratification step does. As the note says, that also removes the real difference
+  between mutation types, which suits a benchmark (no credit for knowing the mutation
+  type) but not a constraint metric.
 - **"μ" here is the trinucleotide mutation rate.** A stronger version of the condition
   uses finer-scale mutability (μ × Roulette × regional rate), which ranks with D = 0.44
   under the current expected counts and 0.33 after stratification (from the note). Only
@@ -439,21 +448,58 @@ Where it matters little:
   unweighted plateau fit, and shows that weighting the fit, or the saturating curve, puts
   it at 1.
 
-A few things to keep in mind when reading D(−μ) on missense:
+How much of D(−μ) on missense is calibration? Fig. 12 splits it, with v4.1.3 missense
+sites counted the same way as the synonymous training sites.
 
-- **As the note points out, well-calibrated expected counts still give about 0.04–0.06**
-  (Section 1), so the 0.19 is mostly, not entirely, calibration.
-- **The Genetics Gym "current" models are a refit** of the v4.1.1 models on the Genetics
-  Gym cohort. The released v4.1.1 and v4.1.3 models give a similar D(−μ) on synonymous
-  sites (0.20 and 0.18, in sample), so the result carries over to the released models.
+<a id="fig12"></a>
+
+![Missense O/E along the ranking by μ under each model and with expected counts from synonymous sites of the same context, and missense against synonymous by context](figures/fig12_missense.png)
+
+*Data: the v4.1.3 per-variant expected Table, high-coverage (AN ≥ 90%) sites in MANE
+Select transcripts on the autosomes and PARs, with the calibration counts the plateau
+model is trained on: 64.8 M possible missense and 19.7 M possible synonymous variants
+([export_cells_by_csq.py](scripts/export_cells_by_csq.py); its synonymous sites match the
+training set to within 0.1%). a: cumulative O/E of the least mutable sites under the
+released lines (solid) and the saturating curves (dashed), and for missense with expected
+counts taken from synonymous sites of the same context (dotted). That last one removes any
+error by context, so what is left is the difference between missense and synonymous
+sites. Four contexts with no observed synonymous sites (A[A>C]T, A[A>T]T, A[C>A]T,
+A[C>G]T; 4.6% of missense sites, none in the first 14%) keep their place on the x axis
+but are left out of the dotted line. b: each context's missense O/E divided by its
+synonymous O/E, relative to all; dots sized by possible missense sites, black bars pool
+each substitution type (95% intervals within ±0.003).*
+
+- **a. On missense the released lines give D(−μ) = 0.20 at 5%** (synonymous: 0.18).
+  Expected counts calibrated on synonymous sites of the same context still leave 0.06. That
+  part is a real difference between missense and synonymous sites, not calibration, and it
+  matches the note's 0.06 with context offsets. In ratio terms, about three quarters of
+  the missense shortfall at 5% is calibration and a quarter is selection.
+- **The saturating curves give 0.04,** a little below that 0.06, because their remaining
+  offsets by context shift it. So a smaller D(−μ) on missense doesn't always mean better
+  calibration, and D(−μ) = 0 on missense isn't the right target. The condition can be
+  tested on synonymous sites, where there is no selection to separate out; there the
+  curves give 0.02.
+- **b. The difference is by substitution type, not shared by all transversions.**
+  Relative to synonymous sites of the same context, missense A>T, A>C and C>G sites are
+  3–6% more depleted, C>A sites no different, and the transitions A>G and CpG C>T 6–8%
+  less depleted. Single contexts spread much more (0.74–1.29), since each covers its own
+  mix of amino-acid changes.
+- **At the most mutable end it goes the other way.** The most mutable 5% of missense sites
+  (about a third of them CpG transitions) have O/E 1.03 under the lines and 1.09 against
+  synonymous sites, so D(+μ) on missense is below 0, as in the note (−0.04).
+
+One more thing to keep in mind: **the Genetics Gym "current" models are a refit** of the
+v4.1.1 models on the Genetics Gym cohort. The released v4.1.1 and v4.1.3 models give a
+similar D(−μ) on synonymous sites (0.20 and 0.18, in sample), so the result carries over
+to the released models.
 
 ---
 
 ## 8. A simple fix: a saturating curve instead of each straight line
 
-<a id="fig12"></a>
+<a id="fig13"></a>
 
-![The straight plateau lines against saturating curves fit to the same sites](figures/fig12_saturating.png)
+![The straight plateau lines against saturating curves fit to the same sites](figures/fig13_saturating.png)
 
 *Data: the training sites of Fig. 2. Each straight line replaced by 1 − exp(−(a + b·μ)),
 fit by binomial likelihood to the same group (non-CpG, CpG) of the same sites; the same
@@ -475,12 +521,15 @@ a stand-in for the exponential fit Ruchit tried. In sample.*
   where their own curve keeps them within 5%: CpG sites are observed less often than
   their mutation rate implies on the non-CpG scale. So CpG sites need their own curve, as
   they have their own line now, which keeps the model at two groups and four parameters.
-- **What's left** is mostly the difference between transversions and transitions (0.97
-  and 1.02 relative under the curve, from 0.95 and 1.03), which needs a separate curve or
-  offset per substitution type. The [rr report](https://github.com/broadinstitute/gnomad-constraint/blob/3c8597a70b55dddc884ec64f8427f5bada22bf44/gnomad_constraint/plots/adj_r_syn_oe/rr_syn_dnm_followup.md#questions-from-the-slack-thread-answered) tried one weighted line per
-  substitution type: it narrowed the context spread most, but moved the pLoF level by 2%
-  without ranking genes any better ([figure](https://github.com/broadinstitute/gnomad-constraint/blob/3c8597a70b55dddc884ec64f8427f5bada22bf44/gnomad_constraint/plots/adj_r_syn_oe/followup/rr_plateau_pipeline.png)). A smooth function of μ explains 5% of the remaining
-  context spread.
+- **What's left** is mostly between individual contexts, not a function of μ and not only
+  between substitution types (see [what neither model fixes](#fig16) below). The [rr
+  report](https://github.com/broadinstitute/gnomad-constraint/blob/3c8597a70b55dddc884ec64
+  f8427f5bada22bf44/gnomad_constraint/plots/adj_r_syn_oe/rr_syn_dnm_followup.md#questions-
+  from-the-slack-thread-answered) tried one weighted line per substitution type: it
+  narrowed the context spread most, but moved the pLoF level by 2% without ranking genes
+  any better ([figure](https://github.com/broadinstitute/gnomad-constraint/blob/3c8597a70b
+  55dddc884ec64f8427f5bada22bf44/gnomad_constraint/plots/adj_r_syn_oe/followup/rr_plateau_
+  pipeline.png)).
 - **Through the full pipeline** (v4.1.1 settings, from the
   [rr report](https://github.com/broadinstitute/gnomad-constraint/blob/3c8597a70b55dddc884ec64f8427f5bada22bf44/gnomad_constraint/plots/adj_r_syn_oe/rr_syn_dnm_followup.md#questions-from-the-slack-thread-answered)):
   synonymous obs/exp 1.015 → 1.000, pLoF 0.579 → 0.575 and missense 0.899 → 0.891 (under
@@ -509,6 +558,140 @@ a stand-in for the exponential fit Ruchit tried. In sample.*
 μ₈ is μ in units of 10⁻⁸.
 
 </details>
+
+### What the curve changes, by consequence
+
+Figs. 14–16 use v4.1.3 sites counted per transcript and context (MANE Select, autosomes
+and PARs; [export_cells_by_csq.py](scripts/export_cells_by_csq.py) and
+[export_cells_by_transcript.py](scripts/export_cells_by_transcript.py)). The expected
+counts recomputed from the released lines match the release's to within 10⁻⁵, and the per-
+transcript counts match the release's for every MANE Select transcript but one (XG, whose
+chrX part is left out).
+
+<a id="fig14"></a>
+
+![Share observed against μ, observed against expected, and expected under the curves against the lines, for synonymous, missense and pLoF sites, one point per context](figures/fig14_by_consequence.png)
+
+*Data: high-coverage (AN ≥ 90%) sites, one point per context, coloured by substitution
+type. a–c: the share of possible SNVs observed against μ, with the released lines (solid)
+and the saturating curves (dashed). d–f: observed against expected per context under the
+released lines, in thousands, with 95% Poisson intervals on the observed counts; solid
+line: the total O/E, dotted: O/E = 1. g–i: expected per context under the curves against
+the lines. Insets zoom on the bottom-left corner, where the least mutable contexts sit.*
+
+- **g–i. The curve changes expected counts by the same function of μ for every
+  consequence:** 0.82–0.90 of the line's for the least mutable contexts, up to 1.12 in the
+  middle and below 1 again for the most mutable non-CpG and the most methylated CpG
+  contexts. The consequences differ only in their mix of contexts.
+- **In total it raises expected counts by 2.0% for synonymous, 1.7% for missense and 1.4%
+  for pLoF,** so O/E goes from 1.02 to 1.00, 0.90 to 0.89 and 0.58 to 0.57. Relative to
+  synonymous, missense O/E rises by 0.3% and pLoF by 0.6%.
+- **Per context the change is larger than the totals suggest.** With the totals matched,
+  20% of synonymous expected (33% of missense, 25% of pLoF) sits in contexts that move by
+  more than 5%, and 5–9% in contexts that move by more than 10%. On these axes those
+  contexts are the small ones near the origin.
+
+### What the curve changes for genes
+
+<a id="fig15"></a>
+
+![Gene-level O/E and O/E upper 95% CI under the saturating curves against the released lines, for synonymous, missense and pLoF](figures/fig15_gene_level.png)
+
+*Data: per-transcript counts at all coverage levels; expected under the curves is each
+row's released expected count times its context's curve ÷ line ratio, as in the pipeline
+run in the rr report. Unflagged MANE Select transcripts with at least 10 expected; upper
+CI: the 95% gamma upper bound of O/E, as in the release (it matches the released LOEUF to
+its five significant digits for every transcript but XG). Orange: genes crossing LOEUF
+0.6.*
+
+- **Genes hardly move against each other.** Expected counts rise by a median of 1.9%
+  (synonymous), 1.6% (missense) and 1.5% (pLoF); 98% of genes lie within 1.1–3.7%,
+  1.0–3.2% and −0.2–3.4%. After removing that overall shift, the change per gene has an SD
+  of 0.45%, 0.38% and 0.74%, against a median Poisson SD of each gene's own count of 6.9%,
+  4.3% and 15%. No gene moves by more than 5%.
+- **LOEUF falls slightly for almost every gene**, because pLoF expected rises by about
+  1.5%. Among 16,730 unflagged MANE Select genes, 121 newly fall below 0.6 (all were
+  between 0.600 and 0.619) and none go back above; 582 change LOEUF decile, none by two or
+  more; the rank correlation is 0.99985.
+- **The genes that move most** are those with an unusual mix of contexts. LOEUF falls by
+  4–5% in genes with few of their pLoF sites in the least mutable contexts (1–8% of
+  expected, in contexts where the curve lowers expected counts by 10% or more), and rises
+  by at most 1.5% in genes with more of them (10–21%).
+
+### What neither model fixes, and whether fixing it would overfit
+
+Both the line and the curve only describe how the share observed rises with μ, and take
+each context's μ as right. Most of the spread between contexts is something else:
+
+| Spread of context O/E around 1 (SD) | Total | Trend with μ | Between substitution types | Within a type | Binomial noise |
+|---|---|---|---|---|---|
+| Synonymous, lines | 0.110 | 0.054 | 0.058 | 0.094 | 0.004 |
+| Synonymous, curves | 0.088 | 0.019 | 0.047 | 0.075 | 0.004 |
+| Missense, curves | 0.089 | 0.032 | 0.063 | 0.063 | 0.003 |
+| pLoF, curves | 0.194 | 0.119 | 0.141 | 0.133 | 0.012 |
+
+*Expected-weighted, contexts with at least 100 possible sites. Between and within types
+add up to the total; the trend (a cubic in log μ) overlaps them.*
+
+<a id="fig16"></a>
+
+![Context O/E with gene-bootstrap intervals, the spread of per-gene O/E within each context, and between-gene overdispersion by context](figures/fig16_variance.png)
+
+*Data: high-coverage sites. a–c: context O/E under the released lines with 95% intervals
+from resampling genes (300 bootstrap samples). d–f: the 10th–90th percentile of per-gene
+O/E within each context (genes with at least 5 expected there, contexts with at least 20
+such genes), next to what binomial sampling alone gives for the same genes (grey). g–i:
+the variance of per-gene counts within each context divided by the binomial variance.*
+
+- **On synonymous sites the curve removes the trend with μ, but that was only about a
+  quarter of the spread.** What's left (SD 0.088) is mostly between contexts of the same
+  substitution type (0.075), then between types (0.047).
+- **a–c. None of it is noise.** Context O/E is measured precisely: intervals from
+  resampling genes are 1.04 (synonymous), 1.11 (missense) and 1.01 (pLoF) times the
+  binomial width. The context offsets also replicate: measured on two random halves of the
+  genes they correlate at 0.996 (0.985 between odd and even chromosomes), with an SD of
+  0.088 against 0.004 for the difference between halves.
+- **d–i. Within a context, genes vary a little more than sampling noise:** a median of
+  1.09 times the binomial variance on synonymous sites (most for C>T and CpG contexts, up
+  to 3.7 for the most methylated CpGs), 1.39 on missense, where constraint differs between
+  genes, and 1.21 on pLoF. Summed over contexts, synonymous O/E still varies between genes
+  by about 9–10% beyond sampling noise (3.7–4.3 times the binomial variance at a median of
+  218 expected, unflagged genes). That is about the size of the context offsets, but it
+  belongs to genes and regions, which is what the regional rate adjustment addresses.
+
+**Would fitting the context offsets overfit?** Each model below is fit on synonymous sites
+in one random half of the genes and scored on the other half, both ways round (odd against
+even chromosomes in brackets). Per-context levels sit on top of the curves, shrunk toward
+them by *a* expected variants: level = (observed + *a*) ÷ (expected + *a*).
+
+| Fit on synonymous, scored on the other half | Synonymous: context O/E SD | Synonymous: deviance per context | Synonymous: D(−μ) | Missense: context O/E SD | Missense: D(−μ) | pLoF: deviance per context |
+|---|---|---|---|---|---|---|
+| Released lines | 0.111 | 300 (301) | 0.18 | 0.104 | 0.20 | 113 |
+| Saturating curves | 0.088 | 193 (194) | 0.02 | 0.089 | 0.04 | 104 |
+| One line per substitution type | 0.071 | 123 (126) | 0.01 | 0.091 | 0.04 | 83 |
+| Per-context levels, *a* = 30–300 | 0.008–0.009 | 1.6–1.8 (5.6–5.7) | 0.00 | 0.095–0.097 | 0.05–0.06 | 80 |
+| Per-context levels, *a* = 3,000 | 0.018 | 8.4 (11.8) | 0.00 | 0.089 | 0.04 | 81 |
+
+*Deviance: Poisson, with expected counts scaled to the held-out total. Without shrinkage
+(a = 0) the levels match a = 30 on synonymous sites but fail on missense and pLoF, where a
+few contexts have no observed synonymous variants to set a level from.*
+
+- **Not on synonymous sites.** Per-context levels cut the held-out deviance from 193 to
+  1.6–1.8 per context (5.6 between chromosome halves), close to what sampling alone
+  allows, and leave D(−μ) at 0. Shrinkage only matters for the few tiny contexts.
+- **They don't carry over to missense.** Synonymous levels leave the missense context
+  spread where the curve has it (0.095 against 0.089) and move missense D(−μ) up to the
+  0.05–0.06 of Fig. 12. Either missense sites have their own pattern by context, or part
+  of each synonymous level is specific to synonymous sites. On pLoF they help about as
+  much as one line per type (deviance 104 → 80).
+- **For genes it changes little either way.** On top of the curve, per-context levels move
+  expected counts per gene by an SD of 0.6% (synonymous), 0.5% (missense) and 1.2% (pLoF);
+  0.3% of pLoF genes move by more than 5%.
+
+So both the line and the curve are rough approximations per context, and the part they
+miss is real and stable. Fixing it per context is safe on synonymous sites, but how it
+carries over to missense and pLoF is the open question for the follow-up, and for genes
+any of these changes is an order of magnitude smaller than each gene's own noise.
 
 ---
 
@@ -558,10 +741,26 @@ a stand-in for the exponential fit Ruchit tried. In sample.*
     `gs://gnomad/v4.1.3/constraint_final_fixes/training_data/gnomad.v4.1.3.constraint_training.tsv.bgz`.
     Both copied to `data/`. Plateau models in `data/plateau_models_v4.txt`; an unweighted
     refit of each training set reproduces them.
+  - Missense and synonymous sites by context for Fig. 12: `scripts/export_cells_by_csq.py`
+    (Hail, run on Dataproc) sums the v4.1.3 per-variant expected Table,
+    `gs://gnomad/v4.1.3/constraint_final_fixes/apply_models/transcript_consequences/gnomad.v4.1.3.per_variant_expected.ht`,
+    over MANE Select sites by annotation, context and coverage
+    (`data/cells_by_csq_v4.1.3.tsv.bgz`).
+  - Per-transcript counts for Figs. 15–16: `scripts/export_cells_by_transcript.py` (Hail,
+    run on Dataproc) sums the same Table per MANE Select transcript, consequence group,
+    context and coverage class (`data/cells_by_transcript_v4.1.3.parquet`). The MANE
+    Select rows of the v4.1.3 release
+    (`gs://gnomad/v4.1.3/constraint_final_fixes/release/gnomad.v4.1.3.constraint_metrics.ht`,
+    as `data/release_v4.1.3_mane.tsv.bgz`) give flags and chromosomes and check the export.
+    Neither file is committed, and no per-gene values are given here, since v4.1.3 is not
+    released yet.
   - Genetics Gym numbers: `data/jeremy_note_numbers.tsv`, typed in from the note.
-- **Scope:** autosomes, high-coverage synonymous sites, full-cohort (adj) counts, in
-  sample (each model on the sites it was fit on).
+- **Scope:** autosomes, high-coverage synonymous sites (missense and pLoF too in Figs. 12–16),
+  full-cohort (adj) counts, in sample (each model on the sites it was fit on).
 - **Saturating curve:** 1 − exp(−(a + b·μ)) per group (non-CpG, CpG), a and b ≥ 0, fit by
   binomial likelihood as in the rr report's `followup/plateau_models.py`.
 - **Code:** `scripts/analysis.py` (run from this folder) makes every figure and writes
-  `figures/numbers.json`; `scripts/report_style.py` sets the figure style.
+  `figures/numbers.json`; `scripts/report_style.py` sets the figure style;
+  `scripts/export_cells_by_csq.py` makes Fig. 12's input; `scripts/by_consequence.py` makes
+  Fig. 14 and `figures/numbers_by_consequence.json`; `scripts/gene_level.py` makes Figs.
+  15–16, the held-out comparison and `figures/numbers_gene_level.json`.

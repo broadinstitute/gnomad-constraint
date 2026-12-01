@@ -1199,7 +1199,7 @@ def fig_abstract(summ: dict, j: pd.DataFrame) -> None:
 
 
 def fig_saturating(summ: dict) -> None:
-    """Fig. 12: the straight plateau lines against saturating curves fit to the same sites."""
+    """Fig. 13: the straight plateau lines against saturating curves fit to the same sites."""
     fig, ax = plt.subplots(
         1, 3, figsize=(13, 4.6), gridspec_kw={"width_ratios": [1.25, 1.2, 1.0]}
     )
@@ -1298,7 +1298,7 @@ def fig_saturating(summ: dict) -> None:
     rs.panel(ax[2], "c", "Same sites, same groups")
     rs.finish(ax[2])
     fig.tight_layout(w_pad=2.0)
-    rs.save(fig, FIG / "fig12_saturating.png")
+    rs.save(fig, FIG / "fig13_saturating.png")
 
 
 def summarize_short(g: pd.DataFrame, tot: float) -> dict:
@@ -1762,6 +1762,186 @@ def fig_context_intervals(raw: dict, coefs: dict, sat: dict) -> dict:
     return out
 
 
+MU_KEY = ["context", "ref", "alt", "methylation_level"]
+MIS_C = "#d81b60"
+"""Colour for missense in Fig. 12 (synonymous is grey there)."""
+
+
+def load_cells_v413(annotation: str) -> pd.DataFrame:
+    """Per-context sums of v4.1.3 high-coverage autosomal (and PAR) sites of one annotation.
+
+    From ``export_cells_by_csq.py``: MANE Select sites, the calibration counts the
+    plateau model is trained on, and ``apply_model == "high"`` for high coverage.
+    """
+    df = pd.read_csv(
+        DATA / "cells_by_csq_v4.1.3.tsv.bgz",
+        sep="\t",
+        compression="gzip",
+        keep_default_na=False,
+        na_values=["NA"],
+    )
+    h = df[
+        (df.annotation == annotation)
+        & (df.genomic_region == "autosome_or_par")
+        & (df.apply_model == "high")
+    ]
+    g = (
+        h.groupby(MU_KEY)
+        .agg(
+            obs=("observed", "sum"),
+            pos=("possible", "sum"),
+            mu=("mu_snp", "first"),
+            cpg=("cpg", "first"),
+        )
+        .reset_index()
+    )
+    g["cpg"] = g.cpg.astype(str).str.lower().eq("true")
+    transition = (g.ref + g.alt).isin(["AG", "CT"])
+    g["mtype"] = np.where(
+        g.cpg, "CpG", np.where(transition, "non-CpG transition", "transversion")
+    )
+    return g
+
+
+def fig_missense(coefs: dict, sat: dict) -> dict:
+    """Fig. 12: missense O/E along the ranking by mu, and how much of it is selection.
+
+    a: cumulative O/E of the least mutable missense sites under the released lines, the
+    saturating curves, and expected counts taken from synonymous sites of the same
+    context (which removes any calibration error by context, leaving selection), with
+    synonymous for reference. b: missense O/E relative to synonymous O/E in the same
+    context, which needs no model. Synonymous sites come from the same export as missense
+    (counted per transcript, like missense); they match the training set to within 0.1%.
+    """
+    syn = load_cells_v413("synonymous_variant")
+    syn_share = syn.set_index(MU_KEY).eval("obs / pos")
+    mis = load_cells_v413("missense_variant")
+    versions = {}
+    versions["lines"] = prepare(mis, coefs["v4.1.3"])
+    versions["curves"] = prepare(mis, sat["v4.1.3"], saturating=True)
+    # Expected from synonymous sites of the same context. A few contexts have no
+    # observed synonymous sites; they keep their place in the ranking but add nothing.
+    g = versions["lines"][0].copy()
+    share = g.set_index(MU_KEY).index.map(syn_share).values.astype(float)
+    has_syn = np.nan_to_num(share) > 0
+    g["exp"] = np.where(has_syn, g.pos * np.nan_to_num(share), 0.0)
+    g["obs"] = np.where(has_syn, g.obs, 0)
+    g["a"] = 0.0
+    tot = g.obs.sum() / g.exp.sum()
+    g["rel"] = np.where(has_syn, g.obs / np.where(has_syn, g.exp, 1) / tot, np.nan)
+    versions["per_context"] = (g, tot)
+    no_syn = versions["lines"][0][~has_syn]
+    syn_versions = {
+        "lines": prepare(syn, coefs["v4.1.3"]),
+        "curves": prepare(syn, sat["v4.1.3"], saturating=True),
+    }
+
+    fig, (ax, bx) = plt.subplots(
+        1, 2, figsize=(17, 7.5), gridspec_kw={"width_ratios": [1.25, 1]}
+    )
+    styles = [
+        (syn_versions["lines"], rs.MUTED, "-", 2.0, "synonymous, released lines"),
+        (syn_versions["curves"], rs.MUTED, "--", 2.0, "synonymous, saturating curves"),
+        (versions["lines"], MIS_C, "-", 3.2, "missense, released lines"),
+        (versions["curves"], MIS_C, "--", 3.2, "missense, saturating curves"),
+        (
+            versions["per_context"],
+            rs.INK,
+            ":",
+            3.2,
+            "missense, expected from synonymous\nsites of the same context (selection only)",
+        ),
+    ]
+    for (gg, tt), col, ls, lw, lab in styles:
+        qs, ys = zip(*[(q, y) for q, y, _ in cumulative_segments(gg, tt)])
+        qs, ys = np.concatenate(qs) * 100, np.concatenate(ys)
+        keep = qs >= CUM_XMIN
+        ax.plot(qs[keep], ys[keep], color=col, ls=ls, lw=lw, label=lab)
+    ax.axhline(1, color=rs.MUTED, lw=1.5, ls=":")
+    ax.axvline(5, color=rs.ORANGE, lw=2)
+    ax.text(
+        5.5, 1.09, "Genetics Gym cutoff (5%)", color=rs.ORANGE, fontsize=12, va="top"
+    )
+    ax.set_xscale("log")
+    ax.set_xlim(CUM_XMIN, 100)
+    ax.set_ylim(0.6, 1.1)
+    ax.set_xticks([0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100])
+    ax.set_xticklabels(["0.1", "0.2", "0.5", "1", "2", "5", "10", "20", "50", "100"])
+    ax.set_xlabel("first q% of sites, ranked by μ (least mutable first; log scale)")
+    ax.set_ylabel("O/E of the first q% of sites\n(relative to all; D(−μ) = 1 − this)")
+    ax.legend(
+        loc="upper center",
+        bbox_to_anchor=(0.5, -0.14),
+        ncol=2,
+        fontsize=12,
+        frameon=False,
+    )
+    rs.panel(ax, "a", "Cumulative O/E, least mutable first (v4.1.3)")
+    rs.finish(ax)
+
+    m = versions["lines"][0][has_syn].merge(
+        syn[MU_KEY + ["obs", "pos"]], on=MU_KEY, suffixes=("", "_syn")
+    )
+    m["e"] = m.pos * m.obs_syn / m.pos_syn
+    m["subst"] = np.where(m.cpg, "CpG C>T", m.ref + ">" + m.alt)
+    big = m.obs.sum() / m.e.sum()
+    types = {}
+    for k, st in enumerate(SUBST):
+        d = m[m.subst == st].sort_values("mu")
+        r, lo, hi = poisson_rel(d.obs.sum(), d.e.sum(), big)
+        types[st] = {"rel": r, "lo": lo, "hi": hi, "n_contexts": int(len(d))}
+        xs = k + np.linspace(-0.3, 0.3, len(d)) if len(d) > 1 else np.array([k])
+        rel = d.obs / d.e / big
+        bx.scatter(
+            xs,
+            rel,
+            s=15 + 400 * d.pos / m.pos.max(),
+            color=SUBST_C[st],
+            alpha=0.85,
+            edgecolor="white",
+            lw=0.8,
+            zorder=3,
+        )
+        bx.hlines(r, k - 0.38, k + 0.38, color=rs.INK, lw=2.5, zorder=4)
+        bx.text(k, 1.335, f"{r:.2f}", ha="center", va="top", fontsize=12, color=rs.INK)
+    bx.axhline(1, color=rs.MUTED, lw=1.5, ls=":")
+    bx.set_xticks(range(len(SUBST)))
+    bx.set_xticklabels(SUBST, fontsize=12)
+    for t, st in zip(bx.get_xticklabels(), SUBST):
+        t.set_color(SUBST_C[st])
+    bx.set_ylim(0.7, 1.35)
+    bx.set_ylabel(
+        "missense O/E ÷ synonymous O/E\nin the same context (relative to all)"
+    )
+    rs.panel(bx, "b", "Missense against synonymous, no model needed")
+    rs.finish(bx)
+    fig.tight_layout(w_pad=3)
+    rs.save(fig, FIG / "fig12_missense.png")
+
+    out = {
+        "n_missense_sites": int(mis.pos.sum()),
+        "n_missense_observed": int(mis.obs.sum()),
+        "contexts_without_synonymous": no_syn.assign(
+            lab=context_label_expr(no_syn)
+        ).lab.tolist(),
+        "share_of_sites_without_synonymous": float(no_syn.pos.sum() / mis.pos.sum()),
+        "by_type_relative_to_synonymous": types,
+        "context_range_relative_to_synonymous": [
+            float((m.obs / m.e / big).min()),
+            float((m.obs / m.e / big).max()),
+        ],
+    }
+    for name, (gg, tt) in list(versions.items()) + [
+        ("synonymous_" + k, v) for k, v in syn_versions.items()
+    ]:
+        out[name] = {
+            f"first_{c}pct": window(gg, tt, 0, c / 100)["rel"]
+            for c in (1, 5, 10, 20, 50)
+        }
+        out[name]["last_5pct"] = window(gg, tt, 0.95, 1.0)["rel"]
+    return out
+
+
 def main() -> None:
     """Make every figure and write numbers.json."""
     FIG.mkdir(exist_ok=True)
@@ -1803,6 +1983,7 @@ def main() -> None:
     fig_cumulative(raw, coefs, sat, "substitution", "linear")
     fig_cumulative(raw, coefs, sat, "context", "log")
     summ["methylation_ranking"] = fig_context_intervals(raw, coefs, sat)
+    summ["missense"] = fig_missense(coefs, sat)
     (FIG / "numbers.json").write_text(json.dumps(summ, indent=1, default=float) + "\n")
     print("wrote", FIG / "numbers.json")
 

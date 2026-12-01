@@ -1,0 +1,89 @@
+{
+ "synonymous": {
+  "contexts": 101,
+  "possible": 19689434,
+  "observed": 4870728,
+  "released_expected_over_line_expected": 1.0000009227842328,
+  "oe_lines": 1.021056795801953,
+  "oe_curves": 1.0009673350317665,
+  "curves_over_lines_total": 1.0200700463113004,
+  "curves_over_lines_range": [
+   0.8238370129422697,
+   1.1190924198796102
+  ],
+  "share_of_expected_moved_gt_5pct": 0.2032565963065261,
+  "share_of_expected_moved_gt_10pct": 0.04712131277190611,
+  "spread_lines": {
+   "total": 0.11049595785052085,
+   "trend": 0.05435385678611277,
+   "between": 0.057703184436384974,
+   "within": 0.09423215590871627,
+   "binomial": 0.00399129182381094
+  },
+  "spread_curves": {
+   "total": 0.08808721134754724,
+   "trend": 0.01880839062901877,
+   "between": 0.04657395885065983,
+   "within": 0.07476779493849268,
+   "binomial": 0.003932307658956635
+  }
+ },
+ "missense": {
+  "contexts": 104,
+  "possible": 64768139,
+  "observed": 11224214,
+  "released_expected_over_line_expected": 1.000003722252848,
+  "oe_lines": 0.9048119931888261,
+  "oe_curves": 0.8899348217623677,
+  "curves_over_lines_total": 1.0167171472142158,
+  "curves_over_lines_range": [
+   0.8238370129422696,
+   1.1190924198796102
+  ],
+  "share_of_expected_moved_gt_5pct": 0.33078278070535383,
+  "share_of_expected_moved_gt_10pct": 0.07682235422446275,
+  "spread_lines": {
+   "total": 0.10410181761444245,
+   "trend": 0.059391522905105736,
+   "between": 0.08090890821652862,
+   "within": 0.06550524407892841,
+   "binomial": 0.0027276536789628283
+  },
+  "spread_curves": {
+   "total": 0.08881912258227583,
+   "trend": 0.032264510558091555,
+   "between": 0.06277779304126718,
+   "within": 0.0628314032721947,
+   "binomial": 0.0026920734734725464
+  }
+ },
+ "pLoF (HC)": {
+  "contexts": 104,
+  "possible": 5176900,
+  "observed": 567829,
+  "released_expected_over_line_expected": 1.0000022938379236,
+  "oe_lines": 0.5796272029562495,
+  "oe_curves": 0.5715428493457065,
+  "curves_over_lines_total": 1.0141447900534453,
+  "curves_over_lines_range": [
+   0.8238370129422697,
+   1.1190924198796102
+  ],
+  "share_of_expected_moved_gt_5pct": 0.25017093863469486,
+  "share_of_expected_moved_gt_10pct": 0.09013060057194885,
+  "spread_lines": {
+   "total": 0.20073077285262703,
+   "trend": 0.12754140612220902,
+   "between": 0.15339271052171363,
+   "within": 0.12947401101694,
+   "binomial": 0.011835902880810828
+  },
+  "spread_curves": {
+   "total": 0.19360748767365818,
+   "trend": 0.11853200101321583,
+   "between": 0.14106770036912322,
+   "within": 0.1326037827359121,
+   "binomial": 0.011675215137192897
+  }
+ }
+}

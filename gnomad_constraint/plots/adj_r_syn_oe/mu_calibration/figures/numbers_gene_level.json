@@ -1,0 +1,525 @@
+{
+ "validation_lof": {
+  "n": 17125,
+  "obs_equal": 0.99994,
+  "exp_max_rel_diff": 0.60431,
+  "upper_max_abs_diff": 0.23171
+ },
+ "validation_syn": {
+  "n": 17654,
+  "obs_equal": 0.99994,
+  "exp_max_rel_diff": 0.76233,
+  "n_exp_rel_diff_gt_1e-3": 1,
+  "genes_exp_rel_diff_gt_1e-3": [
+   "XG"
+  ]
+ },
+ "validation_mis": {
+  "n": 17654,
+  "obs_equal": 0.99994,
+  "exp_max_rel_diff": 0.72661,
+  "n_exp_rel_diff_gt_1e-3": 1,
+  "genes_exp_rel_diff_gt_1e-3": [
+   "XG"
+  ]
+ },
+ "gene_level": {
+  "syn": {
+   "n_genes": 16703,
+   "ratio_p01_p50_p99": [
+    1.01107,
+    1.01949,
+    1.0373
+   ],
+   "oe_change_p01_p99": [
+    0.94527,
+    0.96979
+   ]
+  },
+  "mis": {
+   "n_genes": 16726,
+   "ratio_p01_p50_p99": [
+    1.01004,
+    1.0161,
+    1.03166
+   ],
+   "oe_change_p01_p99": [
+    0.95342,
+    0.97383
+   ]
+  },
+  "lof": {
+   "n_genes": 15461,
+   "ratio_p01_p50_p99": [
+    0.9982,
+    1.01492,
+    1.03363
+   ],
+   "oe_change_p01_p99": [
+    0.95388,
+    0.98774
+   ],
+   "n_unflagged": 16730,
+   "loeuf_lt_0.6_lines": 4020,
+   "loeuf_lt_0.6_curves": 4141,
+   "enter_lt_0.6": 121,
+   "leave_lt_0.6": 0,
+   "decile_changed": 582,
+   "decile_changed_by_2plus": 0,
+   "rank_spearman": 0.99985
+  }
+ },
+ "lof_most_moved": {
+  "loeuf_change_range": [
+   0.95167,
+   1.01513
+  ],
+  "share_low_mu_range_12_most_down": [
+   0.00878,
+   0.07757
+  ],
+  "share_low_mu_range_12_most_up": [
+   0.09764,
+   0.21045
+  ],
+  "crossing_0.6_n": 121,
+  "crossing_0.6_loeuf_lines_range": [
+   0.60001,
+   0.61868
+  ]
+ },
+ "variance": {
+  "syn": {
+   "boot_over_binomial_width_median": 1.04131,
+   "dispersion_median": 1.09058,
+   "dispersion_range": [
+    0.98474,
+    3.66992
+   ],
+   "most_overdispersed": [
+    {
+     "lab": "C[C>T]G m2",
+     "disp": 3.67,
+     "oe": 0.96,
+     "n": 7312
+    },
+    {
+     "lab": "A[C>T]G m2",
+     "disp": 3.03,
+     "oe": 0.92,
+     "n": 5994
+    },
+    {
+     "lab": "G[C>T]G m2",
+     "disp": 2.61,
+     "oe": 0.96,
+     "n": 5296
+    },
+    {
+     "lab": "T[C>T]G m2",
+     "disp": 2.35,
+     "oe": 1.04,
+     "n": 4189
+    },
+    {
+     "lab": "C[C>T]T",
+     "disp": 1.56,
+     "oe": 1.02,
+     "n": 14131
+    }
+   ],
+   "contexts_shown_spread": 88,
+   "dispersion_by_type_median": {
+    "A>C": 1.04418,
+    "A>G": 1.07906,
+    "A>T": 1.02196,
+    "C>A": 1.08227,
+    "C>G": 1.09698,
+    "C>T": 1.2316,
+    "CpG C>T": 1.1965
+   }
+  },
+  "mis": {
+   "boot_over_binomial_width_median": 1.11144,
+   "dispersion_median": 1.39069,
+   "dispersion_range": [
+    1.02533,
+    3.51087
+   ],
+   "most_overdispersed": [
+    {
+     "lab": "C[C>T]G m2",
+     "disp": 3.51,
+     "oe": 1.05,
+     "n": 11213
+    },
+    {
+     "lab": "G[C>T]G m2",
+     "disp": 3.05,
+     "oe": 1.06,
+     "n": 10038
+    },
+    {
+     "lab": "T[C>T]G m2",
+     "disp": 2.68,
+     "oe": 1.13,
+     "n": 10094
+    },
+    {
+     "lab": "A[C>T]G m2",
+     "disp": 2.64,
+     "oe": 1.01,
+     "n": 10307
+    },
+    {
+     "lab": "G[C>T]C",
+     "disp": 2.05,
+     "oe": 0.99,
+     "n": 15430
+    }
+   ],
+   "contexts_shown_spread": 104,
+   "dispersion_by_type_median": {
+    "A>C": 1.18916,
+    "A>G": 1.38308,
+    "A>T": 1.16876,
+    "C>A": 1.40514,
+    "C>G": 1.45238,
+    "C>T": 1.58066,
+    "CpG C>T": 1.49172
+   }
+  },
+  "lof": {
+   "boot_over_binomial_width_median": 1.01247,
+   "dispersion_median": 1.21189,
+   "dispersion_range": [
+    1.09038,
+    2.0409
+   ],
+   "most_overdispersed": [
+    {
+     "lab": "C[C>T]A",
+     "disp": 2.04,
+     "oe": 1.12,
+     "n": 5435
+    },
+    {
+     "lab": "A[C>T]C",
+     "disp": 1.73,
+     "oe": 1.08,
+     "n": 4492
+    },
+    {
+     "lab": "G[C>T]A",
+     "disp": 1.66,
+     "oe": 1.07,
+     "n": 2263
+    },
+    {
+     "lab": "A[C>T]A",
+     "disp": 1.59,
+     "oe": 0.97,
+     "n": 1823
+    },
+    {
+     "lab": "T[C>T]A",
+     "disp": 1.47,
+     "oe": 1.11,
+     "n": 909
+    }
+   ],
+   "contexts_shown_spread": 45,
+   "dispersion_by_type_median": {
+    "A>C": 1.17923,
+    "A>G": 1.24495,
+    "A>T": 1.21189,
+    "C>A": 1.17523,
+    "C>G": 1.27031,
+    "C>T": 1.25197,
+    "CpG C>T": 1.32151
+   }
+  }
+ },
+ "held_out": {
+  "gene_half": {
+   "syn | lines (released) | total_oe": 1.02106,
+   "syn | lines (released) | context_sd": 0.11057,
+   "syn | lines (released) | deviance_per_context": 300.45141,
+   "syn | lines (released) | D_minus_mu_5pct": 0.18364,
+   "syn | lines (refit) | total_oe": 1.01867,
+   "syn | lines (refit) | context_sd": 0.11117,
+   "syn | lines (refit) | deviance_per_context": 304.17836,
+   "syn | lines (refit) | D_minus_mu_5pct": 0.19417,
+   "syn | curves | total_oe": 1.00103,
+   "syn | curves | context_sd": 0.0882,
+   "syn | curves | deviance_per_context": 192.79846,
+   "syn | curves | D_minus_mu_5pct": 0.01738,
+   "syn | one line per type | total_oe": 1.00001,
+   "syn | one line per type | context_sd": 0.07082,
+   "syn | one line per type | deviance_per_context": 123.11949,
+   "syn | one line per type | D_minus_mu_5pct": 0.00678,
+   "syn | per-context levels, shrunk a=0 | total_oe": 1.00002,
+   "syn | per-context levels, shrunk a=0 | context_sd": 0.00815,
+   "syn | per-context levels, shrunk a=0 | deviance_per_context": 1.61186,
+   "syn | per-context levels, shrunk a=0 | D_minus_mu_5pct": 0.00027,
+   "syn | per-context levels, shrunk a=30 | total_oe": 1.0,
+   "syn | per-context levels, shrunk a=30 | context_sd": 0.00814,
+   "syn | per-context levels, shrunk a=30 | deviance_per_context": 1.60875,
+   "syn | per-context levels, shrunk a=30 | D_minus_mu_5pct": 0.00027,
+   "syn | per-context levels, shrunk a=300 | total_oe": 0.99985,
+   "syn | per-context levels, shrunk a=300 | context_sd": 0.00858,
+   "syn | per-context levels, shrunk a=300 | deviance_per_context": 1.79241,
+   "syn | per-context levels, shrunk a=300 | D_minus_mu_5pct": 0.00038,
+   "syn | per-context levels, shrunk a=3000 | total_oe": 0.99908,
+   "syn | per-context levels, shrunk a=3000 | context_sd": 0.01841,
+   "syn | per-context levels, shrunk a=3000 | deviance_per_context": 8.41394,
+   "syn | per-context levels, shrunk a=3000 | D_minus_mu_5pct": 0.00382,
+   "mis | lines (released) | total_oe": 0.9048,
+   "mis | lines (released) | context_sd": 0.10416,
+   "mis | lines (released) | deviance_per_context": 601.23546,
+   "mis | lines (released) | D_minus_mu_5pct": 0.20403,
+   "mis | lines (refit) | total_oe": 0.9013,
+   "mis | lines (refit) | context_sd": 0.10628,
+   "mis | lines (refit) | deviance_per_context": 627.73349,
+   "mis | lines (refit) | D_minus_mu_5pct": 0.2132,
+   "mis | curves | total_oe": 0.88996,
+   "mis | curves | context_sd": 0.0889,
+   "mis | curves | deviance_per_context": 437.61439,
+   "mis | curves | D_minus_mu_5pct": 0.04099,
+   "mis | one line per type | total_oe": 0.89481,
+   "mis | one line per type | context_sd": 0.09109,
+   "mis | one line per type | deviance_per_context": 450.24991,
+   "mis | one line per type | D_minus_mu_5pct": 0.04364,
+   "mis | per-context levels, shrunk a=0 | total_oe": 0.89608,
+   "mis | per-context levels, shrunk a=0 | context_sd": NaN,
+   "mis | per-context levels, shrunk a=0 | deviance_per_context": Infinity,
+   "mis | per-context levels, shrunk a=0 | D_minus_mu_5pct": 0.06093,
+   "mis | per-context levels, shrunk a=30 | total_oe": 0.89264,
+   "mis | per-context levels, shrunk a=30 | context_sd": 0.097,
+   "mis | per-context levels, shrunk a=30 | deviance_per_context": 506.25884,
+   "mis | per-context levels, shrunk a=30 | D_minus_mu_5pct": 0.05706,
+   "mis | per-context levels, shrunk a=300 | total_oe": 0.89202,
+   "mis | per-context levels, shrunk a=300 | context_sd": 0.09516,
+   "mis | per-context levels, shrunk a=300 | deviance_per_context": 487.04405,
+   "mis | per-context levels, shrunk a=300 | D_minus_mu_5pct": 0.05432,
+   "mis | per-context levels, shrunk a=3000 | total_oe": 0.88999,
+   "mis | per-context levels, shrunk a=3000 | context_sd": 0.08916,
+   "mis | per-context levels, shrunk a=3000 | deviance_per_context": 424.80768,
+   "mis | per-context levels, shrunk a=3000 | D_minus_mu_5pct": 0.04425,
+   "lof | lines (released) | total_oe": 0.5796,
+   "lof | lines (released) | context_sd": 0.20137,
+   "lof | lines (released) | deviance_per_context": 113.44346,
+   "lof | lines (released) | D_minus_mu_5pct": 0.32892,
+   "lof | lines (refit) | total_oe": 0.57734,
+   "lof | lines (refit) | context_sd": 0.20345,
+   "lof | lines (refit) | deviance_per_context": 115.98067,
+   "lof | lines (refit) | D_minus_mu_5pct": 0.33713,
+   "lof | curves | total_oe": 0.57154,
+   "lof | curves | context_sd": 0.19427,
+   "lof | curves | deviance_per_context": 103.70123,
+   "lof | curves | D_minus_mu_5pct": 0.17407,
+   "lof | one line per type | total_oe": 0.5864,
+   "lof | one line per type | context_sd": 0.17491,
+   "lof | one line per type | deviance_per_context": 83.29997,
+   "lof | one line per type | D_minus_mu_5pct": 0.17402,
+   "lof | per-context levels, shrunk a=0 | total_oe": 0.57711,
+   "lof | per-context levels, shrunk a=0 | context_sd": NaN,
+   "lof | per-context levels, shrunk a=0 | deviance_per_context": Infinity,
+   "lof | per-context levels, shrunk a=0 | D_minus_mu_5pct": 0.16738,
+   "lof | per-context levels, shrunk a=30 | total_oe": 0.57483,
+   "lof | per-context levels, shrunk a=30 | context_sd": 0.17216,
+   "lof | per-context levels, shrunk a=30 | deviance_per_context": 79.85959,
+   "lof | per-context levels, shrunk a=30 | D_minus_mu_5pct": 0.16418,
+   "lof | per-context levels, shrunk a=300 | total_oe": 0.57445,
+   "lof | per-context levels, shrunk a=300 | context_sd": 0.17225,
+   "lof | per-context levels, shrunk a=300 | deviance_per_context": 79.93096,
+   "lof | per-context levels, shrunk a=300 | D_minus_mu_5pct": 0.16413,
+   "lof | per-context levels, shrunk a=3000 | total_oe": 0.5721,
+   "lof | per-context levels, shrunk a=3000 | context_sd": 0.17374,
+   "lof | per-context levels, shrunk a=3000 | deviance_per_context": 81.34632,
+   "lof | per-context levels, shrunk a=3000 | D_minus_mu_5pct": 0.16439
+  },
+  "odd_chrom": {
+   "syn | lines (released) | total_oe": 1.02176,
+   "syn | lines (released) | context_sd": 0.11098,
+   "syn | lines (released) | deviance_per_context": 301.04098,
+   "syn | lines (released) | D_minus_mu_5pct": 0.18444,
+   "syn | lines (refit) | total_oe": 1.0187,
+   "syn | lines (refit) | context_sd": 0.1118,
+   "syn | lines (refit) | deviance_per_context": 306.55725,
+   "syn | lines (refit) | D_minus_mu_5pct": 0.19539,
+   "syn | curves | total_oe": 1.00115,
+   "syn | curves | context_sd": 0.0886,
+   "syn | curves | deviance_per_context": 193.69753,
+   "syn | curves | D_minus_mu_5pct": 0.01847,
+   "syn | one line per type | total_oe": 0.99992,
+   "syn | one line per type | context_sd": 0.07178,
+   "syn | one line per type | deviance_per_context": 125.83407,
+   "syn | one line per type | D_minus_mu_5pct": 0.00605,
+   "syn | per-context levels, shrunk a=0 | total_oe": 0.99987,
+   "syn | per-context levels, shrunk a=0 | context_sd": 0.01529,
+   "syn | per-context levels, shrunk a=0 | deviance_per_context": 5.64884,
+   "syn | per-context levels, shrunk a=0 | D_minus_mu_5pct": 0.00017,
+   "syn | per-context levels, shrunk a=30 | total_oe": 0.99985,
+   "syn | per-context levels, shrunk a=30 | context_sd": 0.01526,
+   "syn | per-context levels, shrunk a=30 | deviance_per_context": 5.62654,
+   "syn | per-context levels, shrunk a=30 | D_minus_mu_5pct": 0.00017,
+   "syn | per-context levels, shrunk a=300 | total_oe": 0.99971,
+   "syn | per-context levels, shrunk a=300 | context_sd": 0.01535,
+   "syn | per-context levels, shrunk a=300 | deviance_per_context": 5.67264,
+   "syn | per-context levels, shrunk a=300 | D_minus_mu_5pct": 0.00037,
+   "syn | per-context levels, shrunk a=3000 | total_oe": 0.99897,
+   "syn | per-context levels, shrunk a=3000 | context_sd": 0.02198,
+   "syn | per-context levels, shrunk a=3000 | deviance_per_context": 11.80124,
+   "syn | per-context levels, shrunk a=3000 | D_minus_mu_5pct": 0.00428,
+   "mis | lines (released) | total_oe": 0.90534,
+   "mis | lines (released) | context_sd": 0.10432,
+   "mis | lines (released) | deviance_per_context": 601.63984,
+   "mis | lines (released) | D_minus_mu_5pct": 0.20426,
+   "mis | lines (refit) | total_oe": 0.90121,
+   "mis | lines (refit) | context_sd": 0.10681,
+   "mis | lines (refit) | deviance_per_context": 637.43745,
+   "mis | lines (refit) | D_minus_mu_5pct": 0.21379,
+   "mis | curves | total_oe": 0.88996,
+   "mis | curves | context_sd": 0.08912,
+   "mis | curves | deviance_per_context": 440.42155,
+   "mis | curves | D_minus_mu_5pct": 0.04148,
+   "mis | one line per type | total_oe": 0.8946,
+   "mis | one line per type | context_sd": 0.09165,
+   "mis | one line per type | deviance_per_context": 455.8135,
+   "mis | one line per type | D_minus_mu_5pct": 0.04259,
+   "mis | per-context levels, shrunk a=0 | total_oe": 0.89596,
+   "mis | per-context levels, shrunk a=0 | context_sd": NaN,
+   "mis | per-context levels, shrunk a=0 | deviance_per_context": Infinity,
+   "mis | per-context levels, shrunk a=0 | D_minus_mu_5pct": 0.06028,
+   "mis | per-context levels, shrunk a=30 | total_oe": 0.89235,
+   "mis | per-context levels, shrunk a=30 | context_sd": 0.09798,
+   "mis | per-context levels, shrunk a=30 | deviance_per_context": 521.03434,
+   "mis | per-context levels, shrunk a=30 | D_minus_mu_5pct": 0.05629,
+   "mis | per-context levels, shrunk a=300 | total_oe": 0.89173,
+   "mis | per-context levels, shrunk a=300 | context_sd": 0.09606,
+   "mis | per-context levels, shrunk a=300 | deviance_per_context": 500.12467,
+   "mis | per-context levels, shrunk a=300 | D_minus_mu_5pct": 0.05361,
+   "mis | per-context levels, shrunk a=3000 | total_oe": 0.88978,
+   "mis | per-context levels, shrunk a=3000 | context_sd": 0.08981,
+   "mis | per-context levels, shrunk a=3000 | deviance_per_context": 433.0497,
+   "mis | per-context levels, shrunk a=3000 | D_minus_mu_5pct": 0.04402,
+   "lof | lines (released) | total_oe": 0.57965,
+   "lof | lines (released) | context_sd": 0.20142,
+   "lof | lines (released) | deviance_per_context": 113.45899,
+   "lof | lines (released) | D_minus_mu_5pct": 0.32815,
+   "lof | lines (refit) | total_oe": 0.57696,
+   "lof | lines (refit) | context_sd": 0.20386,
+   "lof | lines (refit) | deviance_per_context": 116.769,
+   "lof | lines (refit) | D_minus_mu_5pct": 0.33658,
+   "lof | curves | total_oe": 0.57125,
+   "lof | curves | context_sd": 0.19448,
+   "lof | curves | deviance_per_context": 103.98262,
+   "lof | curves | D_minus_mu_5pct": 0.17337,
+   "lof | one line per type | total_oe": 0.58596,
+   "lof | one line per type | context_sd": 0.17536,
+   "lof | one line per type | deviance_per_context": 83.63392,
+   "lof | one line per type | D_minus_mu_5pct": 0.17195,
+   "lof | per-context levels, shrunk a=0 | total_oe": 0.57685,
+   "lof | per-context levels, shrunk a=0 | context_sd": NaN,
+   "lof | per-context levels, shrunk a=0 | deviance_per_context": Infinity,
+   "lof | per-context levels, shrunk a=0 | D_minus_mu_5pct": 0.16685,
+   "lof | per-context levels, shrunk a=30 | total_oe": 0.57452,
+   "lof | per-context levels, shrunk a=30 | context_sd": 0.17271,
+   "lof | per-context levels, shrunk a=30 | deviance_per_context": 80.57112,
+   "lof | per-context levels, shrunk a=30 | D_minus_mu_5pct": 0.16354,
+   "lof | per-context levels, shrunk a=300 | total_oe": 0.57413,
+   "lof | per-context levels, shrunk a=300 | context_sd": 0.17275,
+   "lof | per-context levels, shrunk a=300 | deviance_per_context": 80.59105,
+   "lof | per-context levels, shrunk a=300 | D_minus_mu_5pct": 0.16346,
+   "lof | per-context levels, shrunk a=3000 | total_oe": 0.57178,
+   "lof | per-context levels, shrunk a=3000 | context_sd": 0.17416,
+   "lof | per-context levels, shrunk a=3000 | deviance_per_context": 81.85434,
+   "lof | per-context levels, shrunk a=3000 | D_minus_mu_5pct": 0.16362
+  }
+ },
+ "replication": {
+  "gene_half": {
+   "syn": {
+    "n_contexts": 100,
+    "weighted_corr": 0.99571,
+    "offset_sd": 0.08809,
+    "half_difference_sd": 0.0041
+   },
+   "mis": {
+    "n_contexts": 104,
+    "weighted_corr": 0.99754,
+    "offset_sd": 0.08884,
+    "half_difference_sd": 0.00326
+   },
+   "lof": {
+    "n_contexts": 81,
+    "weighted_corr": 0.99341,
+    "offset_sd": 0.19342,
+    "half_difference_sd": 0.01114
+   }
+  },
+  "odd_chrom": {
+   "syn": {
+    "n_contexts": 100,
+    "weighted_corr": 0.98485,
+    "offset_sd": 0.08815,
+    "half_difference_sd": 0.00773
+   },
+   "mis": {
+    "n_contexts": 104,
+    "weighted_corr": 0.99288,
+    "offset_sd": 0.08874,
+    "half_difference_sd": 0.00534
+   },
+   "lof": {
+    "n_contexts": 81,
+    "weighted_corr": 0.99066,
+    "offset_sd": 0.19333,
+    "half_difference_sd": 0.01336
+   }
+  }
+ },
+ "gene_move": {
+  "syn": {
+   "n_genes": 17608,
+   "curve_vs_lines_sd": 0.00455,
+   "per_context_vs_curves_sd": 0.00604,
+   "poisson_sd_median": 0.06856,
+   "share_moved_gt_5pct_by_curve": 0.0,
+   "share_moved_gt_5pct_by_per_context": 0.0
+  },
+  "mis": {
+   "n_genes": 17641,
+   "curve_vs_lines_sd": 0.0038,
+   "per_context_vs_curves_sd": 0.00485,
+   "poisson_sd_median": 0.04268,
+   "share_moved_gt_5pct_by_curve": 0.0,
+   "share_moved_gt_5pct_by_per_context": 0.0
+  },
+  "lof": {
+   "n_genes": 15789,
+   "curve_vs_lines_sd": 0.0074,
+   "per_context_vs_curves_sd": 0.01241,
+   "poisson_sd_median": 0.14698,
+   "share_moved_gt_5pct_by_curve": 0.0,
+   "share_moved_gt_5pct_by_per_context": 0.00272
+  }
+ },
+ "between_gene_synonymous": {
+  "trim_0.0": {
+   "genes": 16018,
+   "variance_over_binomial": 4.30369,
+   "between_gene_sd": 0.09979,
+   "median_binomial_sd": 0.05409,
+   "median_expected": 217.93912
+  },
+  "trim_0.01": {
+   "genes": 15857,
+   "variance_over_binomial": 3.65996,
+   "between_gene_sd": 0.09004,
+   "median_binomial_sd": 0.05417,
+   "median_expected": 217.36525
+  }
+ }
+}
