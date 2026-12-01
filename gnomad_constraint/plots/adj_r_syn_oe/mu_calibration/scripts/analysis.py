@@ -879,66 +879,103 @@ def mu_trend_by_rank(g: pd.DataFrame, tot: float, n: int = 201) -> tuple:
     return x, np.array(y)
 
 
+LOG_HALF_WIDTH = 0.1
+"""Half-width of the window in log10(mu) for what mu alone predicts on the log scale."""
+
+
+def mu_trend_by_log_mu(g: pd.DataFrame, tot: float, n: int = 400) -> tuple:
+    """O/E of the sites within LOG_HALF_WIDTH of each log10(mu); missing where none are."""
+    lmu = np.log10(g.mu.values)
+    x = np.linspace(lmu.min(), lmu.max(), n)
+    y = np.full(n, np.nan)
+    for i, c in enumerate(x):
+        sel = np.abs(lmu - c) <= LOG_HALF_WIDTH
+        if sel.any():
+            y[i] = g.obs.values[sel].sum() / g.exp.values[sel].sum() / tot
+    return np.power(10, x), y
+
+
 def fig_calibration(raw: dict, coefs: dict, sat: dict) -> dict:
-    """Fig. 6: each context's O/E along the ranking by mu, coloured by substitution type."""
+    """Fig. 6: each context's O/E against mu, coloured by substitution type, two x scales.
+
+    Top row: x is the percentile of sites ranked by mu (each context as wide as its share
+    of sites). Bottom row: x is mu on a log scale (each tenfold step the same width).
+    """
     fits = [
-        ("a", "Straight lines (v4.1.3)", prepare(raw["v4.1.3"], coefs["v4.1.3"])),
+        ("Straight lines (v4.1.3)", prepare(raw["v4.1.3"], coefs["v4.1.3"])),
         (
-            "b",
             "Saturating curves (v4.1.3)",
             prepare(raw["v4.1.3"], sat["v4.1.3"], saturating=True),
         ),
     ]
-    fig, axes = plt.subplots(1, 2, figsize=(13, 5.4), sharey=True)
+    fig, axes = plt.subplots(2, 2, figsize=(13, 10.2), sharey=True)
     out = {}
-    for ax, (letter, title, (g, tot)) in zip(axes, fits):
+    for col, (title, (g, tot)) in enumerate(fits):
         g = g.assign(
             subst=np.where(g.cpg, "CpG C>T", g.ref + ">" + g.alt),
             mid=100 * (g.q_lo + g.q_hi) / 2,
         )
-        for st in SUBST:
-            t = g[g.subst == st]
-            ax.scatter(
-                t.mid,
-                t.rel,
-                s=10 + 160 * np.sqrt(t.pos / g.pos.max()),
-                color=SUBST_C[st],
-                edgecolor="white",
-                lw=0.6,
-                alpha=0.9,
-                zorder=3,
-                label=st,
+        for row, xcol in enumerate(["mid", "mu8"]):
+            ax = axes[row, col]
+            letter = "abcd"[2 * row + col]
+            gg = g.assign(mu8=g.mu * 1e8)
+            for st in SUBST:
+                t = gg[gg.subst == st]
+                ax.scatter(
+                    t[xcol],
+                    t.rel,
+                    s=10 + 160 * np.sqrt(t.pos / g.pos.max()),
+                    color=SUBST_C[st],
+                    edgecolor="white",
+                    lw=0.6,
+                    alpha=0.9,
+                    zorder=3,
+                    label=st,
+                )
+            if row == 0:
+                x, y = mu_trend_by_rank(g, tot)
+                x = 100 * x
+            else:
+                x, y = mu_trend_by_log_mu(g, tot)
+                x = x * 1e8
+            ax.plot(
+                x, y, color=TREND_C, lw=3.5, zorder=4, label="what μ alone predicts"
             )
-        x, y = mu_trend_by_rank(g, tot)
-        ax.plot(
-            100 * x, y, color=TREND_C, lw=3.5, zorder=4, label="what μ alone predicts"
-        )
-        ax.axhline(1, color=rs.MUTED, lw=1.5, ls=":", zorder=1)
-        ax.set_xlim(0, 100)
-        ax.set_ylim(0.55, 1.45)
-        ax.set_xlabel("sites ranked by μ, least to most mutable (percentile)")
-        top = ax.twiny()
-        ticks = [5, 25, 50, 75, 95]
-        mus = [g.mu[g.q_hi >= t / 100].iloc[0] * 1e8 for t in ticks]
-        top.set_xlim(0, 100)
-        top.set_xticks(ticks)
-        top.set_xticklabels([f"{m:.2g}" for m in mus], fontsize=11, color=rs.SECONDARY)
-        top.set_xlabel("μ (× 10⁻⁸)", fontsize=12, color=rs.SECONDARY)
-        for sp in ("top", "right"):
-            top.spines[sp].set_visible(False)
-        top.tick_params(length=3, color=rs.AXIS)
-        rs.panel(ax, letter, title, pad=38)
-        rs.finish(ax)
-        out[letter] = {
-            "trend_min": float(y.min()),
-            "trend_max": float(y.max()),
-            "trend_argmin_pct": float(100 * x[y.argmin()]),
-            "trend_argmax_pct": float(100 * x[y.argmax()]),
-            "trend_at_0": float(y[0]),
-            "trend_at_100": float(y[-1]),
-        }
-    axes[0].set_ylabel("synonymous O/E per context\n(relative to all)")
-    h, l = axes[0].get_legend_handles_labels()
+            ax.axhline(1, color=rs.MUTED, lw=1.5, ls=":", zorder=1)
+            ax.set_ylim(0.55, 1.45)
+            if row == 0:
+                ax.set_xlim(0, 100)
+                ax.set_xlabel("sites ranked by μ, least to most mutable (percentile)")
+                top = ax.twiny()
+                ticks = [5, 25, 50, 75, 95]
+                mus = [g.mu[g.q_hi >= t / 100].iloc[0] * 1e8 for t in ticks]
+                top.set_xlim(0, 100)
+                top.set_xticks(ticks)
+                top.set_xticklabels(
+                    [f"{m:.2g}" for m in mus], fontsize=11, color=rs.SECONDARY
+                )
+                top.set_xlabel("μ (× 10⁻⁸)", fontsize=12, color=rs.SECONDARY)
+                for sp in ("top", "right"):
+                    top.spines[sp].set_visible(False)
+                top.tick_params(length=3, color=rs.AXIS)
+                rs.panel(ax, letter, title, pad=38)
+            else:
+                ax.set_xscale("log")
+                ax.set_xlabel("mutation rate μ (× 10⁻⁸, log scale)")
+                rs.panel(ax, letter, title.replace(" (v4.1.3)", ", by μ (v4.1.3)"))
+            rs.finish(ax)
+            ok = ~np.isnan(y)
+            out[letter] = {
+                "trend_min": float(np.nanmin(y)),
+                "trend_max": float(np.nanmax(y)),
+                "trend_x_at_min": float(x[ok][np.nanargmin(y[ok])]),
+                "trend_x_at_max": float(x[ok][np.nanargmax(y[ok])]),
+                "trend_at_low_end": float(y[ok][0]),
+                "trend_at_high_end": float(y[ok][-1]),
+            }
+    for row in range(2):
+        axes[row, 0].set_ylabel("synonymous O/E per context\n(relative to all)")
+    h, l = axes[0, 0].get_legend_handles_labels()
     fig.legend(
         h,
         l,
@@ -947,9 +984,9 @@ def fig_calibration(raw: dict, coefs: dict, sat: dict) -> dict:
         fontsize=12,
         handletextpad=0.3,
         columnspacing=1.0,
-        bbox_to_anchor=(0.5, -0.01),
+        bbox_to_anchor=(0.5, -0.005),
     )
-    fig.tight_layout(w_pad=2.0, rect=(0, 0.07, 1, 1))
+    fig.tight_layout(w_pad=2.0, h_pad=2.5, rect=(0, 0.04, 1, 1))
     rs.save(fig, FIG / "fig6_calibration.png")
     return out
 

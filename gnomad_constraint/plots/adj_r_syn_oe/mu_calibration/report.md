@@ -278,22 +278,30 @@ you nothing, that line would sit flat at 1.
 
 ![Each context's synonymous O/E along the ranking by mutation rate, coloured by substitution type, with what μ alone predicts](figures/fig6_calibration.png)
 
-*Data: the v4.1.3 training sites of Fig. 2, all 101 contexts. x: percentile of sites
-ranked by μ, least mutable first; each context sits at the middle of its share of sites.
-This is the ranking the benchmark uses, and it keeps the axis readable: μ itself (top
-axis) spans about 150-fold, so on a linear scale most sites would crowd into the left
-edge. Points sized by possible sites and coloured by substitution type, CpG transitions
-apart, as in the [rr report's plateau figure](https://github.com/broadinstitute/gnomad-constraint/blob/3c8597a70b55dddc884ec64f8427f5bada22bf44/gnomad_constraint/plots/adj_r_syn_oe/followup/rr_plateau.png). Line: O/E of
-all sites within 5 percentile points either side. b: the same sites with a saturating
-curve in place of each straight line (Section 8).*
+*Data: the v4.1.3 training sites of Fig. 2, all 101 contexts. Points sized by possible
+sites and coloured by substitution type, CpG transitions apart, as in the
+[rr report's plateau figure](https://github.com/broadinstitute/gnomad-constraint/blob/3c8597a70b55dddc884ec64f8427f5bada22bf44/gnomad_constraint/plots/adj_r_syn_oe/followup/rr_plateau.png). a, b: x is the percentile of
+sites ranked by μ, least mutable first, so each context is as wide as its share of sites;
+this is the ranking the benchmark uses (μ itself on the top axis). Line: O/E of all sites
+within 5 percentile points either side. c, d: the same points against μ on a log scale, as
+in Fig. 2, where each tenfold step of μ gets the same width. Line: O/E of all sites within
+a factor of 1.26 of each μ (0.1 on the log10 scale); it breaks where there are no
+contexts, and where there are only one or two it follows them closely. b, d: the same
+sites with a saturating curve in place of each straight line (Section 8).*
 
-- **a. Under the straight lines the line bends:** 0.82 at the least mutable end (A>T and
-  A>C transversions), up to 1.11 in the middle (A>G and C>T transitions), and 0.93 at the
-  CpG end. That bend is what a ranking by μ alone can pick up.
-- **b. Under the saturating curves it is close to flat:** 0.97–0.98 at both ends and at
-  most 1.06, with one dip to 0.89 around the 28th percentile, where several low C>A
-  contexts share a similar μ.
-- **In both panels, most of the spread is between substitution types at the same μ**, not
+- **a, c. Under the straight lines the line bends:** 0.82 at the least mutable end (A>T
+  and A>C transversions), up to 1.10–1.11 in the middle (μ around 0.4–0.5 × 10⁻⁸, mostly
+  A>G and C>T transitions), and below 1 again at the top (0.93 for the most mutable 5% of
+  sites). That bend is what a ranking by μ alone can pick up.
+- **b, d. Under the saturating curves it is close to flat:** 0.97–1.00 at both ends and
+  at most 1.05–1.06, apart from dips to about 0.89 where a few low contexts sit together
+  (C>A around the 28th percentile in b; two A>G contexts near 1.1 × 10⁻⁸ in d).
+- **The two rows are the same points, stretched differently.** The top row gives each
+  context width by its number of sites, so the non-CpG contexts (97% of sites, μ 0.1–1.1
+  × 10⁻⁸) fill almost the whole axis and the 12 CpG contexts the last 3%. The bottom row
+  gives each tenfold step of μ the same width, so the CpG contexts take the right half. A
+  ranking by μ, like the benchmark's, sees the top row.
+- **In every panel, most of the spread is between substitution types at the same μ**, not
   along μ: at the same point in the ranking, C>G contexts sit high and C>A and A>T
   contexts low. A ranking by μ alone can't separate those. Fig. 7c puts a number on it.
 

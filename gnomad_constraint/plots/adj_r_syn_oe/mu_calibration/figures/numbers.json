@@ -4480,18 +4480,34 @@
   "a": {
    "trend_min": 0.8165970095994582,
    "trend_max": 1.11257807451909,
-   "trend_argmin_pct": 0.0,
-   "trend_argmax_pct": 53.0,
-   "trend_at_0": 0.8165970095994582,
-   "trend_at_100": 0.928003722286264
+   "trend_x_at_min": 0.0,
+   "trend_x_at_max": 53.0,
+   "trend_at_low_end": 0.8165970095994582,
+   "trend_at_high_end": 0.928003722286264
+  },
+  "c": {
+   "trend_min": 0.8250863018339069,
+   "trend_max": 1.1014085007497807,
+   "trend_x_at_min": 0.09114600000000016,
+   "trend_x_at_max": 0.4772118676697458,
+   "trend_at_low_end": 0.8250863018339069,
+   "trend_at_high_end": 0.9465605286960346
   },
   "b": {
    "trend_min": 0.8943130337108574,
    "trend_max": 1.0635548050223578,
-   "trend_argmin_pct": 28.000000000000004,
-   "trend_argmax_pct": 66.0,
-   "trend_at_0": 0.9830920408242266,
-   "trend_at_100": 0.9670636174050218
+   "trend_x_at_min": 28.000000000000004,
+   "trend_x_at_max": 66.0,
+   "trend_at_low_end": 0.9830920408242266,
+   "trend_at_high_end": 0.9670636174050218
+  },
+  "d": {
+   "trend_min": 0.889636001799935,
+   "trend_max": 1.0518405842586738,
+   "trend_x_at_min": 1.262740329207624,
+   "trend_x_at_max": 0.4772118676697458,
+   "trend_at_low_end": 0.9864276762844022,
+   "trend_at_high_end": 1.002679174146402
   }
  }
 }
