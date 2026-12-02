@@ -24,6 +24,7 @@ import gnomad_constraint.resources.resource_utils as constraint_res
 from gnomad_constraint.resources.constants import (
     CURRENT_VERSION,
     RELEASE_KEY_ORDER,
+    RR_GNOCCHI_POST_FIX,
     VERSIONS,
 )
 from gnomad_constraint.utils.constraint import (
@@ -166,6 +167,12 @@ def main(args: argparse.Namespace) -> None:
     if version not in VERSIONS:
         raise ValueError("The requested version of resource Tables is not available.")
 
+    if args.gnocchi_rr and not args.apply_regional_rr:
+        raise ValueError(
+            "--gnocchi-rr applies the rr of a Gnocchi-style run, so it needs"
+            " --apply-regional-rr."
+        )
+
     # Construct resources with paths for intermediate Tables generated in the pipeline.
     # No step here reads the models, so they don't depend on --skip-coverage-model.
     resources = constraint_res.get_constraint_resources(
@@ -177,6 +184,7 @@ def main(args: argparse.Namespace) -> None:
         skip_pre_rank_metrics=args.skip_pre_rank_metrics,
         use_aggregated_expected=args.use_aggregated_expected,
         apply_regional_rr=args.apply_regional_rr,
+        rr_post_fix=RR_GNOCCHI_POST_FIX if args.gnocchi_rr else None,
     )
 
     try:
@@ -367,10 +375,11 @@ if __name__ == "__main__":
         "--path-post-fix",
         help=(
             "Post-fix to append to output file names. Applies to the outputs from"
-            " --create-training-set onward (training set, models, expected counts,"
-            " constraint groups, constraint metrics, and the release constraint"
-            " metrics Table and TSVs), but not to the annotated context, preprocessed,"
-            " gene quality metrics, mutation rate, or release mutation rate outputs."
+            " --create-training-set onward (training set, models, rr Table, expected"
+            " counts, constraint groups, constraint metrics, and the release"
+            " constraint metrics Table and TSVs), but not to the annotated context,"
+            " preprocessed, gene quality metrics, mutation rate, rr model, or release"
+            " mutation rate outputs."
         ),
         type=str,
         default=None,
@@ -402,6 +411,17 @@ if __name__ == "__main__":
             " The Tables from that step on get an rr path post-fix, so they sit beside"
             " the ones without rr; pass it to every step of an rr run. Can't be"
             " combined with --use-aggregated-expected."
+        ),
+        action="store_true",
+    )
+    parser.add_argument(
+        "--gnocchi-rr",
+        help=(
+            "With --apply-regional-rr, apply the rr of an expected_models.py"
+            " --gnocchi-rr run (its rr Table has a gnocchi path post-fix,"
+            " RR_GNOCCHI_POST_FIX). The Tables from --aggregate-per-variant-expected"
+            " on get an rr_gnocchi path post-fix in place of rr, so they sit beside"
+            " the default rr run's."
         ),
         action="store_true",
     )

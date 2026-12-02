@@ -3,6 +3,11 @@ Apply the models to compute expected variant counts.
 
 The steps, after expected_models.py:
     - --apply-models-per-variant: the expected count of each variant.
+    - --compute-rr: the regional mutation rate (rr) of each 1kb window and context,
+      from the expected_models.py rr models, normalized on the
+      --apply-models-per-variant output that
+      constraint_metrics.py --aggregate-per-variant-expected --apply-regional-rr
+      applies it to (or not normalized, with --skip-rr-normalization).
     - --apply-models-aggregated: an alternative to --apply-models-per-variant and
       constraint_metrics.py --aggregate-per-variant-expected: sum the observed and
       possible counts first, then apply the models.
@@ -20,12 +25,22 @@ from gnomad.utils.file_utils import file_exists, print_global_struct
 from gnomad_qc.resource_utils import PipelineStepResourceCollection
 
 import gnomad_constraint.resources.resource_utils as constraint_res
-from gnomad_constraint.pipeline.expected_models import check_skip_coverage_model
-from gnomad_constraint.resources.constants import CURRENT_VERSION, VERSIONS
+from gnomad_constraint.pipeline.expected_models import (
+    check_rr_input_record,
+    check_rr_site_features_ht,
+    check_rr_training_ht,
+    check_skip_coverage_model,
+)
+from gnomad_constraint.resources.constants import (
+    CURRENT_VERSION,
+    RR_GNOCCHI_POST_FIX,
+    VERSIONS,
+)
 from gnomad_constraint.utils.constraint import (
     create_aggregated_expected_ht,
     create_per_variant_expected_ht,
 )
+from gnomad_constraint.utils.regional_rate import compute_rr_ht
 
 logging.basicConfig(
     format="%(asctime)s (%(name)s %(lineno)s): %(message)s",
@@ -166,6 +181,7 @@ def main(args: argparse.Namespace) -> None:
         models,
         directory_post_fix,
         path_post_fix,
+        rr_post_fix=RR_GNOCCHI_POST_FIX if args.gnocchi_rr else None,
     )
 
     try:
@@ -200,6 +216,33 @@ def main(args: argparse.Namespace) -> None:
             hl._set_flags(use_new_shuffle=None)
 
             logger.info("Done computing per-variant expected variant count.")
+
+        if args.compute_rr:
+            logger.info("Computing rr per window and context...")
+            res = resources.compute_rr
+            res.check_resource_existence()
+
+            # The models must be of the current training set, it of the current site
+            # features, and they of the current genomic features, or rr would come
+            # from older sites, models, or features.
+            features_ht = res.genomic_features_ht.ht()
+            site_ht = res.rr_site_features_ht.ht()
+            models_ht = res.rr_models_ht.ht()
+            training_ht = res.rr_training_ht.ht()
+            check_rr_site_features_ht(site_ht, features_ht)
+            check_rr_training_ht(training_ht, site_ht)
+            check_rr_input_record(
+                models_ht, training_ht, "rr_training", "--train-rr-models"
+            )
+            ht = compute_rr_ht(
+                features_ht,
+                models_ht,
+                res.per_variant_apply_ht.ht(),
+                # Gnocchi's rr wasn't normalized.
+                normalize=not (args.skip_rr_normalization or args.gnocchi_rr),
+            )
+            ht.write(res.regional_rr_ht.path, overwrite=overwrite)
+            logger.info("Done computing rr.")
 
         if args.apply_models_aggregated:
             logger.info("Aggregating counts and applying models on aggregated data...")
@@ -267,10 +310,11 @@ if __name__ == "__main__":
         "--path-post-fix",
         help=(
             "Post-fix to append to output file names. Applies to the outputs from"
-            " --create-training-set onward (training set, models, expected counts,"
-            " constraint groups, constraint metrics, and the release constraint"
-            " metrics Table and TSVs), but not to the annotated context, preprocessed,"
-            " gene quality metrics, mutation rate, or release mutation rate outputs."
+            " --create-training-set onward (training set, models, rr Table, expected"
+            " counts, constraint groups, constraint metrics, and the release"
+            " constraint metrics Table and TSVs), but not to the annotated context,"
+            " preprocessed, gene quality metrics, mutation rate, rr model, or release"
+            " mutation rate outputs."
         ),
         type=str,
         default=None,
@@ -315,6 +359,33 @@ if __name__ == "__main__":
         help=(
             "Apply plateau and coverage models to variants in exome sites Table and"
             " context Table to compute expected variant counts per variant."
+        ),
+        action="store_true",
+    )
+    parser.add_argument(
+        "--compute-rr",
+        help=(
+            "Compute the regional mutation rate (rr) per 1kb window and context from"
+            " the expected_models.py rr models, normalized by its per-context"
+            " expected-weighted mean over exome synonymous MANE Select sites in the"
+            " --apply-models-per-variant output."
+        ),
+        action="store_true",
+    )
+    parser.add_argument(
+        "--skip-rr-normalization",
+        help=(
+            "With --compute-rr, leave rr as the models give it, as Gnocchi did,"
+            " rather than normalizing it per context. The rr Table records which."
+        ),
+        action="store_true",
+    )
+    parser.add_argument(
+        "--gnocchi-rr",
+        help=(
+            "With --compute-rr, compute the rr of an expected_models.py --gnocchi-rr"
+            " run: from its models, left unnormalized as Gnocchi's was, into an rr"
+            " Table with a gnocchi path post-fix (RR_GNOCCHI_POST_FIX)."
         ),
         action="store_true",
     )

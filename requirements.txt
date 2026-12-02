@@ -1,8 +1,11 @@
 # gnomad_methods and gnomad_qc are installed from GitHub rather than PyPI, since they
 # are developed in tandem with this repo. gnomad_methods is pinned to a commit the
-# code here is tested with (main on 2026-11-19, the merge of the gamma CI fix in
-# gnomad_methods #865). Move the pin when the code is updated to a newer API.
-git+https://github.com/broadinstitute/gnomad_methods@b4399df78447a53325d868b34addd7ecbe349cfb
+# code here is tested with (jg/rr_with_gamma_ci_fix: #863, which adds
+# gnomad.utils.constraint.regional_mutation_rate, and the ridge penalty PR
+# stacked on it, jg/rr_ridge_penalty, with its feature screen, merged with the gamma
+# CI fix from #865, which is on main; move this to a main commit once #863 and the
+# ridge penalty PR merge). Move the pin when the code is updated to a newer API.
+git+https://github.com/broadinstitute/gnomad_methods@77bf1af020ada6bcf05b8365847d4d19bca39f11
 git+https://github.com/broadinstitute/gnomad_qc@main
 # Hail 0.2.137 or later is needed for hl.qgamma, which newer gnomad_methods uses for
 # the gamma oe confidence interval. gnomad_methods excludes 0.2.139 for a memory
