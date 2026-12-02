@@ -47,18 +47,34 @@
    "4.0-16.0": 0.997
   }
  },
- "by_class": {
+ "least_mutable": {
   "rr_ridge": {
-   "transversion": 0.961,
-   "non-CpG transition": 1.044,
-   "CpG transition, low methylation": 1.002,
-   "CpG transition, methylated": 0.982
+   "D(-mu) at 5%": 0.161,
+   "D(+mu), most mutable 5%": 0.061
   },
   "rr_ridge_sat": {
-   "transversion": 0.953,
-   "non-CpG transition": 1.012,
-   "CpG transition, low methylation": 0.994,
-   "CpG transition, methylated": 1.004
+   "D(-mu) at 5%": -0.007,
+   "D(+mu), most mutable 5%": 0.021
+  }
+ },
+ "by_substitution": {
+  "rr_ridge": {
+   "T>A": 0.83,
+   "T>G": 0.969,
+   "C>G": 1.052,
+   "C>A": 0.899,
+   "T>C": 1.024,
+   "C>T": 1.032,
+   "CpG C>T": 0.974
+  },
+  "rr_ridge_sat": {
+   "T>A": 0.934,
+   "T>G": 1.039,
+   "C>G": 1.036,
+   "C>A": 0.881,
+   "T>C": 1.006,
+   "C>T": 1.024,
+   "CpG C>T": 1.007
   }
  },
  "syn_oe_by_decile": {
@@ -87,6 +103,33 @@
    1.068
   ]
  },
+ "syn_oe_by_shet_decile": {
+  "n": 16901,
+  "rr_ridge": [
+   1.03,
+   1.024,
+   1.02,
+   1.024,
+   1.02,
+   1.026,
+   1.022,
+   1.028,
+   1.036,
+   1.045
+  ],
+  "rr_ridge_sat": [
+   1.011,
+   1.004,
+   1.0,
+   1.004,
+   1.0,
+   1.006,
+   1.002,
+   1.007,
+   1.015,
+   1.024
+  ]
+ },
  "loeuf_change": {
   "median by decile": [
    -1.38,
@@ -107,5 +150,50 @@
   ],
   "change decile": 614,
   "ranked": 17818
+ },
+ "by_consequence": {
+  "synonymous": {
+   "transcripts": 18406,
+   "median": 1.95,
+   "5-95%": [
+    1.4,
+    2.78
+   ],
+   "total": 1.99
+  },
+  "missense": {
+   "transcripts": 18407,
+   "median": 1.61,
+   "5-95%": [
+    1.17,
+    2.37
+   ],
+   "total": 1.67
+  },
+  "pLoF": {
+   "transcripts": 17818,
+   "median": 1.51,
+   "5-95%": [
+    0.25,
+    2.87
+   ],
+   "total": 1.43
+  },
+  "missense \u00f7 synonymous": {
+   "transcripts": 18406,
+   "median": -0.33,
+   "5-95%": [
+    -0.9,
+    0.25
+   ]
+  },
+  "pLoF \u00f7 synonymous": {
+   "transcripts": 17818,
+   "median": -0.49,
+   "5-95%": [
+    -1.72,
+    0.87
+   ]
+  }
  }
 }

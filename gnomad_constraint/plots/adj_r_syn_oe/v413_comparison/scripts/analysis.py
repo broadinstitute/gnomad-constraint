@@ -1212,10 +1212,10 @@ def section_noise(d: dict) -> None:
     save(fig, FIG / "rr" / "fig4_noise_outliers.png")
 
 
-def read_shet() -> pd.DataFrame:
-    """Read gnomAD v4 LoF s_het (Kar et al. 2026, Supplementary Table 3)."""
+def read_shet(data: Path = DATA) -> pd.DataFrame:
+    """Read gnomAD v4 LoF s_het (Kar et al. 2026, Supplementary Table 3) from ``data``."""
     shet = pd.read_excel(
-        DATA / "shet" / "kar2026_supp_table3.xlsx", sheet_name="LoF_s_het"
+        data / "shet" / "kar2026_supp_table3.xlsx", sheet_name="LoF_s_het"
     )
     return shet.rename(columns={"Posterior_mean": "shet"})[["gene_id", "shet"]]
 

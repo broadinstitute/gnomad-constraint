@@ -74,8 +74,10 @@ Fig. 7-10](#s2-3), [s_het / Fig. 11](#s2-4), [gene lists / Fig. 12](#s2-5),
 - **Sanity checks:** 17 well-known haploinsufficient genes keep their deciles in every
   run. The biggest rr movers are small genes on chr16 and chr19 at the unconstrained end.
 - **Ridge with a saturating plateau curve** ([§4](#s4)) brings synonymous o/e from 1.020
-  to 1.000 and fits every mutation-rate bin within 4% (the straight line misses by up to
-  12%), but leaves the noise and outliers as they are. LOEUF falls a median 1.5%.
+  to 1.000, fits every mutation-rate bin within 4% (the straight line misses by up to
+  12%), and fixes the Genetics Gym D(−μ) issue (0.16 → −0.01 in control genes). It
+  leaves the noise, outliers and offsets between substitution types as they are. LOEUF
+  falls a median 1.5%.
 
 ---
 
@@ -561,28 +563,47 @@ same high-coverage training sites.
 ![Ridge with and without a saturating plateau curve](figures/rr/fig14_ridge_sat.png)
 
 *Data: a: the v4.1.3 autosomal high-coverage training contexts, pooled into mutation-rate
-bins (CpG contexts hollow), observed over each fit's prediction. b: the 300 control genes
-of Fig. 10, synonymous o/e by mutation class; the curve run's per-variant expected is
-ridge's times curve over line, which reproduces its released counts for every gene.
-c, d: Ensembl MANE Select transcripts ranked in the ridge run (17,818), grouped by its
-LOEUF deciles. Poisson 95% CIs in a-c. The curve run computes metrics for the full
+bins (CpG contexts hollow), observed over each fit's prediction. b, c: the 300 control
+genes of Fig. 10 (367,965 synonymous sites); the curve run's per-variant expected is
+ridge's times curve over line, which reproduces its released counts for every gene; o/e
+relative to each run's total over these genes. b adds sites least mutable first and shows
+the o/e of those included; D(−μ) is 1 minus it at 5%. d: Ensembl MANE Select transcripts
+ranked in the ridge run (17,818), grouped by its LOEUF deciles. e: the 16,901 transcripts
+of Fig. 11. g: per Ensembl MANE Select transcript, expected count with the curve over
+expected with ridge, and for missense and pLoF also divided by the same transcript's
+synonymous ratio. Poisson 95% CIs in a-e. The curve run computes metrics for the full
 dataset only (no downsamplings or genetic ancestry groups).*
 
 - **a. The curve fits the plateau better.** Across mutation-rate bins, non-CpG contexts
   run from 0.88 to 1.10 times what the straight line predicts, and from 0.97 to 1.04
   with the curve; CpG contexts go from 0.97-0.99 to 1.00-1.01.
-- **b. In the control genes it mostly fixes non-CpG transitions** (1.044 → 1.012) and
-  methylated CpG transitions (0.982 → 1.004). Transversions stay a little low (0.961 →
-  0.953).
-- **c. It sets the overall level, not the shape.** Synonymous o/e over MANE Select goes
-  from 1.020 to 1.000 (missense 0.906 → 0.891, pLoF 0.581 → 0.573), and every LOEUF
-  decile drops by about 0.02, so the climb in the top deciles stays. Gene-level noise is
-  unchanged (core 2.82 → 2.81), and so are the unflagged excess outliers (38 in both).
-- **d. LOEUF falls a median 1.5%** (5-95%: -2.8% to -0.3%), about evenly across
+- **b. It fixes the Genetics Gym D(−μ) issue** ([mu calibration report](../mu_calibration/report.md)):
+  the least mutable 5% of synonymous sites in the control genes are 16% short of their
+  expected count with the straight line (D(−μ) 0.16), and on target with the curve
+  (−0.01). At the other end the most mutable 5% go from 6% short to 2% (D(+μ) 0.06 →
+  0.02).
+- **c. What's left is between substitution types, not along the mutation rate.** The
+  curve lifts the least mutable types (T>A 0.83 → 0.93, T>G 0.97 → 1.04) and CpG C>T
+  (0.97 → 1.01), but C>A stays low (0.90 → 0.88) next to C>G (1.04) at about the same
+  rate. That offset is the same in v2.1.1 and no curve in the mutation rate alone can
+  remove it; per-context levels would (mu calibration report, Section 8).
+- **d, e. It sets the overall level, not the shape.** Synonymous o/e over MANE Select
+  goes from 1.020 to 1.000 (missense 0.906 → 0.891, pLoF 0.581 → 0.573). Every LOEUF
+  decile drops by about 0.02, so the climb in the top deciles stays, and every s_het
+  decile drops by about 0.02 (1.020-1.045 → 1.000-1.024), so that profile stays too.
+  Gene-level noise is unchanged (core 2.82 → 2.81), and so are the unflagged excess
+  outliers (38 in both).
+- **f. LOEUF falls a median 1.5%** (5-95%: -2.8% to -0.3%), about evenly across
   deciles. 614 of 17,818 ranked transcripts (3.4%) change decile.
-- **So:** the curve corrects how the plateau is calibrated across mutation rates, which
-  ridge doesn't touch, but it doesn't reduce the gene-level noise or outliers. The two
-  fixes are independent and could ship together.
+- **g. Missense and pLoF expected counts rise a little less than synonymous:** +1.7% and
+  +1.4% over all transcripts, against +2.0%, since their sites sit at different mutation
+  rates along the curve. Per transcript, relative to synonymous, missense moves a median
+  −0.3% (5-95%: −0.9% to +0.3%) and pLoF −0.5% (−1.7% to +0.9%), so for most genes the
+  curve shifts missense and pLoF against synonymous by under 1%.
+- **So:** the curve fixes how the plateau is calibrated across mutation rates, which is
+  the D(−μ) issue and which ridge doesn't touch, but it doesn't reduce the gene-level
+  noise or outliers, or the offsets between substitution types. The two fixes are
+  independent and could ship together.
 
 ---
 

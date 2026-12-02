@@ -7,16 +7,21 @@ The curve run replaces each plateau model group's straight line with
 
 - **a:** autosomal high-coverage training contexts, pooled into mutation-rate bins:
   observed over what the straight line and the curve predict;
-- **b:** synonymous o/e by mutation class in the 300 control genes of
-  ``../syn_outliers/scripts/per_variant_analysis.py``, with each run's expected counts
-  (the curve's per variant: ridge's expected times curve over line, which matches the
-  release for every gene);
-- **c:** synonymous o/e by LOEUF decile (the ridge run's deciles);
-- **d:** LOEUF change from ridge to ridge plus the curve, by LOEUF decile.
+- **b:** synonymous o/e of the least mutable sites against the share of sites included
+  (D(-mu) of ``../mu_calibration``: 1 minus this at 5%), in the 300 control genes of
+  ``../syn_outliers/scripts/per_variant_analysis.py``;
+- **c:** synonymous o/e by substitution type in the same genes, ordered by mutation rate;
+- **d, e:** synonymous o/e by LOEUF decile (the ridge run's) and by s_het decile;
+- **f:** LOEUF change from ridge to ridge plus the curve, by LOEUF decile;
+- **g:** per transcript, how much the curve changes the expected count of synonymous,
+  missense and pLoF variants, and of missense and pLoF relative to synonymous.
 
-Also writes ``figures/numbers_ridge_sat.json`` and ``data/ridge_sat_by_class.tsv`` (the
-summary behind b, used when the per-variant export isn't there). Run from the report
-folder: ``python scripts/ridge_sat.py``.
+b and c use each run's per-variant expected counts: ridge's from the per-variant export,
+and the curve's as ridge's times curve over line, which matches the release for every
+gene. They're summarised into ``data/ridge_sat_by_substitution.tsv`` and
+``data/ridge_sat_least_mutable.tsv``, which the figure uses when the per-variant export
+isn't there. Also writes ``figures/numbers_ridge_sat.json``. Run from the report folder:
+``python scripts/ridge_sat.py``.
 """
 
 import argparse
@@ -35,11 +40,13 @@ from analysis import (  # noqa: E402
     load_training,
     mane,
     ols,
+    read_shet,
     syn_z,
 )
 from report_style import (  # noqa: E402
     AQUA,
     BLUE,
+    INK,
     MUTED,
     SECONDARY,
     apply,
@@ -54,7 +61,8 @@ from scipy.stats import chi2  # noqa: E402
 DATA = Path("data")
 FIG = Path("figures")
 CURVE = DATA / "saturating_curve_v4.1.3.json"
-CLASS_SUMMARY = DATA / "ridge_sat_by_class.tsv"
+SUB_SUMMARY = DATA / "ridge_sat_by_substitution.tsv"
+LEAST_SUMMARY = DATA / "ridge_sat_least_mutable.tsv"
 PER_VARIANT = Path("../syn_outliers/data/per_variant_breakdown.tsv.bgz")
 PER_VARIANT_GENES = Path("../syn_outliers/data/per_variant_genes.tsv")
 RUNS = {
@@ -64,12 +72,9 @@ RUNS = {
 """Runs compared: label, colour (the validated palette's slots 1 and 3) and marker."""
 MU_BINS = [0.08, 0.13, 0.2, 0.3, 0.45, 0.7, 1.3, 4, 16]
 """Mutation-rate bins (× 1e-8) for panel a; the last two hold the CpG contexts."""
-CLASSES = [
-    "transversion",
-    "non-CpG transition",
-    "CpG transition, low methylation",
-    "CpG transition, methylated",
-]
+SHARES = np.unique(np.r_[np.geomspace(0.005, 1, 40), 0.05, 0.95])
+"""Shares of sites, least mutable first, at which panel b's o/e is taken (5% and 95%
+exactly, for D(-mu) and D(+mu))."""
 NUM = {}
 
 
@@ -127,36 +132,50 @@ def plateau(params: dict) -> pd.DataFrame:
     return pd.concat(rows)
 
 
-def by_class(params: dict) -> pd.DataFrame:
-    """Synonymous observed and each run's expected by mutation class, control genes."""
+def substitution(v: pd.DataFrame) -> pd.Series:
+    """Label each variant's substitution on the pyrimidine strand, with CpG C>T apart."""
+    comp = {"A": "T", "C": "G", "G": "C", "T": "A"}
+    flip = v.ref.isin(["A", "G"])
+    sub = (
+        v.ref.where(~flip, v.ref.map(comp)) + ">" + v.alt.where(~flip, v.alt.map(comp))
+    )
+    return sub.where(~((sub == "C>T") & v.cpg), "CpG C>T")
+
+
+def control_sites(params: dict) -> tuple:
+    """Summarise the control genes' synonymous sites by substitution and by mu rank."""
     if not PER_VARIANT.exists():
-        return pd.read_csv(CLASS_SUMMARY, sep="\t")
+        return pd.read_csv(SUB_SUMMARY, sep="\t"), pd.read_csv(LEAST_SUMMARY, sep="\t")
     v = pd.read_csv(PER_VARIANT, sep="\t", compression="gzip")
     roles = pd.read_csv(PER_VARIANT_GENES, sep="\t")[["transcript", "role"]]
     v = v.merge(roles, on="transcript", validate="many_to_one")
     v = v[(v.role == "control") & (v.annotation == "synonymous_variant")].copy()
-    ab = np.array([params[("autosome_or_par", bool(c))] for c in v.cpg])
-    c = 1 - np.exp(-(ab[:, 0] + ab[:, 1] * v.mu_snp * 1e8))
+    c = np.array(
+        [curve(params, "autosome_or_par", bool(g), m) for g, m in zip(v.cpg, v.mu_snp)]
+    )
     v["exp_rr_ridge"] = v.expected * v.rr
     v["exp_rr_ridge_sat"] = v.exp_rr_ridge * np.where(v.ppo > 0, c / v.ppo, 1.0)
-    ti = (v.ref + v.alt).isin(["CT", "GA", "TC", "AG"])
-    v["class"] = np.select(
-        [v.cpg & ti & (v.methylation_level >= 2), v.cpg & ti, ti],
-        [CLASSES[3], CLASSES[2], CLASSES[1]],
-        CLASSES[0],
-    )
-    out = (
-        v.groupby("class")
+    v["sub"] = substitution(v)
+    exps = [f"exp_{run}" for run in RUNS]
+    subs = (
+        v.groupby("sub")
         .agg(
             observed=("observed", "sum"),
-            exp_rr_ridge=("exp_rr_ridge", "sum"),
-            exp_rr_ridge_sat=("exp_rr_ridge_sat", "sum"),
+            **{e: (e, "sum") for e in exps},
+            mu=("mu_snp", "median"),
             sites=("observed", "size"),
         )
         .reset_index()
     )
-    out.to_csv(CLASS_SUMMARY, sep="\t", index=False, float_format="%.3f")
-    return out
+    v = v.sort_values("mu_snp")
+    cum = v[["observed", "possible", *exps]].cumsum()
+    share = cum.possible / cum.possible.iloc[-1]
+    idx = np.searchsorted(share.values, SHARES)
+    least = cum.iloc[np.minimum(idx, len(cum) - 1)].reset_index(drop=True)
+    least.insert(0, "share", SHARES)
+    subs.to_csv(SUB_SUMMARY, sep="\t", index=False, float_format="%.4g")
+    least.to_csv(LEAST_SUMMARY, sep="\t", index=False, float_format="%.6g")
+    return subs, least
 
 
 def totals(d: dict) -> None:
@@ -199,8 +218,10 @@ def main(release_dir: str) -> None:
     d = {r: load_release(release_dir, r) for r in ["baseline", *RUNS]}
     totals(d)
     apply()
-    fig, axes = plt.subplots(2, 2, figsize=(13, 10.5))
-    fig.subplots_adjust(wspace=0.28, hspace=0.42)
+    fig = plt.figure(figsize=(13, 20.5))
+    grid = fig.add_gridspec(4, 2, wspace=0.28, hspace=0.45)
+    axes = np.array([[fig.add_subplot(grid[i, j]) for j in range(2)] for i in range(3)])
+    subs, least = control_sites(params)
 
     # a. The plateau: training contexts pooled into mutation-rate bins.
     ax = axes[0, 0]
@@ -249,37 +270,82 @@ def main(release_dir: str) -> None:
     panel(ax, "a", "The plateau, by mutation rate")
     finish(ax, grid=None)
 
-    # b. By mutation class in the control genes.
+    # b. The least mutable sites of the control genes (D(-mu) at 5%).
     ax = axes[0, 1]
-    c = by_class(params).set_index("class").reindex(CLASSES)
-    x = np.arange(len(CLASSES))
-    NUM["by_class"] = {}
+    NUM["least_mutable"] = {}
+    for run, (label, colour, marker) in RUNS.items():
+        tot = least.observed.iloc[-1] / least[f"exp_{run}"].iloc[-1]
+        rel = least.observed / least[f"exp_{run}"] / tot
+        ci = np.array(
+            [
+                poisson_ci(o, e * tot)
+                for o, e in zip(least.observed, least[f"exp_{run}"])
+            ]
+        )
+        ax.fill_between(
+            100 * least.share, ci[:, 0], ci[:, 1], color=colour, alpha=0.15, lw=0
+        )
+        ax.plot(100 * least.share, rel, "-", color=colour, lw=2, label=label)
+        at5 = float(np.interp(0.05, least.share, rel))
+        at95 = float(
+            (least.observed.iloc[-1] - np.interp(0.95, least.share, least.observed))
+            / (
+                least[f"exp_{run}"].iloc[-1]
+                - np.interp(0.95, least.share, least[f"exp_{run}"])
+            )
+            / tot
+        )
+        NUM["least_mutable"][run] = {
+            "D(-mu) at 5%": round(1 - at5, 3),
+            "D(+mu), most mutable 5%": round(1 - at95, 3),
+        }
+    ax.axvline(5, color=SECONDARY, lw=1, ls=":")
+    ax.axhline(1, color=SECONDARY, lw=1, ls="--")
+    ax.set_xscale("log")
+    ax.set_xlabel("least mutable sites included (%)")
+    ax.set_ylabel("synonymous o/e, relative")
+    ax.legend(loc="lower right", fontsize=12)
+    d_line = NUM["least_mutable"]["rr_ridge"]["D(-mu) at 5%"]
+    d_curve = NUM["least_mutable"]["rr_ridge_sat"]["D(-mu) at 5%"]
+    note(
+        ax,
+        f"D(−μ) at 5%: {d_line:.2f} → {d_curve:.2f}\n300 control genes",
+        x=0.98,
+        y=0.96,
+    )
+    panel(ax, "b", "The least mutable sites")
+    finish(ax, grid=None)
+
+    # c. By substitution type in the control genes, ordered by mutation rate.
+    ax = axes[1, 0]
+    c = subs.sort_values("mu").reset_index(drop=True)
+    x = np.arange(len(c))
+    NUM["by_substitution"] = {}
     for j, (run, (label, colour, marker)) in enumerate(RUNS.items()):
-        e = c[f"exp_{run}"]
+        tot = c.observed.sum() / c[f"exp_{run}"].sum()
+        e = c[f"exp_{run}"] * tot
         oe = c.observed / e
         ci = np.array([poisson_ci(o, ee) for o, ee in zip(c.observed, e)])
         xs = x + (j - 0.5) * 0.25
         ax.vlines(xs, ci[:, 0], ci[:, 1], color=colour, lw=1.5)
         ax.plot(xs, oe, marker, ms=8, color=colour, ls="none", label=label)
-        NUM["by_class"][run] = dict(zip(CLASSES, oe.round(3).tolist()))
+        NUM["by_substitution"][run] = dict(zip(c["sub"], oe.round(3).tolist()))
     ax.axhline(1, color=SECONDARY, lw=1, ls="--")
     ax.set_xticks(x)
     ax.set_xticklabels(
         [
-            "transversion",
-            "non-CpG\ntransition",
-            "CpG ti,\nlow methyl.",
-            "CpG ti,\nmethylated",
+            f"{s_.replace('CpG ', 'CpG' + chr(10))}\n{m * 1e8:.2g}"
+            for s_, m in zip(c["sub"], c.mu)
         ]
     )
-    ax.set_ylabel("synonymous o/e")
-    ax.legend(loc="upper right", fontsize=12)
-    note(ax, "300 control genes", x=0.02, y=0.06, ha="left")
-    panel(ax, "b", "By mutation class")
+    ax.set_xlabel("substitution, median mutation rate (× 10⁻⁸)")
+    ax.set_ylabel("synonymous o/e, relative")
+    ax.legend(loc="lower right", fontsize=12)
+    panel(ax, "c", "By substitution type")
     finish(ax, grid=None)
 
-    # c. Synonymous o/e by LOEUF decile.
-    ax = axes[1, 0]
+    # d. Synonymous o/e by LOEUF decile.
+    ax = axes[1, 1]
     ridge = d["rr_ridge"]
     dec = ridge["lof.oe_ci.upper_bin_decile"].dropna()
     NUM["syn_oe_by_decile"] = {}
@@ -296,11 +362,38 @@ def main(release_dir: str) -> None:
     ax.set_xlabel("LOEUF decile (ridge)")
     ax.set_ylabel("synonymous o/e")
     ax.legend(loc="upper left", fontsize=12)
-    panel(ax, "c", "Synonymous o/e by LOEUF decile")
+    panel(ax, "d", "Synonymous o/e by LOEUF decile")
     finish(ax, grid=None)
 
-    # d. LOEUF change by decile.
-    ax = axes[1, 1]
+    # e. Synonymous o/e by s_het decile.
+    ax = axes[2, 0]
+    shet = read_shet(Path(release_dir))
+    base = d["baseline"].reset_index()
+    keep = base[base.chromosome.isin(AUTOSOMES) & (base.gene_flags == "")][KEY]
+    keep = keep.merge(shet, on="gene_id", validate="many_to_one")
+    keep["dec"] = pd.qcut(
+        keep.shet.rank(method="first", ascending=False), 10, labels=False
+    )
+    keep = keep.set_index(KEY)
+    NUM["syn_oe_by_shet_decile"] = {"n": int(len(keep))}
+    for j, (run, (label, colour, marker)) in enumerate(RUNS.items()):
+        r = d[run].join(keep, how="inner")
+        g = r.groupby("dec").agg(o=("syn.obs", "sum"), e=("syn.exp", "sum"))
+        ci = np.array([poisson_ci(o, e) for o, e in zip(g.o, g.e)])
+        xs = g.index.values + (j - 0.5) * 0.2
+        ax.vlines(xs, ci[:, 0], ci[:, 1], color=colour, lw=1.5)
+        ax.plot(xs, g.o / g.e, marker, ms=7, color=colour, ls="-", lw=1, label=label)
+        NUM["syn_oe_by_shet_decile"][run] = (g.o / g.e).round(3).tolist()
+    ax.axhline(1, color=SECONDARY, lw=1, ls="--")
+    ax.set_xticks(range(10))
+    ax.set_xlabel("s_het decile (0 = most constrained)")
+    ax.set_ylabel("synonymous o/e")
+    ax.legend(loc="upper left", fontsize=12)
+    panel(ax, "e", "Synonymous o/e by s_het decile")
+    finish(ax, grid=None)
+
+    # f. LOEUF change by decile.
+    ax = axes[2, 1]
     sat = d["rr_ridge_sat"].loc[dec.index, "lof.oe_ci.upper"]
     change = 100 * (sat / ridge.loc[dec.index, "lof.oe_ci.upper"] - 1)
     meds, los, his = [], [], []
@@ -327,7 +420,7 @@ def main(release_dir: str) -> None:
     ax.set_xticks(range(10))
     ax.set_xlabel("LOEUF decile (ridge)")
     ax.set_ylabel("LOEUF change (%)")
-    panel(ax, "d", "LOEUF, ridge + curve vs ridge")
+    panel(ax, "f", "LOEUF, ridge + curve vs ridge")
     finish(ax, grid=None)
     NUM["loeuf_change"] = {
         "median by decile": [round(float(m), 2) for m in meds],
@@ -336,6 +429,64 @@ def main(release_dir: str) -> None:
         "change decile": int(moved.sum()),
         "ranked": int(len(dec)),
     }
+    # g. Expected counts by consequence, per transcript.
+    ax = fig.add_subplot(grid[3, :])
+    groups = {"syn": "synonymous", "mis": "missense", "lof": "pLoF"}
+    ratio = {
+        g: (d["rr_ridge_sat"][f"{g}.exp"] / d["rr_ridge"][f"{g}.exp"])
+        .replace([np.inf, -np.inf], np.nan)
+        .dropna()
+        for g in groups
+    }
+    items = [
+        (
+            label,
+            100 * (ratio[g] - 1),
+            100
+            * (
+                d["rr_ridge_sat"][f"{g}.exp"].sum() / d["rr_ridge"][f"{g}.exp"].sum()
+                - 1
+            ),
+        )
+        for g, label in groups.items()
+    ] + [
+        (
+            f"{groups[g]}\n÷ synonymous",
+            100 * ((ratio[g] / ratio["syn"]).dropna() - 1),
+            None,
+        )
+        for g in ("mis", "lof")
+    ]
+    NUM["by_consequence"] = {}
+    for k, (label, v, tot) in enumerate(items):
+        q = np.percentile(v, [5, 25, 50, 75, 95])
+        ax.vlines(k, q[0], q[4], color=MUTED, lw=1.5)
+        ax.vlines(k, q[1], q[3], color=INK, lw=7)
+        ax.plot(k, q[2], "o", ms=6, color="white", mec=INK, mew=1.5, zorder=3)
+        if tot is not None:
+            ax.plot(k + 0.15, tot, "D", ms=8, color=AQUA, zorder=3)
+        NUM["by_consequence"][label.replace("\n", " ")] = {
+            "transcripts": int(len(v)),
+            "median": round(float(q[2]), 2),
+            "5-95%": [round(float(q[0]), 2), round(float(q[4]), 2)],
+        } | ({"total": round(float(tot), 2)} if tot is not None else {})
+    ax.axhline(0, color=SECONDARY, lw=1, ls="--")
+    ax.axvline(2.5, color=MUTED, lw=1)
+    ax.set_xticks(range(len(items)))
+    ax.set_xticklabels([label for label, _, _ in items])
+    ax.set_xlim(-0.6, len(items) - 0.4)
+    ax.set_ylabel("expected count change,\nridge + curve vs ridge (%)")
+    note(
+        ax,
+        "per transcript: white dot median, black 25-75%, grey 5-95%;\n"
+        "aqua diamond: all MANE Select transcripts together",
+        x=0.01,
+        y=0.2,
+        ha="left",
+    )
+    panel(ax, "g", "Expected counts by consequence")
+    finish(ax, grid=None)
+
     save(fig, FIG / "rr" / "fig14_ridge_sat.png")
     with open(FIG / "numbers_ridge_sat.json", "w") as f:
         json.dump(NUM, f, indent=1)
