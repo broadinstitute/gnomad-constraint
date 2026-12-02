@@ -338,23 +338,30 @@ feature is kept.
 RR_FEATURE_SELECTION_ALPHA = 0.05
 """Family-wise alpha of the Bonferroni rr feature selection."""
 
-RR_RIDGE_PENALTIES = [0.05, 0.1, 0.2, 0.3, 0.5, 1.0]
+RR_RIDGE_PENALTIES = [100.0, 200.0, 500.0, 1000.0, 2000.0, 5000.0, 10000.0]
 """
-Per-site ridge penalties tried by ``expected_models.py --tune-rr-penalty``.
+Ridge penalties tried by ``expected_models.py --tune-rr-penalty``.
 
 The step picks the penalty with the lowest held-out log loss of models fit on odd
-chromosomes and scored on even ones, and vice versa, summed over contexts. In the
-analysis behind the rr, this chose 0.3 from this range.
+chromosomes and scored on even ones, and vice versa, summed over contexts. Each of
+those models is fit on about half the training sites, and ``--train-rr-models``
+refits on all of them with the chosen penalty.
 
-Each of those models is fit on about half the training sites, and
-``--train-rr-models`` refits on all of them with the chosen penalty. The penalty is
-per site (the fit minimizes the mean log loss plus the penalty term), so the final
-fit is shrunk about as much as the models that were scored.
+The penalty is on the summed log loss of each context's training sites: it is the
+precision of a Gaussian prior on the coefficients of the standardized features, the
+same for every context, so the penalty chosen on the tuning fits applies as is to
+the final fit (``fit_regional_mutation_rate_models`` in gnomad_methods). The grid
+covers the per-site penalties of 0.05 to 1.0 that the analysis behind the rr tried
+(it chose 0.3), at the median context's ~6,600 training sites per fold, and goes a
+little past both ends, since contexts have ~2,200 to ~19,500 sites per fold.
 """
 
-RR_RIDGE_PENALTY = 0.3
+RR_RIDGE_PENALTY = 2000.0
 """
 Ridge penalty used when ``--tune-rr-penalty`` has no held-out sites to score.
+
+About the per-site penalty of 0.3 that the analysis behind the rr chose, at the
+median context's ~6,600 training sites per fold.
 
 In a ``--test`` run only chr20 has features (chrX and chrY have none), so there is
 no other chromosome to hold out. When ``--rr-penalties`` has a single value, such as

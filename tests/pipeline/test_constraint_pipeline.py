@@ -921,7 +921,7 @@ class TestScriptResources:
         and row count are recorded for ``--train-rr-models`` to check.
 
         Regression test: with ``--rr-penalties 0``, a ``--test`` run, which has no
-        held-out sites, fit Gnocchi's recipe with a penalty of 0.3.
+        held-out sites, fit Gnocchi's recipe with ``RR_RIDGE_PENALTY``.
         """
         tunes = []
         chooses = []

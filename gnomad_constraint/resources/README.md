@@ -890,7 +890,9 @@ chromosomes (odd or even) and scored on the fold's sites.
 - `ridge_penalty: float64` — the penalty with the lowest held-out log loss summed
   over contexts and folds. If no held-out sites could be scored (in a `--test` run
   only chr20 has features), it is the `--rr-penalties` value when there is one, or
-  `RR_RIDGE_PENALTY` (0.3). `--train-rr-models` uses it for every context.
+  `RR_RIDGE_PENALTY` (2000). `--train-rr-models` uses it for every context. The
+  penalty is on the summed log loss of each context's training sites, so the one
+  chosen on the tuning fits applies as is to the fit on all of them.
 - `rr_training_globals: struct` — the globals of the training Table the penalty
   was tuned on (§17: `features`, `rr_training_sites`, `rr_feature_selection`).
 - `rr_training_row_count: int32` — its row count. `--train-rr-models` stops with
@@ -903,8 +905,10 @@ chromosomes (odd or even) and scored on the fold's sites.
   chromosome set, `odd` or `even`).
 - `n_test: int64` — held-out training sites with no missing label or feature.
 - `log_loss: float64` — log loss summed over those sites.
-- `converged: bool` — whether the model scored on them converged (fits that
-  didn't are still scored, and counted in a warning).
+- `converged: bool` — whether the model scored on them converged. Fits that didn't
+  are still scored, and counted in a warning, but a penalty with one isn't chosen
+  (unless every penalty has one). At a penalty of 0 that includes fits whose
+  features separate the labels.
 
 ---
 
@@ -921,8 +925,9 @@ features, so a window's linear predictor is `intercept + sum(coefs * (x - mean) 
 - **Key:** `context`
 
 ### Globals
-- `ridge_penalty: float64` — per-site ridge penalty the models were fit with, from
-  §18, recorded by `fit_regional_mutation_rate_models`.
+- `ridge_penalty: float64` — ridge penalty the models were fit with, on the summed
+  log loss of each context's training sites, from §18, recorded by
+  `fit_regional_mutation_rate_models`.
 - `rr_training_sites: struct` — copied from the training set (§16).
 - `rr_feature_selection: str` — copied from the training set (§17).
 
@@ -1022,9 +1027,11 @@ is defined.
 ### Rows
 - `context: str`, `feature: str` — key. A feature with a single value in a
   context's sites has no row.
-- `coef: float64` — coefficient per standard deviation of the feature.
+- `coef: float64` — coefficient per standard deviation of the feature; missing if
+  the fit didn't converge or raised an error.
 - `se: float64`, `p_value: float64` — its Wald standard error and two-sided
-  p-value; missing if the fit didn't converge, so it is never selected.
+  p-value; missing if the fit didn't converge or raised, or if they can't be
+  computed or aren't finite, so the feature is never selected.
 - `n: int32`, `n_mutated: int32` — sites fit, and DNM sites among them.
 - `converged: bool` — whether the fit converged.
 

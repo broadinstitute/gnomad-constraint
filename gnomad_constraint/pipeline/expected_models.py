@@ -605,7 +605,8 @@ if __name__ == "__main__":
     rr_model_args.add_argument(
         "--rr-penalties",
         help=(
-            "Per-site ridge penalties tried by --tune-rr-penalty. With one penalty,"
+            "Ridge penalties tried by --tune-rr-penalty, on the summed log loss of each"
+            " context's training sites (see RR_RIDGE_PENALTIES). With one penalty,"
             " that penalty is used even when no held-out sites can be scored (as in"
             " --test), where several fall back to RR_RIDGE_PENALTY. Default is"
             f" {RR_RIDGE_PENALTIES}."
