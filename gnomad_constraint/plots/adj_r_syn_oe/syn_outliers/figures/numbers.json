@@ -1,0 +1,177 @@
+{
+ "v2_v4": {
+  "n": 17901,
+  "flag_groups": {
+   "none of these": 17418,
+   "low_exome_mapping_quality flag": 397,
+   "low_exome_coverage flag": 52,
+   "histone genes": 34
+  },
+  "outliers": {
+   "v2.1.1 (|z| > 5)": {
+    "deficit low_exome_mapping_quality flag": 0,
+    "deficit low_exome_coverage flag": 1,
+    "deficit histone genes": 0,
+    "deficit none of these": 4,
+    "excess low_exome_mapping_quality flag": 22,
+    "excess low_exome_coverage flag": 1,
+    "excess histone genes": 20,
+    "excess none of these": 254
+   },
+   "v2.1.1 at |z| > 8": {
+    "deficit low_exome_mapping_quality flag": 0,
+    "deficit low_exome_coverage flag": 0,
+    "deficit histone genes": 0,
+    "deficit none of these": 0,
+    "excess low_exome_mapping_quality flag": 7,
+    "excess low_exome_coverage flag": 0,
+    "excess histone genes": 15,
+    "excess none of these": 69
+   },
+   "v2.1.1 o/e scaled to v4.1.2 counts (|z| > 8)": {
+    "deficit low_exome_mapping_quality flag": 0,
+    "deficit low_exome_coverage flag": 0,
+    "deficit histone genes": 0,
+    "deficit none of these": 8,
+    "excess low_exome_mapping_quality flag": 27,
+    "excess low_exome_coverage flag": 1,
+    "excess histone genes": 19,
+    "excess none of these": 218
+   },
+   "v4.1.2 (|z| > 8)": {
+    "deficit low_exome_mapping_quality flag": 104,
+    "deficit low_exome_coverage flag": 0,
+    "deficit histone genes": 0,
+    "deficit none of these": 1,
+    "excess low_exome_mapping_quality flag": 0,
+    "excess low_exome_coverage flag": 13,
+    "excess histone genes": 13,
+    "excess none of these": 96
+   }
+  },
+  "outliers in either v2 or v412": {
+   "none of these": 274,
+   "low_exome_mapping_quality flag": 120,
+   "histone genes": 20,
+   "low_exome_coverage flag": 14
+  },
+  "median_sqrt_exp_ratio v412/v2": 1.472,
+  "spearman_z v2 vs v412": 0.579,
+  "spearman_oe v2 vs v412": 0.562
+ },
+ "v413_rr": {
+  "n": 17932,
+  "flag_groups": {
+   "none of these": 17418,
+   "low_exome_mapping_quality flag": 428,
+   "low_exome_coverage flag": 52,
+   "histone genes": 34
+  },
+  "outliers": {
+   "v2.1.1 (|z| > 5)": {
+    "deficit low_exome_mapping_quality flag": 0,
+    "deficit low_exome_coverage flag": 1,
+    "deficit histone genes": 0,
+    "deficit none of these": 4,
+    "excess low_exome_mapping_quality flag": 23,
+    "excess low_exome_coverage flag": 1,
+    "excess histone genes": 20,
+    "excess none of these": 254
+   },
+   "v2.1.1 o/e scaled to v4.1.3 no rr counts (|z| > 8)": {
+    "deficit low_exome_mapping_quality flag": 0,
+    "deficit low_exome_coverage flag": 0,
+    "deficit histone genes": 0,
+    "deficit none of these": 8,
+    "excess low_exome_mapping_quality flag": 28,
+    "excess low_exome_coverage flag": 1,
+    "excess histone genes": 19,
+    "excess none of these": 218
+   },
+   "v4.1.3 no rr (|z| > 8)": {
+    "deficit low_exome_mapping_quality flag": 104,
+    "deficit low_exome_coverage flag": 0,
+    "deficit histone genes": 0,
+    "deficit none of these": 0,
+    "excess low_exome_mapping_quality flag": 0,
+    "excess low_exome_coverage flag": 13,
+    "excess histone genes": 13,
+    "excess none of these": 99
+   },
+   "v4.1.3 ridge (|z| > 8)": {
+    "deficit low_exome_mapping_quality flag": 103,
+    "deficit low_exome_coverage flag": 0,
+    "deficit histone genes": 0,
+    "deficit none of these": 1,
+    "excess low_exome_mapping_quality flag": 0,
+    "excess low_exome_coverage flag": 13,
+    "excess histone genes": 13,
+    "excess none of these": 46
+   }
+  },
+  "outliers in either v2 or norr": {
+   "none of these": 273,
+   "low_exome_mapping_quality flag": 121,
+   "histone genes": 20,
+   "low_exome_coverage flag": 14
+  },
+  "median_sqrt_exp_ratio norr/v2": 1.468,
+  "spearman_z v2 vs norr": 0.581,
+  "outliers in either v2 or ridge": {
+   "none of these": 263,
+   "low_exome_mapping_quality flag": 120,
+   "histone genes": 20,
+   "low_exome_coverage flag": 14
+  },
+  "median_sqrt_exp_ratio ridge/v2": 1.459,
+  "spearman_z v2 vs ridge": 0.525,
+  "outliers in either norr or ridge": {
+   "low_exome_mapping_quality flag": 105,
+   "none of these": 105,
+   "low_exome_coverage flag": 14,
+   "histone genes": 13
+  },
+  "median_sqrt_exp_ratio ridge/norr": 0.992,
+  "spearman_z norr vs ridge": 0.885,
+  "spearman_oe v2 vs norr": 0.564,
+  "spearman_oe v2 vs ridge": 0.514,
+  "spearman_oe norr vs ridge": 0.903
+ },
+ "v413_rr_overlap": {
+  "v2": {
+   "deficit none of these": 4,
+   "excess histone genes": 7,
+   "excess low_exome_coverage flag": 1,
+   "excess low_exome_mapping_quality flag": 17,
+   "excess none of these": 165
+  },
+  "norr+ridge": {
+   "deficit low_exome_mapping_quality flag": 96,
+   "excess low_exome_coverage flag": 11,
+   "excess none of these": 4
+  },
+  "v2+norr+ridge": {
+   "excess histone genes": 13,
+   "excess none of these": 37,
+   "opposite low_exome_coverage flag": 1,
+   "opposite low_exome_mapping_quality flag": 6
+  },
+  "v2+norr": {
+   "excess none of these": 47
+  },
+  "norr": {
+   "deficit low_exome_mapping_quality flag": 2,
+   "excess low_exome_coverage flag": 1,
+   "excess none of these": 11
+  },
+  "v2+ridge": {
+   "excess none of these": 4,
+   "opposite none of these": 1
+  },
+  "ridge": {
+   "deficit low_exome_mapping_quality flag": 1,
+   "excess low_exome_coverage flag": 1,
+   "excess none of these": 1
+  }
+ }
+}

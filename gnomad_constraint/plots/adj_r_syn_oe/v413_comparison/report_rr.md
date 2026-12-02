@@ -44,7 +44,8 @@ All the differences from the run without rr come from the rr factor on expected 
 | Gnocchi way | Feature screen ([gnomad_methods #867](https://github.com/broadinstitute/gnomad_methods/pull/867)); `--rr-feature-selection`, `--skip-rr-normalization` ([#66](https://github.com/broadinstitute/gnomad-constraint/pull/66)) | [#66](https://github.com/broadinstitute/gnomad-constraint/pull/66), [gnomad_methods #867](https://github.com/broadinstitute/gnomad_methods/pull/867) | [Fig. 1](#fig1), [§2](#s2) |
 
 Synonymous fit of each variant: [§2 / Fig. 3](#s2), [noise and outliers / Fig. 4](#s2-1),
-[s_het / Fig. 5](#s2-2), [gene lists / Fig. 6](#s2-3), [known genes / Fig. 7](#s3).
+[outliers against v2.1.1 / Fig. 5, 6](#s2-2), [s_het / Fig. 7](#s2-3),
+[gene lists / Fig. 8](#s2-4), [known genes / Fig. 9](#s3).
 
 ## Summary
 
@@ -54,6 +55,10 @@ Synonymous fit of each variant: [§2 / Fig. 3](#s2), [noise and outliers / Fig. 
 - **Ridge fits synonymous counts best.** On the core set (autosomal, no gene flag, ≥ 20
   expected) the noise (mean z²) drops from 3.51 to 2.82 with ridge, against 3.10 for
   Gnocchi. Unflagged synonymous outliers halve with ridge (76 → 38).
+- **Against v2.1.1** ([§2.2](#s2-2)), the outliers new in v4 are deficits in genes flagged
+  for low mapping quality, which rr can't fix. The excesses were already there in v2.1.1,
+  and the ones ridge removes mostly drop just under the cutoff (41 of 101 unflagged
+  outliers, median z 9.0 → 5.5).
 - **Synonymous o/e by s_het decile is nearly flat in every run** (range 0.024-0.036), so
   the climb in the top LOEUF decile mostly comes from how LOEUF sorts genes. The gene lists
   barely move under either variant. On this evidence ridge is the one to ship.
@@ -162,9 +167,62 @@ b and c all 18,341 MANE Select transcripts; outliers are |z| > 8.*
   deficits, 24 histone genes and ~17 low-coverage excesses don't move.
 
 <a id="s2-2"></a>
-### 2.2 By s_het decile
+### 2.2 Outliers against v2.1.1, and what ridge does to them
 
 <a id="fig5"></a>
+
+![Synonymous outliers in v2.1.1 and v4.1.3, by gene flag](../syn_outliers/figures/v413_rr.png)
+
+*Data: the 17,932 genes in v2.1.1 (its canonical transcript, `lof_metrics.by_gene`) and in
+both v4.1.3 runs (Ensembl MANE Select), matched on Ensembl gene ID. z is the raw
+(obs − exp)/√exp, so positive is an excess (the pipeline's `z_raw` has the opposite
+sign); each run uses its own outlier
+cutoff (|z| > 5 in v2.1.1, which is what its `syn_outlier` flag uses; |z| > 8 in v4).
+Gene flags are v4.1.3's, and histone genes are matched by name. b and c colour the genes
+that are outliers in either run of the panel.*
+
+<a id="fig6"></a>
+
+![Which runs call each gene an outlier, and why](../syn_outliers/figures/v413_rr_overlap.png)
+
+*Data: the 431 of those genes that are outliers in at least one run.*
+
+- **The deficits are new in v4, and they come from mapping quality.** 96 of the 111 genes
+  that are outliers in both v4.1.3 runs but not in v2.1.1 are deficits in genes flagged
+  `low_exome_mapping_quality`. Those genes sit at a median o/e of 1.05 in v2.1.1 and 0.51
+  in v4.1.3, so this isn't more power on a signal v2.1.1 already had. rr doesn't move
+  them.
+- **The excesses were already there in v2.1.1.** v2.1.1 has 298 excess outliers at its
+  own cutoff. v4.1.3's expected counts are a median 2.2× v2.1.1's, and at those counts
+  v2.1.1's o/e alone gives 266 excess outliers at |z| > 8, more than v4.1.3 has (125
+  without rr, 72 with ridge). 194 of v2.1.1's 303 outliers aren't outliers in either
+  v4.1.3 run.
+- **Histone genes are an excess in every run, and low-coverage genes only in v4.**
+- **Ridge changes almost only genes without a flag.** In Fig. 6, 61 genes that are
+  outliers without rr aren't with ridge (58 of them without a flag), and 8 are new (6
+  without a flag).
+- **The genes ridge removes mostly drop just under the cutoff.** Counted as in §2.1
+  (expected rescaled to the observed total, all 18,406 MANE Select transcripts), ridge
+  takes the outliers without a gene flag from 101 to 64 (the 76 → 38 excesses in §2.1,
+  plus 24 histone genes and 1-2 deficits): 41 removed, 4 added. The 41
+  removed go from a median z of 9.0 to 5.5; 35 land between 4 and 8, and 6 below 4. Ridge
+  removes about 40% of their excess (median o/e 1.40 → 1.22). The 60 that stay, 24 of
+  them histone genes, barely move (median o/e 1.75 → 1.67).
+
+<details><summary>Click to expand: the same comparison for v2.1.1 and the v4.1.2 release</summary>
+
+![Synonymous outliers in v2.1.1 and v4.1.2, by gene flag](../syn_outliers/figures/v2_v4.png)
+
+*Data: the 17,901 genes in v2.1.1 and v4.1.2, as in Fig. 5. v4.1.2 has 105 deficits (104
+in low-mapping-quality genes) and 122 excesses (96 without a flag); v2.1.1's o/e at
+v4.1.2's counts gives 273 outliers.*
+
+</details>
+
+<a id="s2-3"></a>
+### 2.3 By s_het decile
+
+<a id="fig7"></a>
 
 ![Synonymous o/e and rr's LOEUF change by s_het decile](figures/rr/fig5_shet.png)
 
@@ -179,17 +237,17 @@ highest s_het. a: Poisson 95% CIs; b: bootstrap 95% CIs of the median.*
 - **b. Ridge raises LOEUF about evenly across s_het deciles** (median +1.6% in decile 0 to
   +2.5% in decile 9); Gnocchi by 0.2-1.5%.
 
-<a id="s2-3"></a>
-### 2.3 Gene lists
+<a id="s2-4"></a>
+### 2.4 Gene lists
 
-<a id="fig6"></a>
+<a id="fig8"></a>
 
 ![Gene lists by LOEUF decile](figures/rr/fig6_gene_lists.png)
 
 *Data: ranked Ensembl MANE Select transcripts of each list's genes; the share in the
 decile(s) where the list should sit, with 95% Wilson intervals.*
 
-<a id="fig6b"></a>
+<a id="fig8b"></a>
 
 ![Gene lists across all deciles](figures/rr/fig6b_gene_lists_by_decile.png)
 
@@ -241,7 +299,7 @@ Ridge is the one to ship.
 <a id="s3"></a>
 ## 3. Gene sanity checks
 
-<a id="fig7"></a>
+<a id="fig9"></a>
 
 ![Well-known haploinsufficient genes](figures/rr/fig7_known_genes.png)
 
@@ -290,6 +348,8 @@ sorted by LOEUF without rr; the grey bar is the pLoF o/e 90% CI without rr.*
   release to `data/`.
 - **Analysis:** `scripts/analysis.py` (run from this folder) makes the figures in
   `figures/rr/` and writes `figures/numbers.json`.
+- **Outliers against v2.1.1:** `../syn_outliers/scripts/analysis.py` makes Figs. 5 and 6
+  from the public v2.1.1 by-gene constraint file and the slim exports in `data/`.
 - **s_het:** gnomAD v4 LoF s_het, Kar et al. 2026, Supplementary Table 3 (posterior mean),
   in `data/shet/`.
 - **Gene lists:** [macarthur-lab/gene_lists](https://github.com/macarthur-lab/gene_lists/tree/fcc849637bd71e683bffc618e1a48081a8df08f8/lists):
