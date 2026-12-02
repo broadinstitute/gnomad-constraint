@@ -437,7 +437,8 @@ class TestSelectRrFeatures:
         """
         Return a feature screen of AAA, ACG (a CpG context), and CCC.
 
-        A missing p-value is a screen fit that didn't converge. The screen is of
+        A missing p-value is a screen fit that didn't converge, or whose standard
+        error couldn't be computed. The screen is of
         ``RR_CONTEXT_FEATURES``, as its ``features`` global records.
         """
         rows = [

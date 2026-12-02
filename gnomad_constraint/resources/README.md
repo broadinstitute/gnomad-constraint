@@ -431,7 +431,7 @@ Identical pipeline-parameter globals as `per_variant_expected.ht`. With
 empty when it wasn't normalized), `training_sites: struct` (how the rr training
 sites were chosen, §16), `no_model_contexts: array<str>` and
 `non_converged_contexts: array<str>` (contexts with no model, because no feature
-was selected or the fit had too few usable sites or raised an error, or whose model
+was selected or the fit had too few usable sites, or whose model
 didn't converge, which get rr 1), `per_variant_apply_models_globals: struct` (the `apply_models_globals` of the
 per-variant expected Table rr was normalized on) and `per_variant_row_count: int64`
 (that Table's row count); `--apply-regional-rr` stops with an error if either differs
@@ -920,7 +920,7 @@ chromosomes (odd or even) and scored on the fold's sites.
 ### Rows
 - `penalty: float64`, `context: str`, `fold: str` — key (`fold` is the held-out
   chromosome set, `odd` or `even`).
-- `n_test: int64` — held-out training sites with no missing label or feature.
+- `n_test: int32` — held-out training sites with no missing label or feature.
 - `log_loss: float64` — log loss summed over those sites.
 - `converged: bool` — whether the model scored on them converged. Fits that didn't
   are still scored, and counted in a warning, but a penalty with one isn't chosen
@@ -1006,8 +1006,8 @@ would then be missing in every window and applying it would change nothing.
   - `training_sites: struct` — the models' `rr_training_sites` (§16).
   - `no_model_contexts: array<str>` — contexts with no model, which get rr 1: with
     feature selection, those with no feature selected, and any context whose fit
-    had too few usable sites (one label, or no varying feature) or raised an error
-    (see the `--train-rr-models` log).
+    had too few usable sites (one label, or no varying feature; see the
+    `--train-rr-models` log).
   - `non_converged_contexts: array<str>` — contexts whose model didn't converge
     and so get rr 1, as if they had no model.
   - `per_variant_apply_models_globals: struct` — the `apply_models_globals` of the
@@ -1044,6 +1044,9 @@ is defined.
 - `features: dict<str, array<str>>` — each context's features screened,
   `RR_CONTEXT_FEATURES`; `--create-rr-training-set` raises an error if they
   differ, rather than leave the features not screened unselected.
+- `check_separation: bool` — False: like Gnocchi's screen, it doesn't check for a
+  feature that separates the labels, whose fit then stops with a large standard
+  error and a p-value near 1 at the default tolerance.
 - `rr_site_features_globals: struct`, `rr_site_features_row_count: int32` — the
   globals (`rr_training_sites`) and row count of the site features (§16) screened;
   `--create-rr-training-set` raises an error if the site features differ, since
@@ -1053,10 +1056,10 @@ is defined.
 - `context: str`, `feature: str` — key. A feature with a single value in a
   context's sites has no row.
 - `coef: float64` — coefficient per standard deviation of the feature; missing if
-  the fit didn't converge or raised an error.
+  the fit didn't converge.
 - `se: float64`, `p_value: float64` — its Wald standard error and two-sided
-  p-value; missing if the fit didn't converge or raised, or if they can't be
-  computed or aren't finite, so the feature is never selected.
+  p-value; missing if the fit didn't converge, or if they can't be computed or
+  aren't finite, so the feature is never selected.
 - `n: int32`, `n_mutated: int32` — sites fit, and DNM sites among them.
 - `converged: bool` — whether the fit converged.
 
