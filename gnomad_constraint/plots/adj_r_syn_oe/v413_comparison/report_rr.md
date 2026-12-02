@@ -47,8 +47,8 @@ All the differences from the run without rr come from the rr factor on expected 
 Synonymous fit of each variant: [§2 / Fig. 3](#s2), [noise and outliers / Fig. 4](#s2-1),
 [outliers against v2.1.1 / Fig. 5, 6](#s2-2), [where the excess left after ridge sits /
 Fig. 7-10](#s2-3), [s_het / Fig. 11](#s2-4), [gene lists / Fig. 12](#s2-5),
-[known genes / Fig. 13](#s3), [ridge with a saturating plateau curve / Figs. 14-15](#s4),
-[the curve in the mu calibration report / Figs. 16-21](#s4-1).
+[known genes / Fig. 13](#s3), [ridge with a saturating plateau curve / Figs. 14-17](#s4),
+[the curve in the mu calibration report / Figs. 18-23](#s4-1).
 
 ## Summary
 
@@ -79,7 +79,8 @@ Fig. 7-10](#s2-3), [s_het / Fig. 11](#s2-4), [gene lists / Fig. 12](#s2-5),
   12%), and fixes the Genetics Gym D(−μ) issue (synonymous 0.16 → −0.01 in control
   genes; missense 0.20 → 0.04, against ~0.06 from selection). It leaves the noise,
   outliers and offsets between substitution types as they are. LOEUF falls a median
-  1.5%, and 113 transcripts drop below 0.6.
+  1.5%, and 113 transcripts drop below 0.6. The released coverage correction, which the curve
+  doesn't touch, is too high at AN 85-89% (O/E 0.91) and too low below 50% (1.24-1.37).
 
 ---
 
@@ -587,6 +588,49 @@ for v4.1.3 only.*
 
 <a id="fig15"></a>
 
+![Each non-CpG context's share of synonymous sites observed, pooled and across genes](figures/rr/plateau_gene_spread.png)
+
+*Data: high-coverage synonymous sites of autosomal Ensembl MANE Select transcripts, from the
+mu calibration report's per-transcript counts; one column per non-CpG context, ordered by
+μ. Dot: all genes pooled. Bars: the share observed per gene, for genes with at least 20
+possible sites of the context (median 2,271 genes per context; thick 25-75%, thin
+10-90%). Grey: the 10-90% spread binomial sampling alone gives the same genes. Lines: the
+straight line and the curve at each context's μ. b: the genes' 10-90% spread over the
+sampling-only spread; pale bars have fewer than 50 genes.*
+
+- **a. Context by context, the pooled share sits below the straight line at the least
+  mutable end and follows the curve**, as in Fig. 14a. The point at 0 is A[C>A]T, the
+  2-site context.
+- **b. Genes vary little beyond sampling:** the median ratio is 1.07. Contexts with an A
+  reference sit at about 1.0, C contexts a bit higher (C>A 1.09, C>G 1.11, C>T 1.16),
+  the widest with many genes being C[C>G]G (1.30) and G[C>A]G (1.27), which fits regional
+  effects such as the maternal C>G hotspots (§2.3).
+
+<a id="fig16"></a>
+
+![The training contexts by exome AN%](figures/rr/plateau_by_an.png)
+
+*Data: the v4.1.3 synonymous training sites on the autosomes and PARs at every exome AN%
+(the share of samples with an allele number at the site) from 20 to 100. b: each
+context's share observed relative to its own share at AN ≥ 90%, one line per context;
+black: the released coverage correction, −0.137 + 0.0147 × AN% below 90% and 1 above.
+c: O/E under the released model (straight line × coverage correction), relative to all
+these sites, with Poisson 95% CIs.*
+
+- **a. 96% of training sites have AN ≥ 90%** (91% at 95-99%), so the coverage model
+  touches only 4% of them.
+- **b, c. The coverage correction is too high just below the cutoff and too low far below
+  it.** It isn't capped, so it gives 1.11-1.17 at AN 85-89% and then drops to 1 at 90%:
+  O/E is 0.91 at 85-89% and 0.96 at 80-84%, but 1.24-1.37 at 20-49%. Genes with mostly
+  very low AN get too few expected variants, which fits the `low_exome_coverage` genes
+  among the excess outliers (§2.2). gnomad_methods can cap the correction
+  (`max_coverage_correction`; 1 would keep low-coverage sites from getting more expected
+  than high-coverage ones), but the constraint pipeline doesn't use it.
+- **c. The offsets between substitution types hold at every AN%** (C>G high, A>T low).
+  C>A falls from 1.08 at AN 90-94% to 0.80 at 100%, which isn't explained yet.
+
+<a id="fig17"></a>
+
 ![Ridge with and without a saturating plateau curve](figures/rr/fig14_ridge_sat.png)
 
 *Data: a: the v4.1.3 autosomal high-coverage training contexts, pooled into mutation-rate
@@ -649,7 +693,7 @@ control genes: 0.156 without rr and 0.161 with it under the line, −0.013 and �
 the curve), so they describe the ridge + curve run too. "Released lines" in them means
 v4.1.3 without rr.
 
-<a id="fig16"></a>
+<a id="fig18"></a>
 
 ![Each context's synonymous O/E along the ranking by mutation rate, under the straight lines and the curves](../mu_calibration/figures/fig6_calibration.png)
 
@@ -662,9 +706,9 @@ c, d by μ on a log scale. Line: O/E of all sites near each point (mu calibratio
   1.1 in the middle. **b, d. Under the curves it is close to flat** (0.97-1.00 at both
   ends).
 - **Most of the spread left is between substitution types at the same μ**, not along μ:
-  the offsets of Fig. 15c.
+  the offsets of Fig. 17c.
 
-<a id="fig17"></a>
+<a id="fig19"></a>
 
 ![Cumulative O/E of the least mutable sites under the straight lines and the curves, and what they are made of](../mu_calibration/figures/fig7_cumulative_substitution_linear.png)
 
@@ -675,7 +719,7 @@ being added, b the share of each type in the first q% ([Fig. 7](../mu_calibratio
   the curves.** The shortfall narrows as more mutable contexts come in.
 - **b. The first 5% are all A>T and A>C sites**, so D(−μ) is a test of those two types.
 
-<a id="fig18"></a>
+<a id="fig20"></a>
 
 ![D at every cutoff in three releases, the cumulative observed-minus-expected gap, and how much of the context spread is a function of μ](../mu_calibration/figures/fig10_continuous.png)
 
@@ -688,7 +732,7 @@ lines ([Fig. 10](../mu_calibration/report.md#fig10)).*
   variants, and a smooth function of μ explains 24% of the context spread in v4.1.3 (7%
   in v2.1.1).
 
-<a id="fig19"></a>
+<a id="fig21"></a>
 
 ![Missense against synonymous O/E along the ranking by μ, under the lines and the curves, and missense against synonymous per context](../mu_calibration/figures/fig12_missense.png)
 
@@ -702,7 +746,7 @@ synonymous sites of the same context ([Fig. 12](../mu_calibration/report.md#fig1
 - **b. Missense differs from synonymous by substitution type** (A>T, A>C and C>G 3-6% more
   depleted, A>G and CpG C>T 6-8% less), which is biology and stays under any model.
 
-<a id="fig20"></a>
+<a id="fig22"></a>
 
 ![Straight line against saturating curve: O/E by mutation rate, D at every cutoff, and summary measures](../mu_calibration/figures/fig13_saturating.png)
 
@@ -715,7 +759,7 @@ fit to the same group ([Fig. 13](../mu_calibration/report.md#fig13)).*
   0.03;** contexts more than 10% off go from 44% of sites to 25%, and the context SD from
   0.11 to 0.09.
 
-<a id="fig21"></a>
+<a id="fig23"></a>
 
 ![Gene-level O/E and its upper 95% CI under the curves against the straight lines, for synonymous, missense and pLoF](../mu_calibration/figures/fig15_gene_level.png)
 
@@ -725,7 +769,7 @@ curves is each row's expected times its context's curve ÷ line ratio, without r
 
 - **Genes hardly move against each other:** O/E falls by a median 1.9% (synonymous), 1.6%
   (missense) and 1.5% (pLoF), within a narrow band. 120 genes cross LOEUF 0.6 here, close
-  to the 113 in the ridge + curve run (Fig. 15f).
+  to the 113 in the ridge + curve run (Fig. 17f).
 
 ---
 
@@ -757,7 +801,10 @@ curves is each row's expected times its context's curve ÷ line ratio, without r
 - **Ridge + curve:** `scripts/fit_saturating_curve.py` fits the curves
   (`data/saturating_curve_v4.1.3.json`); `scripts/run_ridge_sat.py` (Dataproc) makes the
   run from the ridge run's per-variant expected counts and rr, for the full dataset only;
-  `scripts/ridge_sat.py` makes Figs. 14 and 15 and `figures/numbers_ridge_sat.json`.
+  `scripts/ridge_sat.py` makes Figs. 14 and 17 and `figures/numbers_ridge_sat.json`;
+  `scripts/plateau_detail.py` makes Figs. 15 and 16 from the training table and the mu
+  calibration report's per-transcript counts (local only; summaries in
+  `data/plateau_gene_spread.tsv` and `data/plateau_by_an.tsv`).
 - **s_het:** gnomAD v4 LoF s_het, Kar et al. 2026, Supplementary Table 3 (posterior mean),
   in `data/shet/`.
 - **Gene lists:** [macarthur-lab/gene_lists](https://github.com/macarthur-lab/gene_lists/tree/fcc849637bd71e683bffc618e1a48081a8df08f8/lists):
