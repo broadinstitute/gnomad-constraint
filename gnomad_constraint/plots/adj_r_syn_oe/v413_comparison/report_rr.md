@@ -75,9 +75,10 @@ Fig. 7-10](#s2-3), [s_het / Fig. 11](#s2-4), [gene lists / Fig. 12](#s2-5),
   run. The biggest rr movers are small genes on chr16 and chr19 at the unconstrained end.
 - **Ridge with a saturating plateau curve** ([§4](#s4)) brings synonymous o/e from 1.020
   to 1.000, fits every mutation-rate bin within 4% (the straight line misses by up to
-  12%), and fixes the Genetics Gym D(−μ) issue (0.16 → −0.01 in control genes). It
-  leaves the noise, outliers and offsets between substitution types as they are. LOEUF
-  falls a median 1.5%.
+  12%), and fixes the Genetics Gym D(−μ) issue (synonymous 0.16 → −0.01 in control
+  genes; missense 0.20 → 0.04, against ~0.06 from selection). It leaves the noise,
+  outliers and offsets between substitution types as they are. LOEUF falls a median
+  1.5%, and 113 transcripts drop below 0.6.
 
 ---
 
@@ -379,7 +380,8 @@ a, c-e: every gene without a flag, segdup, AN90 or histone group starting in 8p 
 10 Mb of other chromosome ends, leaving out outliers. b: the outliers of Fig. 6 in green
 and the unexplained ridge outliers in ink. Controls: 300 random such genes that are
 outliers in no run. o/e is relative to the controls' o/e for the same substitution
-(pyrimidine strand, CpG C>T apart), with 95% Poisson intervals; c and d are each rr's
+(named with an A or C reference, as in the mu calibration report; CpG C>T apart), with
+95% Poisson intervals; c and d are each rr's
 expected over expected without rr, relative to the same in the controls. The per-variant
 sums match the released counts of every gene. f: the ridge run's rr training set; each
 context's model refit (as in Fig. 9) on the odd chromosomes and scored on the even ones,
@@ -403,7 +405,7 @@ the controls it differs from ridge by at most 0.005 in every cell of a and e.*
   drives them.
 - **c, d. rr can't single out C>G.** It scales expected counts per 3-base context, so
   every substitution of a base gets the same lift: ridge raises C sites in 8p and 16q by
-  11-16% (C>G, C>A and C>T alike) and T sites by 1-5%, and 2p16-22 by at most 4%. The
+  11-16% (C>G, C>A and C>T alike) and A sites by 1-5%, and 2p16-22 by at most 4%. The
   Gnocchi way adds less (C>G +4%, +9% and 0%). Both also raise CpG C>T sites (ridge
   +10-16%, Gnocchi up to +14%), which are already ~99% observed and can't gain variants.
 - **e. So with ridge, C>G is still 1.30-1.62 in the three regions,** and CpG C>T falls
@@ -581,9 +583,14 @@ dataset only (no downsamplings or genetic ancestry groups).*
   the least mutable 5% of synonymous sites in the control genes are 16% short of their
   expected count with the straight line (D(−μ) 0.16), and on target with the curve
   (−0.01). At the other end the most mutable 5% go from 6% short to 2% (D(+μ) 0.06 →
-  0.02).
+  0.02). Genetics Gym measures it on missense sites, where selection also plays a part:
+  there the mu calibration report finds D(−μ) 0.20 with the straight lines and 0.04
+  with the curves, against about 0.06 expected from selection alone (its Fig. 12), so
+  the curve leaves only what biology explains. That report works without rr, but ridge
+  barely moves D(−μ) in these genes (0.156 without rr and 0.161 with it under the line,
+  −0.013 and −0.007 under the curve), so its missense numbers carry over.
 - **c. What's left is between substitution types, not along the mutation rate.** The
-  curve lifts the least mutable types (T>A 0.83 → 0.93, T>G 0.97 → 1.04) and CpG C>T
+  curve lifts the least mutable types (A>T 0.83 → 0.93, A>C 0.97 → 1.04) and CpG C>T
   (0.97 → 1.01), but C>A stays low (0.90 → 0.88) next to C>G (1.04) at about the same
   rate. That offset is the same in v2.1.1 and no curve in the mutation rate alone can
   remove it; per-context levels would (mu calibration report, Section 8).
@@ -594,7 +601,9 @@ dataset only (no downsamplings or genetic ancestry groups).*
   Gene-level noise is unchanged (core 2.82 → 2.81), and so are the unflagged excess
   outliers (38 in both).
 - **f. LOEUF falls a median 1.5%** (5-95%: -2.8% to -0.3%), about evenly across
-  deciles. 614 of 17,818 ranked transcripts (3.4%) change decile.
+  deciles. 614 of 17,818 ranked transcripts (3.4%) change decile, and 113 drop below
+  LOEUF 0.6, the usual cutoff for a constrained gene, while none rise above it (the mu
+  calibration report's Fig. 15 finds 120 without rr).
 - **g. Missense and pLoF expected counts rise a little less than synonymous:** +1.7% and
   +1.4% over all transcripts, against +2.0%, since their sites sit at different mutation
   rates along the curve. Per transcript, relative to synonymous, missense moves a median

@@ -70,6 +70,10 @@ RUNS = {
     "rr_ridge_sat": ("ridge + curve", AQUA, "D"),
 }
 """Runs compared: label, colour (the validated palette's slots 1 and 3) and marker."""
+NO_RR = ["line_no_rr", "curve_no_rr"]
+"""Expected counts without rr, straight line and curve, recorded for D(-mu) only."""
+LOEUF_CUT = 0.6
+"""LOEUF below which a gene is usually called constrained (panel f)."""
 MU_BINS = [0.08, 0.13, 0.2, 0.3, 0.45, 0.7, 1.3, 4, 16]
 """Mutation-rate bins (× 1e-8) for panel a; the last two hold the CpG contexts."""
 SHARES = np.unique(np.r_[np.geomspace(0.005, 1, 40), 0.05, 0.95])
@@ -133,9 +137,13 @@ def plateau(params: dict) -> pd.DataFrame:
 
 
 def substitution(v: pd.DataFrame) -> pd.Series:
-    """Label each variant's substitution on the pyrimidine strand, with CpG C>T apart."""
+    """
+    Label each variant's substitution with an A or C reference, with CpG C>T apart.
+
+    These are the names the mu calibration report uses (A>C, A>G, A>T, C>A, C>G, C>T).
+    """
     comp = {"A": "T", "C": "G", "G": "C", "T": "A"}
-    flip = v.ref.isin(["A", "G"])
+    flip = v.ref.isin(["G", "T"])
     sub = (
         v.ref.where(~flip, v.ref.map(comp)) + ">" + v.alt.where(~flip, v.alt.map(comp))
     )
@@ -155,8 +163,11 @@ def control_sites(params: dict) -> tuple:
     )
     v["exp_rr_ridge"] = v.expected * v.rr
     v["exp_rr_ridge_sat"] = v.exp_rr_ridge * np.where(v.ppo > 0, c / v.ppo, 1.0)
+    # Without rr too, to show how little rr moves D(-mu).
+    v["exp_line_no_rr"] = v.expected
+    v["exp_curve_no_rr"] = v.expected * np.where(v.ppo > 0, c / v.ppo, 1.0)
     v["sub"] = substitution(v)
-    exps = [f"exp_{run}" for run in RUNS]
+    exps = [f"exp_{run}" for run in [*RUNS, *NO_RR]]
     subs = (
         v.groupby("sub")
         .agg(
@@ -176,6 +187,13 @@ def control_sites(params: dict) -> tuple:
     subs.to_csv(SUB_SUMMARY, sep="\t", index=False, float_format="%.4g")
     least.to_csv(LEAST_SUMMARY, sep="\t", index=False, float_format="%.6g")
     return subs, least
+
+
+def d_minus_mu(least: pd.DataFrame, run: str) -> float:
+    """D(-mu): 1 minus the relative o/e of the least mutable 5% of sites."""
+    tot = least.observed.iloc[-1] / least[f"exp_{run}"].iloc[-1]
+    at = least.share == 0.05
+    return float(1 - least.observed[at].iloc[0] / least[f"exp_{run}"][at].iloc[0] / tot)
 
 
 def totals(d: dict) -> None:
@@ -219,7 +237,7 @@ def main(release_dir: str) -> None:
     totals(d)
     apply()
     fig = plt.figure(figsize=(13, 20.5))
-    grid = fig.add_gridspec(4, 2, wspace=0.28, hspace=0.45)
+    grid = fig.add_gridspec(4, 2, wspace=0.28, hspace=0.55)
     axes = np.array([[fig.add_subplot(grid[i, j]) for j in range(2)] for i in range(3)])
     subs, least = control_sites(params)
 
@@ -272,7 +290,9 @@ def main(release_dir: str) -> None:
 
     # b. The least mutable sites of the control genes (D(-mu) at 5%).
     ax = axes[0, 1]
-    NUM["least_mutable"] = {}
+    NUM["least_mutable"] = {
+        run: {"D(-mu) at 5%": round(d_minus_mu(least, run), 3)} for run in NO_RR
+    }
     for run, (label, colour, marker) in RUNS.items():
         tot = least.observed.iloc[-1] / least[f"exp_{run}"].iloc[-1]
         rel = least.observed / least[f"exp_{run}"] / tot
@@ -286,7 +306,6 @@ def main(release_dir: str) -> None:
             100 * least.share, ci[:, 0], ci[:, 1], color=colour, alpha=0.15, lw=0
         )
         ax.plot(100 * least.share, rel, "-", color=colour, lw=2, label=label)
-        at5 = float(np.interp(0.05, least.share, rel))
         at95 = float(
             (least.observed.iloc[-1] - np.interp(0.95, least.share, least.observed))
             / (
@@ -296,7 +315,7 @@ def main(release_dir: str) -> None:
             / tot
         )
         NUM["least_mutable"][run] = {
-            "D(-mu) at 5%": round(1 - at5, 3),
+            "D(-mu) at 5%": round(d_minus_mu(least, run), 3),
             "D(+mu), most mutable 5%": round(1 - at95, 3),
         }
     ax.axvline(5, color=SECONDARY, lw=1, ls=":")
@@ -408,15 +427,21 @@ def main(release_dir: str) -> None:
     ax.plot(range(10), meds, "D", ms=7, color=AQUA, zorder=3)
     ax.axhline(0, color=SECONDARY, lw=1, ls="--")
     moved = d["rr_ridge_sat"].loc[dec.index, "lof.oe_ci.upper_bin_decile"] != dec
+    # LOEUF 0.6, the usual cutoff for a constrained gene.
+    before = ridge.loc[dec.index, "lof.oe_ci.upper"]
+    below = int(((before >= LOEUF_CUT) & (sat < LOEUF_CUT)).sum())
+    above = int(((before < LOEUF_CUT) & (sat >= LOEUF_CUT)).sum())
     note(
         ax,
         f"median {np.median(change.dropna()):+.1f}%\n"
         f"{int(moved.sum()):,} of {len(dec):,} change decile\n"
+        f"{below} drop below LOEUF {LOEUF_CUT}, {above} rise above\n"
         "grey: 5-95% of transcripts",
         x=0.02,
         y=0.96,
         ha="left",
     )
+    ax.set_ylim(top=3.2)
     ax.set_xticks(range(10))
     ax.set_xlabel("LOEUF decile (ridge)")
     ax.set_ylabel("LOEUF change (%)")
@@ -428,6 +453,8 @@ def main(release_dir: str) -> None:
         "5-95%": [round(float(np.percentile(change.dropna(), q)), 2) for q in (5, 95)],
         "change decile": int(moved.sum()),
         "ranked": int(len(dec)),
+        f"drop below LOEUF {LOEUF_CUT}": below,
+        f"rise above LOEUF {LOEUF_CUT}": above,
     }
     # g. Expected counts by consequence, per transcript.
     ax = fig.add_subplot(grid[3, :])

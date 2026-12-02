@@ -88,8 +88,8 @@ MODEL_STYLE = {
     "no penalty": (INK, "s", False),
 }
 FIG = Path("figures")
-SUBS = ["C>G", "C>A", "T>A", "T>G", "C>T", "T>C", "CpG C>T"]
-"""Substitutions on the pyrimidine strand: transversions, then transitions."""
+SUBS = ["C>G", "C>A", "A>T", "A>C", "C>T", "A>G", "CpG C>T"]
+"""Substitutions with an A or C reference: transversions, then transitions."""
 RR = {"ridge": "rr", "gnocchi": "rr_gnocchi"}
 """Each rr run and the export's column with its rr for the variant's window and context."""
 JONSSON_INK = ["DNAH11", "MAZ", "ZFHX3"]
@@ -189,9 +189,13 @@ def write_genes(gene_set: str) -> None:
 
 
 def substitution(v: pd.DataFrame) -> pd.Series:
-    """Label each variant's substitution on the pyrimidine strand, with CpG C>T apart."""
+    """
+    Label each variant's substitution with an A or C reference, with CpG C>T apart.
+
+    These are the names the mu calibration report uses (A>C, A>G, A>T, C>A, C>G, C>T).
+    """
     comp = {"A": "T", "C": "G", "G": "C", "T": "A"}
-    flip = v.ref.isin(["A", "G"])
+    flip = v.ref.isin(["G", "T"])
     ref = v.ref.where(~flip, v.ref.map(comp))
     alt = v.alt.where(~flip, v.alt.map(comp))
     sub = ref + ">" + alt
@@ -284,7 +288,7 @@ def analyse_green() -> None:
                 lo, hi = poisson_ci(x.observed.sum(), x.e.sum())
                 row[s] = f"{x.observed.sum() / x.e.sum():.2f} [{lo:.2f}-{hi:.2f}]"
             cg = d["sub"] == "C>G"
-            tv = d["sub"].isin(["C>A", "T>A", "T>G"])
+            tv = d["sub"].isin(["C>A", "A>T", "A>C"])
             ratio = (d[cg].observed.sum() / d[cg].e.sum()) / (
                 d[tv].observed.sum() / d[tv].e.sum()
             )
@@ -384,7 +388,7 @@ def draw(ax: plt.Axes, s: pd.DataFrame, groups: list, value: str, num: dict) -> 
             y = d.observed / e
             ci = np.array([poisson_ci(o, ee) for o, ee in zip(d.observed, e)])
             ax.vlines(xs, ci[:, 0], ci[:, 1], color=col, lw=1.5, zorder=2)
-            tv = ["C>A", "T>A", "T>G"]
+            tv = ["C>A", "A>T", "A>C"]
             num[g] = {
                 "genes": int(d.genes.iloc[0]),
                 "oe": dict(zip(SUBS, y.round(3).tolist())),
