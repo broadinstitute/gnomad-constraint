@@ -900,6 +900,24 @@
    25.94
   ]
  ],
+ "rr_ridge_sat_loeuf_rel_change": {
+  "0.01": -18.899,
+  "0.05": -12.207,
+  "0.25": -3.11,
+  "0.5": 0.397,
+  "0.75": 3.074,
+  "0.95": 5.414,
+  "0.99": 6.809
+ },
+ "rr_ridge_sat_loeuf_abs_rel_gt5pct": 4549,
+ "rr_ridge_sat_decile_moved": [
+  3980,
+  17818,
+  [
+   21.73,
+   22.95
+  ]
+ ],
  "rr_ridge_median_change_by_decile": {
   "0": 1.278,
   "1": 2.017,
@@ -923,6 +941,18 @@
   "7": 0.264,
   "8": 0.0,
   "9": 0.0
+ },
+ "rr_ridge_sat_median_change_by_decile": {
+  "0": -0.066,
+  "1": 0.683,
+  "2": 0.608,
+  "3": 0.567,
+  "4": 0.752,
+  "5": 1.094,
+  "6": 0.588,
+  "7": 0.347,
+  "8": -0.283,
+  "9": -0.8
  },
  "top_movers": {
   "rr_ridge": [
@@ -1192,6 +1222,140 @@
     "lof.oe_ci.upper_bin_decile_b": 9.0,
     "lof.oe_ci.upper_bin_decile_r": 8.0
    }
+  ],
+  "rr_ridge_sat": [
+   {
+    "gene": "HES4",
+    "chromosome_b": "chr1",
+    "lof.obs_b": 17.0,
+    "lof.exp_b": 10.619,
+    "lof.exp_r": 14.044,
+    "lof.oe_ci.upper_b": 2.401,
+    "lof.oe_ci.upper_r": 1.816,
+    "lof.oe_ci.upper_bin_decile_b": 9.0,
+    "lof.oe_ci.upper_bin_decile_r": 9.0
+   },
+   {
+    "gene": "FAM174C",
+    "chromosome_b": "chr19",
+    "lof.obs_b": 19.0,
+    "lof.exp_b": 12.208,
+    "lof.exp_r": 16.182,
+    "lof.oe_ci.upper_b": 2.284,
+    "lof.oe_ci.upper_r": 1.723,
+    "lof.oe_ci.upper_bin_decile_b": 9.0,
+    "lof.oe_ci.upper_bin_decile_r": 9.0
+   },
+   {
+    "gene": "JMJD8",
+    "chromosome_b": "chr16",
+    "lof.obs_b": 56.0,
+    "lof.exp_b": 37.399,
+    "lof.exp_r": 52.481,
+    "lof.oe_ci.upper_b": 1.871,
+    "lof.oe_ci.upper_r": 1.333,
+    "lof.oe_ci.upper_bin_decile_b": 9.0,
+    "lof.oe_ci.upper_bin_decile_r": 8.0
+   },
+   {
+    "gene": "IZUMO4",
+    "chromosome_b": "chr19",
+    "lof.obs_b": 51.0,
+    "lof.exp_b": 36.827,
+    "lof.exp_r": 51.779,
+    "lof.oe_ci.upper_b": 1.749,
+    "lof.oe_ci.upper_r": 1.244,
+    "lof.oe_ci.upper_bin_decile_b": 9.0,
+    "lof.oe_ci.upper_bin_decile_r": 7.0
+   },
+   {
+    "gene": "ATP5F1D",
+    "chromosome_b": "chr19",
+    "lof.obs_b": 16.0,
+    "lof.exp_b": 12.953,
+    "lof.exp_r": 17.438,
+    "lof.oe_ci.upper_b": 1.876,
+    "lof.oe_ci.upper_r": 1.394,
+    "lof.oe_ci.upper_bin_decile_b": 9.0,
+    "lof.oe_ci.upper_bin_decile_r": 8.0
+   },
+   {
+    "gene": "PUSL1",
+    "chromosome_b": "chr1",
+    "lof.obs_b": 51.0,
+    "lof.exp_b": 30.534,
+    "lof.exp_r": 39.411,
+    "lof.oe_ci.upper_b": 2.109,
+    "lof.oe_ci.upper_r": 1.634,
+    "lof.oe_ci.upper_bin_decile_b": 9.0,
+    "lof.oe_ci.upper_bin_decile_r": 9.0
+   },
+   {
+    "gene": "TPGS1",
+    "chromosome_b": "chr19",
+    "lof.obs_b": 18.0,
+    "lof.exp_b": 11.932,
+    "lof.exp_r": 14.847,
+    "lof.oe_ci.upper_b": 2.237,
+    "lof.oe_ci.upper_r": 1.798,
+    "lof.oe_ci.upper_bin_decile_b": 9.0,
+    "lof.oe_ci.upper_bin_decile_r": 9.0
+   },
+   {
+    "gene": "GPR78",
+    "chromosome_b": "chr4",
+    "lof.obs_b": 29.0,
+    "lof.exp_b": 17.84,
+    "lof.exp_r": 22.173,
+    "lof.oe_ci.upper_b": 2.216,
+    "lof.oe_ci.upper_r": 1.783,
+    "lof.oe_ci.upper_bin_decile_b": 9.0,
+    "lof.oe_ci.upper_bin_decile_r": 9.0
+   },
+   {
+    "gene": "C1QTNF8",
+    "chromosome_b": "chr16",
+    "lof.obs_b": 27.0,
+    "lof.exp_b": 19.114,
+    "lof.exp_r": 24.522,
+    "lof.oe_ci.upper_b": 1.948,
+    "lof.oe_ci.upper_r": 1.518,
+    "lof.oe_ci.upper_bin_decile_b": 9.0,
+    "lof.oe_ci.upper_bin_decile_r": 8.0
+   },
+   {
+    "gene": "IL17C",
+    "chromosome_b": "chr16",
+    "lof.obs_b": 13.0,
+    "lof.exp_b": 10.934,
+    "lof.exp_r": 14.117,
+    "lof.oe_ci.upper_b": 1.89,
+    "lof.oe_ci.upper_r": 1.464,
+    "lof.oe_ci.upper_bin_decile_b": 9.0,
+    "lof.oe_ci.upper_bin_decile_r": 8.0
+   },
+   {
+    "gene": "NME3",
+    "chromosome_b": "chr16",
+    "lof.obs_b": 23.0,
+    "lof.exp_b": 15.743,
+    "lof.exp_r": 19.762,
+    "lof.oe_ci.upper_b": 2.07,
+    "lof.oe_ci.upper_r": 1.649,
+    "lof.oe_ci.upper_bin_decile_b": 9.0,
+    "lof.oe_ci.upper_bin_decile_r": 9.0
+   },
+   {
+    "gene": "C8orf82",
+    "chromosome_b": "chr8",
+    "lof.obs_b": 24.0,
+    "lof.exp_b": 14.985,
+    "lof.exp_r": 18.232,
+    "lof.oe_ci.upper_b": 2.252,
+    "lof.oe_ci.upper_r": 1.851,
+    "lof.oe_ci.upper_bin_decile_b": 9.0,
+    "lof.oe_ci.upper_bin_decile_r": 9.0
+   }
   ]
  },
  "baseline_syn_oe_by_decile": {
@@ -1272,6 +1436,32 @@
   "9": 1.0551
  },
  "rr_gnocchi_syn_total_oe": 1.00595,
+ "rr_ridge_sat_syn_oe_by_decile": {
+  "0": 0.9856,
+  "1": 0.9893,
+  "2": 0.9886,
+  "3": 0.9909,
+  "4": 0.9876,
+  "5": 0.9962,
+  "6": 1.004,
+  "7": 1.0212,
+  "8": 1.0416,
+  "9": 1.0674
+ },
+ "rr_ridge_sat_syn_oe_by_decile_range": 0.0818,
+ "rr_ridge_sat_syn_oe_median_by_decile": {
+  "0": 0.9854,
+  "1": 0.9876,
+  "2": 0.9873,
+  "3": 0.9888,
+  "4": 0.9887,
+  "5": 0.9915,
+  "6": 0.995,
+  "7": 1.0091,
+  "8": 1.0231,
+  "9": 1.0472
+ },
+ "rr_ridge_sat_syn_total_oe": 0.99986,
  "syn_dispersion": {
   "all": {
    "baseline": [
@@ -1290,6 +1480,12 @@
     4.5568,
     4.3191,
     4.8411,
+    18341
+   ],
+   "rr_ridge_sat": [
+    4.29,
+    4.0643,
+    4.5349,
     18341
    ]
   },
@@ -1311,6 +1507,12 @@
     2.9571,
     3.2665,
     17027
+   ],
+   "rr_ridge_sat": [
+    2.8135,
+    2.6761,
+    2.9467,
+    17027
    ]
   }
  },
@@ -1324,6 +1526,11 @@
    -0.4112,
    -0.5093,
    -0.33
+  ],
+  "rr_ridge_sat": [
+   -0.6983,
+   -0.7976,
+   -0.6127
   ]
  },
  "genelist_Haploinsufficient": {
@@ -1352,6 +1559,15 @@
    "ci": [
     61.8,
     72.18
+   ]
+  },
+  "rr_ridge_sat": {
+   "n": 311,
+   "k": 211,
+   "pct": 67.85,
+   "ci": [
+    62.46,
+    72.79
    ]
   }
  },
@@ -1382,6 +1598,15 @@
     18.85,
     24.98
    ]
+  },
+  "rr_ridge_sat": {
+   "n": 694,
+   "k": 153,
+   "pct": 22.05,
+   "ci": [
+    19.12,
+    25.28
+   ]
   }
  },
  "genelist_Autosomal recessive": {
@@ -1410,6 +1635,15 @@
    "ci": [
     5.74,
     8.72
+   ]
+  },
+  "rr_ridge_sat": {
+   "n": 1143,
+   "k": 86,
+   "pct": 7.52,
+   "ci": [
+    6.13,
+    9.2
    ]
   }
  },
@@ -1440,6 +1674,15 @@
     54.42,
     71.42
    ]
+  },
+  "rr_ridge_sat": {
+   "n": 120,
+   "k": 78,
+   "pct": 65.0,
+   "ci": [
+    56.12,
+    72.95
+   ]
   }
  },
  "genelist_Homozygous LoF tolerant": {
@@ -1468,6 +1711,15 @@
    "ci": [
     10.78,
     18.69
+   ]
+  },
+  "rr_ridge_sat": {
+   "n": 301,
+   "k": 41,
+   "pct": 13.62,
+   "ci": [
+    10.2,
+    17.96
    ]
   }
  },
@@ -1499,6 +1751,14 @@
    "200-400": 2.605,
    "400-800": 4.335,
    "\u2265800": 10.245
+  },
+  "rr_ridge_sat": {
+   "20-50": 1.068,
+   "50-100": 2.836,
+   "100-200": 2.262,
+   "200-400": 2.39,
+   "400-800": 3.706,
+   "\u2265800": 8.758
   }
  },
  "noise_by_size_n": {
@@ -1524,6 +1784,11 @@
    "|z| > 8 outliers": 1.54,
    "other flagged or chrX/Y or < 20 expected": 0.594,
    "core set": 2.423
+  },
+  "rr_ridge_sat": {
+   "|z| > 8 outliers": 1.463,
+   "other flagged or chrX/Y or < 20 expected": 0.599,
+   "core set": 2.228
   }
  },
  "syn_outliers": {
@@ -1550,6 +1815,14 @@
    "excess | low coverage": 18,
    "excess | no flag": 51,
    "total": 221
+  },
+  "rr_ridge_sat": {
+   "deficit | low mapping quality": 128,
+   "deficit | no flag": 2,
+   "excess | histone genes": 24,
+   "excess | low coverage": 18,
+   "excess | no flag": 38,
+   "total": 210
   }
  },
  "shet_n": 16901,
@@ -1592,6 +1865,19 @@
   "9": 1.0385
  },
  "rr_gnocchi_syn_oe_by_shet_range": 0.036,
+ "rr_ridge_sat_syn_oe_by_shet_decile": {
+  "0": 1.0108,
+  "1": 1.0044,
+  "2": 1.0001,
+  "3": 1.0044,
+  "4": 1.0,
+  "5": 1.0063,
+  "6": 1.0018,
+  "7": 1.0073,
+  "8": 1.0152,
+  "9": 1.0242
+ },
+ "rr_ridge_sat_syn_oe_by_shet_range": 0.0241,
  "rr_ridge_median_change_by_shet_decile": {
   "0": 1.607,
   "1": 2.203,
@@ -1616,6 +1902,18 @@
   "8": 0.885,
   "9": 1.46
  },
+ "rr_ridge_sat_median_change_by_shet_decile": {
+  "0": 0.312,
+  "1": 0.86,
+  "2": 0.377,
+  "3": 0.632,
+  "4": 0.736,
+  "5": 0.459,
+  "6": 0.763,
+  "7": 0.444,
+  "8": 0.904,
+  "9": 1.216
+ },
  "known_genes_missing": [
   "SHANK3"
  ],
@@ -1623,174 +1921,208 @@
   "SCN2A": {
    "baseline": 0.155,
    "rr_ridge": 0.163,
-   "rr_gnocchi": 0.164
+   "rr_gnocchi": 0.164,
+   "rr_ridge_sat": 0.162
   },
   "SYNGAP1": {
    "baseline": 0.125,
    "rr_ridge": 0.127,
-   "rr_gnocchi": 0.125
+   "rr_gnocchi": 0.125,
+   "rr_ridge_sat": 0.125
   },
   "ARID1B": {
    "baseline": 0.193,
    "rr_ridge": 0.193,
-   "rr_gnocchi": 0.192
+   "rr_gnocchi": 0.192,
+   "rr_ridge_sat": 0.188
   },
   "CHD8": {
    "baseline": 0.151,
    "rr_ridge": 0.157,
-   "rr_gnocchi": 0.154
+   "rr_gnocchi": 0.154,
+   "rr_ridge_sat": 0.156
   },
   "DYRK1A": {
    "baseline": 0.199,
    "rr_ridge": 0.207,
-   "rr_gnocchi": 0.208
+   "rr_gnocchi": 0.208,
+   "rr_ridge_sat": 0.204
   },
   "ANKRD11": {
    "baseline": 0.132,
    "rr_ridge": 0.117,
-   "rr_gnocchi": 0.112
+   "rr_gnocchi": 0.112,
+   "rr_ridge_sat": 0.116
   },
   "KMT2D": {
    "baseline": 0.135,
    "rr_ridge": 0.137,
-   "rr_gnocchi": 0.133
+   "rr_gnocchi": 0.133,
+   "rr_ridge_sat": 0.135
   },
   "NSD1": {
    "baseline": 0.15,
    "rr_ridge": 0.149,
-   "rr_gnocchi": 0.148
+   "rr_gnocchi": 0.148,
+   "rr_ridge_sat": 0.148
   },
   "PTEN": {
    "baseline": 0.603,
    "rr_ridge": 0.639,
-   "rr_gnocchi": 0.643
+   "rr_gnocchi": 0.643,
+   "rr_ridge_sat": 0.639
   },
   "NF1": {
    "baseline": 0.439,
    "rr_ridge": 0.458,
-   "rr_gnocchi": 0.451
+   "rr_gnocchi": 0.451,
+   "rr_ridge_sat": 0.455
   },
   "TSC2": {
    "baseline": 0.197,
    "rr_ridge": 0.174,
-   "rr_gnocchi": 0.174
+   "rr_gnocchi": 0.174,
+   "rr_ridge_sat": 0.17
   },
   "SCN1A": {
    "baseline": 0.108,
    "rr_ridge": 0.113,
-   "rr_gnocchi": 0.114
+   "rr_gnocchi": 0.114,
+   "rr_ridge_sat": 0.112
   },
   "STXBP1": {
    "baseline": 0.1,
    "rr_ridge": 0.1,
-   "rr_gnocchi": 0.096
+   "rr_gnocchi": 0.096,
+   "rr_ridge_sat": 0.099
   },
   "FOXP1": {
    "baseline": 0.236,
    "rr_ridge": 0.246,
-   "rr_gnocchi": 0.248
+   "rr_gnocchi": 0.248,
+   "rr_ridge_sat": 0.243
   },
   "MED13L": {
    "baseline": 0.06,
    "rr_ridge": 0.062,
-   "rr_gnocchi": 0.061
+   "rr_gnocchi": 0.061,
+   "rr_ridge_sat": 0.062
   },
   "KMT2A": {
    "baseline": 0.071,
    "rr_ridge": 0.072,
-   "rr_gnocchi": 0.071
+   "rr_gnocchi": 0.071,
+   "rr_ridge_sat": 0.072
   },
   "EHMT1": {
    "baseline": 0.158,
    "rr_ridge": 0.151,
-   "rr_gnocchi": 0.15
+   "rr_gnocchi": 0.15,
+   "rr_ridge_sat": 0.149
   }
  },
  "known_genes_deciles": {
   "SCN2A": {
    "baseline": 0.0,
    "rr_ridge": 0.0,
-   "rr_gnocchi": 0.0
+   "rr_gnocchi": 0.0,
+   "rr_ridge_sat": 0.0
   },
   "SYNGAP1": {
    "baseline": 0.0,
    "rr_ridge": 0.0,
-   "rr_gnocchi": 0.0
+   "rr_gnocchi": 0.0,
+   "rr_ridge_sat": 0.0
   },
   "ARID1B": {
    "baseline": 0.0,
    "rr_ridge": 0.0,
-   "rr_gnocchi": 0.0
+   "rr_gnocchi": 0.0,
+   "rr_ridge_sat": 0.0
   },
   "CHD8": {
    "baseline": 0.0,
    "rr_ridge": 0.0,
-   "rr_gnocchi": 0.0
+   "rr_gnocchi": 0.0,
+   "rr_ridge_sat": 0.0
   },
   "DYRK1A": {
    "baseline": 0.0,
    "rr_ridge": 0.0,
-   "rr_gnocchi": 0.0
+   "rr_gnocchi": 0.0,
+   "rr_ridge_sat": 0.0
   },
   "ANKRD11": {
    "baseline": 0.0,
    "rr_ridge": 0.0,
-   "rr_gnocchi": 0.0
+   "rr_gnocchi": 0.0,
+   "rr_ridge_sat": 0.0
   },
   "KMT2D": {
    "baseline": 0.0,
    "rr_ridge": 0.0,
-   "rr_gnocchi": 0.0
+   "rr_gnocchi": 0.0,
+   "rr_ridge_sat": 0.0
   },
   "NSD1": {
    "baseline": 0.0,
    "rr_ridge": 0.0,
-   "rr_gnocchi": 0.0
+   "rr_gnocchi": 0.0,
+   "rr_ridge_sat": 0.0
   },
   "PTEN": {
    "baseline": 2.0,
    "rr_ridge": 2.0,
-   "rr_gnocchi": 2.0
+   "rr_gnocchi": 2.0,
+   "rr_ridge_sat": 2.0
   },
   "NF1": {
    "baseline": 1.0,
    "rr_ridge": 1.0,
-   "rr_gnocchi": 1.0
+   "rr_gnocchi": 1.0,
+   "rr_ridge_sat": 1.0
   },
   "TSC2": {
    "baseline": 0.0,
    "rr_ridge": 0.0,
-   "rr_gnocchi": 0.0
+   "rr_gnocchi": 0.0,
+   "rr_ridge_sat": 0.0
   },
   "SCN1A": {
    "baseline": 0.0,
    "rr_ridge": 0.0,
-   "rr_gnocchi": 0.0
+   "rr_gnocchi": 0.0,
+   "rr_ridge_sat": 0.0
   },
   "STXBP1": {
    "baseline": 0.0,
    "rr_ridge": 0.0,
-   "rr_gnocchi": 0.0
+   "rr_gnocchi": 0.0,
+   "rr_ridge_sat": 0.0
   },
   "FOXP1": {
    "baseline": 0.0,
    "rr_ridge": 0.0,
-   "rr_gnocchi": 0.0
+   "rr_gnocchi": 0.0,
+   "rr_ridge_sat": 0.0
   },
   "MED13L": {
    "baseline": 0.0,
    "rr_ridge": 0.0,
-   "rr_gnocchi": 0.0
+   "rr_gnocchi": 0.0,
+   "rr_ridge_sat": 0.0
   },
   "KMT2A": {
    "baseline": 0.0,
    "rr_ridge": 0.0,
-   "rr_gnocchi": 0.0
+   "rr_gnocchi": 0.0,
+   "rr_ridge_sat": 0.0
   },
   "EHMT1": {
    "baseline": 0.0,
    "rr_ridge": 0.0,
-   "rr_gnocchi": 0.0
+   "rr_gnocchi": 0.0,
+   "rr_ridge_sat": 0.0
   }
  }
 }

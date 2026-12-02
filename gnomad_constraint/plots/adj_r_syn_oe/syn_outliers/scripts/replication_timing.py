@@ -3,7 +3,8 @@ Check whether replication timing could explain synonymous excess that rr leaves 
 
 Before adding replication timing as an rr feature, this looks at it gene by gene: the
 mean replication timing over each gene body, against synonymous o/e in v2.1.1, v4.1.3
-without rr and v4.1.3 with the ridge rr.
+without rr, v4.1.3 with the ridge rr, and v4.1.3 with ridge and the saturating plateau
+curve.
 
 Replication timing is the ENCODE UW Repli-seq wavelet-smoothed signal (hg19; higher is
 earlier) for GM12878 (lymphoblastoid), BG02ES (embryonic stem cells) and IMR90
@@ -37,6 +38,7 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from analysis import load  # noqa: E402
 from report_style import (  # noqa: E402
+    AQUA,
     AXIS,
     BLUE,
     INK,
@@ -64,6 +66,7 @@ RUNS = {
     "v2": ("v2.1.1", MUTED),
     "norr": ("v4.1.3 no rr", INK),
     "ridge": ("v4.1.3 ridge", BLUE),
+    "sat": ("v4.1.3 ridge + curve", AQUA),
 }
 RT_BINS = [0, 25, 35, 45, 55, 65, 75, 100]
 """Replication timing bins (wavelet signal; low is late), finer at the late end."""
@@ -146,7 +149,7 @@ def main() -> None:
         vals, lo, hi = map(np.array, (vals, lo, hi))
         NUM["by_rt_bin"][lab] = dict(zip(labels, vals.round(3).tolist()))
         ax[0].errorbar(
-            x + (j - 1) * 0.16,
+            x + (j - (len(RUNS) - 1) / 2) * 0.16,
             vals,
             yerr=[vals - lo, hi - vals],
             fmt="o-",

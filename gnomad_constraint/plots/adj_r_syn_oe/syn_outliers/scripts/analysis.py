@@ -6,7 +6,8 @@ Two figures, each with panel a drawn in the style of ``../followup/rr_outliers.p
 - ``v2_v4``: gnomAD v2.1.1 against v4.1.2, redrawing the February 2026 analysis
   (``~/repos/gnomad_lof``, ``zscore_outlier_analysis_report.md``) from the public
   releases.
-- ``v413_rr``: v2.1.1, v4.1.3 without rr and v4.1.3 with the ridge rr.
+- ``v413_rr``: v2.1.1, v4.1.3 without rr, with the ridge rr, and with the ridge rr and a
+  saturating plateau curve (``../v413_comparison/scripts/run_ridge_sat.py``).
 
 Panels:
 
@@ -101,6 +102,7 @@ RUNS = {
     "v412": ("v4.1.2", 8),
     "norr": ("v4.1.3 no rr", 8),
     "ridge": ("v4.1.3 ridge", 8),
+    "sat": ("v4.1.3 ridge + curve", 8),
 }
 """Each run's short name and its pipeline's outlier cutoff."""
 CHROM_LEN = dict(
@@ -176,12 +178,16 @@ COMPARISONS = {
         "rows": [("v2", 5), ("v2", 8), ("v2@v412", 8), ("v412", 8)],
     },
     "v413_rr": {
-        "runs": ["v2", "norr", "ridge"],
+        "runs": ["v2", "norr", "ridge", "sat"],
         "flags": "v4.1.3",
-        "rows": [("v2", 5), ("v2@norr", 8), ("norr", 8), ("ridge", 8)],
+        "rows": [("v2", 5), ("v2@norr", 8), ("norr", 8), ("ridge", 8), ("sat", 8)],
+        "pairs": [("v2", "norr"), ("v2", "ridge"), ("norr", "ridge"), ("norr", "sat")],
     },
 }
-"""Runs (oldest first), whose gene flags to use, and panel a's rows (run, cutoff)."""
+"""
+Runs (oldest first), whose gene flags to use, panel a's rows (run, cutoff), and the run
+pairs that b and c compare (every pair if not given).
+"""
 NUM = {}
 
 
@@ -259,7 +265,10 @@ def prepare(v2_path: str, release_dir: str) -> None:
     norr = read_release(rel / "baseline.tsv.bgz", "norr")[
         key + ["obs_norr", "exp_norr", "mis_obs_norr", "mis_exp_norr"]
     ]
-    m = ridge.merge(norr, on=key).merge(v2, on="gene_id")
+    sat = read_release(rel / "rr_ridge_sat.tsv.bgz", "sat")[
+        key + ["obs_sat", "exp_sat"]
+    ]
+    m = ridge.merge(norr, on=key).merge(sat, on=key).merge(v2, on="gene_id")
     m.to_csv(DATA / "v413_rr.tsv.gz", sep="\t", index=False)
     print(f"v413_rr: {len(m):,} transcripts")
 
@@ -485,7 +494,9 @@ def scatter(
 def figure(comp: str) -> None:
     """Draw one figure: the outlier bars and the paired z and o/e scatters."""
     runs = COMPARISONS[comp]["runs"]
-    pairs = [(a, b) for i, a in enumerate(runs) for b in runs[i + 1 :]]
+    pairs = COMPARISONS[comp].get(
+        "pairs", [(a, b) for i, a in enumerate(runs) for b in runs[i + 1 :]]
+    )
     m = load(comp)
     NUM[comp] = {"n": len(m), "flag_groups": m.cat.value_counts().to_dict()}
     COMPARISONS[comp]["n"] = len(m)
@@ -498,7 +509,7 @@ def figure(comp: str) -> None:
     else:
         fig = plt.figure(figsize=(13, 16))
         outer = fig.add_gridspec(2, 1, height_ratios=[1, 2.05], hspace=0.42)
-        gs = outer[1].subgridspec(2, len(pairs), hspace=0.32, wspace=0.38)
+        gs = outer[1].subgridspec(2, len(pairs), hspace=0.32, wspace=0.62)
         cells = {
             (k, j): gs[i, j]
             for i, k in enumerate(("z", "oe"))
@@ -692,9 +703,14 @@ def overlap(comp: str) -> None:
         for k in ("region", "end", "late", "mis")
     } | {"n": len(base)}
 
-    fig = plt.figure(figsize=(13, 8.4))
-    fig.subplots_adjust(left=0.01, right=0.96, top=0.73, bottom=0.1)
-    gs = fig.add_gridspec(1, 2, width_ratios=[2.2, 10.8], wspace=0.03)
+    height = 4.6 + 0.45 * len(combos)
+    fig = plt.figure(figsize=(13, height))
+    # Fixed room in inches for the title, legend and run headers above, and the axis
+    # labels below, whatever the number of rows.
+    fig.subplots_adjust(
+        left=0.01, right=0.96, top=1 - 2.6 / height, bottom=0.9 / height
+    )
+    gs = fig.add_gridspec(1, 2, width_ratios=[0.85 * len(runs), 10.8], wspace=0.03)
     axm, axb = fig.add_subplot(gs[0, 0]), fig.add_subplot(gs[0, 1])
     y = np.arange(len(combos))[::-1]
     totals = {r: int(out[r].sum()) for r in runs}
@@ -705,7 +721,10 @@ def overlap(comp: str) -> None:
             axm.plot(j, yi, "o", ms=13, color=INK if r in c else GRID, zorder=2)
     axm.set_xticks(range(len(runs)))
     axm.set_xticklabels(
-        [f"{RUNS[r][0].replace(' ', chr(10), 1)}\n({totals[r]})" for r in runs],
+        [
+            RUNS[r][0].replace(" ", "\n", 1).replace(" + ", "\n+ ") + f"\n({totals[r]})"
+            for r in runs
+        ],
         fontsize=13,
     )
     axm.xaxis.tick_top()
@@ -854,7 +873,7 @@ def overlap(comp: str) -> None:
     fig.legend(
         handles=handles,
         loc="upper left",
-        bbox_to_anchor=(0.005, 0.955),
+        bbox_to_anchor=(0.005, 1 - 0.45 / height),
         ncol=3,
         fontsize=12,
         handlelength=1.6,

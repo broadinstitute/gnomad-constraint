@@ -6,8 +6,9 @@ Uses the autosomal genes of ``data/v413_rr.tsv.gz`` without a gene flag, segdup 
 GRCh38 positions; chrX is left out because rr is 1 there. o/e is relative: the group's
 summed observed over summed expected, divided by the same over all these genes.
 
-- **a, b:** o/e along chr8 and chr16 in 2 Mb windows, for v2.1.1, v4.1.3 without rr
-  and with ridge (shaded: 95% bootstrap interval without rr).
+- **a, b:** o/e along chr8 and chr16 in 2 Mb windows, for v2.1.1, v4.1.3 without rr,
+  with ridge, and with ridge and the saturating plateau curve (shaded: 95% bootstrap
+  interval without rr).
 - **c:** o/e by distance from the nearer chromosome end, outside distal 16q and 8p.
 - **d:** for each group, the excess without rr ("needed") against the factor ridge
   applies to its expected counts ("applied": expected with ridge over expected without,
@@ -31,7 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
-from analysis import CHROM_LEN, load  # noqa: E402
+from analysis import CHROM_LEN, GREEN, load  # noqa: E402
 from report_style import (  # noqa: E402
     AQUA,
     AXIS,
@@ -53,10 +54,11 @@ RUNS = {
     "v2": ("v2.1.1", MUTED),
     "norr": ("v4.1.3 no rr", INK),
     "ridge": ("v4.1.3 ridge", BLUE),
+    "sat": ("v4.1.3 ridge + curve", AQUA),
 }
 REGIONS = {
     "16q": ("chr16 beyond 80 Mb", "chr16", 80e6, None, ORANGE),
-    "8p": ("chr8 before 20 Mb", "chr8", None, 20e6, AQUA),
+    "8p": ("chr8 before 20 Mb", "chr8", None, 20e6, GREEN),
 }
 """The two regions with excess left after ridge: label, chromosome, start, end, colour."""
 END_BINS = [0, 2, 5, 10, 20, 300]
@@ -124,15 +126,22 @@ def track(
     )
     ax.fill_between(mids, lo, hi, color=INK, alpha=0.12, lw=0)
     for r, (lab, c) in RUNS.items():
-        ax.plot(mids, vals[r], "-", color=c, lw=1.8 if r != "v2" else 1.4, label=lab)
+        # The curve run is dashed: it nearly coincides with ridge here.
+        ax.plot(
+            mids,
+            vals[r],
+            "--" if r == "sat" else "-",
+            color=c,
+            lw=1.8 if r != "v2" else 1.4,
+            label=lab,
+        )
     ax.axhline(1, color=AXIS, lw=1)
     ax.set_xlabel(f"{chrom} position (Mb, GRCh38)")
     ax.set_ylabel("synonymous o/e, relative")
     ax.set_ylim(0.6, 1.8)
     NUM[f"track_{chrom}"] = {
         f"{m:.0f}": [
-            None if np.isnan(v) else round(v, 3)
-            for v in (vals["v2"][i], vals["norr"][i], vals["ridge"][i])
+            None if np.isnan(v) else round(v, 3) for v in (vals[r][i] for r in RUNS)
         ]
         for i, m in enumerate(mids)
     }
@@ -141,7 +150,7 @@ def track(
         ax,
         f"shaded: {label}",
         x=0.98 if start else 0.02,
-        y=0.97,
+        y=0.97 if start else 0.1,
         ha="right" if start else "left",
     )
     finish(ax, grid=None)
@@ -194,7 +203,7 @@ def main() -> None:
         vals, lo, hi = map(np.array, (vals, lo, hi))
         NUM["by_end_distance"][lab] = dict(zip(END_LABELS, vals.round(3).tolist()))
         ax["c"].errorbar(
-            x + (j - 1) * 0.15,
+            x + (j - (len(RUNS) - 1) / 2) * 0.15,
             vals,
             yerr=[vals - lo, hi - vals],
             fmt="o-",
@@ -222,7 +231,7 @@ def main() -> None:
     # d. Needed against applied, per group.
     groups = [
         ("chr16 > 80 Mb", in_region["16q"], ORANGE),
-        ("chr8 < 20 Mb", in_region["8p"], AQUA),
+        ("chr8 < 20 Mb", in_region["8p"], GREEN),
         ("other, < 2 Mb from an end", other & (u.end_dist < 2), MUTED),
         ("other, 2-5 Mb", other & (u.end_dist >= 2) & (u.end_dist < 5), MUTED),
         ("other, 5-10 Mb", other & (u.end_dist >= 5) & (u.end_dist < 10), MUTED),
@@ -293,7 +302,7 @@ def main() -> None:
     near["applied"] = near.exp_ridge / near.exp_norr / ka
     for sel, col, lab, s in [
         (other.loc[near.index], MUTED, "other genes < 10 Mb from an end", 8),
-        (in_region["8p"].loc[near.index], AQUA, "chr8 < 20 Mb", 16),
+        (in_region["8p"].loc[near.index], GREEN, "chr8 < 20 Mb", 16),
         (in_region["16q"].loc[near.index], ORANGE, "chr16 > 80 Mb", 16),
     ]:
         d = near[sel]

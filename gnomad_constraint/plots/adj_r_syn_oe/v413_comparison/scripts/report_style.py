@@ -3,9 +3,9 @@ One look for the report figures.
 
 Large type, no box around the plot (left and bottom axes only), a hairline grid, bold
 panel letters with short titles, frameless legends, and one fixed colour and marker per
-run in every figure. The two rr variants take the validated default palette's first
-two slots (blue, orange), which stay apart under colour-vision deficiency; the two runs
-without rr are neutral (v4.1.2 grey, the v4.1.3 baseline ink).
+run in every figure. The rr variants take the validated default palette's first three
+slots (blue, orange, aqua), which stay apart under colour-vision deficiency; the two
+runs without rr are neutral (v4.1.2 grey, the v4.1.3 baseline ink).
 Import it before pyplot is used.
 """
 
@@ -22,20 +22,28 @@ GRID, AXIS, SURFACE = "#e1e0d9", "#c3c2b7", "#ffffff"
 BLUE, ORANGE, AQUA = "#2a78d6", "#eb6834", "#1baf7a"
 BLUE_LIGHT, RED = "#9ec5f4", "#e34948"
 
-RUNS = ["v4.1.2", "baseline", "rr_ridge", "rr_gnocchi"]
-RR_RUNS = ["rr_ridge", "rr_gnocchi"]
+RUNS = ["v4.1.2", "baseline", "rr_ridge", "rr_gnocchi", "rr_ridge_sat"]
+RR_RUNS = ["rr_ridge", "rr_gnocchi", "rr_ridge_sat"]
 C = {
     "v4.1.2": MUTED,
     "baseline": INK,
     "rr_ridge": BLUE,
     "rr_gnocchi": ORANGE,
+    "rr_ridge_sat": AQUA,
 }
-MARKER = {"v4.1.2": "o", "baseline": "s", "rr_ridge": "o", "rr_gnocchi": "D"}
+MARKER = {
+    "v4.1.2": "o",
+    "baseline": "s",
+    "rr_ridge": "o",
+    "rr_gnocchi": "D",
+    "rr_ridge_sat": "^",
+}
 LABEL = {
     "v4.1.2": "v4.1.2 release",
     "baseline": "v4.1.3, no rr",
     "rr_ridge": "rr, ridge 0.3",
     "rr_gnocchi": "rr, Gnocchi way",
+    "rr_ridge_sat": "ridge + curve",
 }
 GROUP_C = {"syn": BLUE, "mis": ORANGE, "lof": AQUA}
 GROUP_LABEL = {"syn": "synonymous", "mis": "missense", "lof": "pLoF"}

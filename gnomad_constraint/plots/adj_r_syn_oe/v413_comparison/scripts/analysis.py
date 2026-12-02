@@ -1,5 +1,5 @@
 """
-Compare the v4.1.2 constraint release with the three v4.1.3 full-scale runs.
+Compare the v4.1.2 constraint release with the v4.1.3 full-scale runs.
 
 Reads the slim per-transcript exports in ``data/`` (made by
 ``export_release_compare.py``), the v4.1.1 and v4.1.3 training sets, and the public
@@ -906,7 +906,7 @@ def section_rr(d: dict) -> None:
     ax2.set_xticks(range(10))
     ax2.set_xlabel("LOEUF decile without rr")
     ax2.set_ylabel("median LOEUF change\n(%, 95% CI)")
-    ax2.set_ylim(-0.45, 3.4)
+    ax2.set_ylim(-1.2, 3.4)
     ax2.legend(loc="upper left", ncol=3)
     panel(ax2, "c", "Where rr acts")
     finish(ax2)
