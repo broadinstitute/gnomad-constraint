@@ -301,8 +301,8 @@ def compute_rr_ht(
     Compute rr per 1kb window and context, normalized on the per-variant Table's sites.
 
     Each window's rr in each of ``RR_CONTEXTS`` comes from that context's model; a
-    context without one (no feature selected, or its fit had too few usable sites or
-    raised an error; see the ``--train-rr-models`` log) gets rr 1.0, and windows no
+    context without one (no feature selected, or its fit had too few usable sites;
+    see the ``--train-rr-models`` log) gets rr 1.0, and windows no
     model covers are dropped. A window missing a feature of a context's model has no
     rr in that context, so its expected counts there aren't adjusted.
     A context whose model didn't converge gets rr 1.0, as if it had no model,
@@ -353,7 +353,8 @@ def compute_rr_ht(
     )
     no_model = sorted(set(RR_CONTEXTS) - models.contexts)
     if no_model:
-        # With every feature, a context without a model means its fit failed.
+        # With every feature, a context without a model means it had too few usable
+        # sites.
         log = (
             logger.warning
             if hl.eval(models_ht.rr_feature_selection) == RR_FEATURE_SELECTION_ALL
@@ -361,8 +362,7 @@ def compute_rr_ht(
         )
         log(
             "%s have no rr model (no feature selected, or the fit had too few usable"
-            " sites or raised an error; see the --train-rr-models log), so they get"
-            " rr 1.",
+            " sites; see the --train-rr-models log), so they get rr 1.",
             no_model,
         )
     non_converged = models.non_converged
