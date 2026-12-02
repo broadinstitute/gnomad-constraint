@@ -58,19 +58,26 @@ from report_style import (  # noqa: E402
 DATA = Path("data")
 FIG = Path("figures")
 HISTONE = r"^(?:H1-|H2AC|H2BC|H3C|H4C|H2AW|H2BW|H3-|H4-)"
+PARTIAL_AN90 = 0.5
+"""Exome AN90 below which an unflagged gene counts as partly covered (the flag is < 0.1)."""
 CATS = [
     ("low_exome_mapping_quality flag", "#eda100"),
     ("low_exome_coverage flag", "#1baf7a"),
+    (f"no flag, but exome AN90 < {PARTIAL_AN90}", "#8fd6b9"),
     ("histone genes", "#6250d6"),
     ("none of these", None),
 ]
 """
-Flag groups in stacking order, a gene with both flags counting as low mapping quality.
+Gene groups in stacking order.
 
-The three colours are the validated palette's yellow, aqua and violet, which pass every
-all-pairs check (``validate_palette.js --pairs all``); unflagged genes are ink bars and
-light grey points.
+A gene with both flags counts as low mapping quality, and a histone gene stays a histone
+gene whatever its coverage. The flag colours are the validated palette's yellow, aqua and
+violet, which pass every all-pairs check (``validate_palette.js --pairs all``). Unflagged
+genes with exome AN90 (the share of coding bases with AN >= 90%) under
+``PARTIAL_AN90`` get a light tint of the coverage flag's aqua, to show that low coverage
+may still explain them. Other unflagged genes are ink bars and light grey points.
 """
+PARTIAL = CATS[2][0]
 NONE_POINT = AXIS
 RUNS = {
     "v2": ("v2.1.1", 5),
@@ -113,10 +120,17 @@ def read_release(path: Path, run: str) -> pd.DataFrame:
             "transcript",
             "chromosome",
             "gene_flags",
+            "gene_quality_metrics.exome_prop_bp_AN90",
             "syn.obs",
             "syn.exp",
         ]
-    ].rename(columns={"syn.obs": f"obs_{run}", "syn.exp": f"exp_{run}"})
+    ].rename(
+        columns={
+            "gene_quality_metrics.exome_prop_bp_AN90": "an90",
+            "syn.obs": f"obs_{run}",
+            "syn.exp": f"exp_{run}",
+        }
+    )
     df["gene_flags"] = df.gene_flags.fillna("")
     return df
 
@@ -162,9 +176,10 @@ def load(comp: str) -> pd.DataFrame:
             m.gene_flags.str.contains("low_exome_mapping_quality"),
             m.gene_flags.str.contains("low_exome_coverage"),
             m.gene.fillna("").str.contains(HISTONE),
+            m.an90 < PARTIAL_AN90,
         ],
-        [c for c, _ in CATS[:3]],
-        CATS[3][0],
+        [CATS[0][0], CATS[1][0], CATS[3][0], PARTIAL],
+        CATS[4][0],
     )
     return m
 
@@ -208,7 +223,7 @@ def bars(ax: plt.Axes, m: pd.DataFrame, comp: str) -> None:
                     hatch=hatch,
                 )
                 if n >= 18:
-                    light = col in ("#eda100", "#1baf7a")
+                    light = col in ("#eda100", "#1baf7a", "#8fd6b9")
                     ax.text(
                         sign * (left + n / 2),
                         yi,
@@ -318,7 +333,8 @@ def scatter(
             s=12,
             color=col or INK,
             alpha=0.9,
-            lw=0,
+            lw=0.8 if cat == PARTIAL else 0,
+            edgecolors=CATS[1][1] if cat == PARTIAL else "none",
             rasterized=True,
             zorder=3,
         )
@@ -390,8 +406,9 @@ def figure(comp: str) -> None:
     names = [
         "low_exome_mapping_quality flag",
         "low_exome_coverage flag",
+        f"no flag, exome AN90 < {PARTIAL_AN90}",
         "histone gene",
-        "no flag",
+        "no other flag",
     ]
     handles = [
         plt.Line2D(
@@ -401,6 +418,7 @@ def figure(comp: str) -> None:
             ls="none",
             ms=7,
             color=col or INK,
+            markeredgecolor=CATS[1][1] if col == CATS[2][1] else (col or INK),
             label=f"outlier in either run, {name}",
         )
         for (_, col), name in zip(CATS, names, strict=True)
@@ -529,7 +547,7 @@ def overlap(comp: str) -> None:
                         hatch=hatch or None,
                     )
                     if n >= 12:
-                        light = col in ("#eda100", "#1baf7a")
+                        light = col in ("#eda100", "#1baf7a", "#8fd6b9")
                         axb.text(
                             sign_ * (left + n / 2),
                             yi,

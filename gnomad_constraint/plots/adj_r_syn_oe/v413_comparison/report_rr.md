@@ -178,8 +178,10 @@ both v4.1.3 runs (Ensembl MANE Select), matched on Ensembl gene ID. z is the raw
 (obs − exp)/√exp, so positive is an excess (the pipeline's `z_raw` has the opposite
 sign); each run uses its own outlier
 cutoff (|z| > 5 in v2.1.1, which is what its `syn_outlier` flag uses; |z| > 8 in v4).
-Gene flags are v4.1.3's, and histone genes are matched by name. b and c colour the genes
-that are outliers in either run of the panel.*
+Gene flags are v4.1.3's, and histone genes are matched by name. Light aqua marks genes
+without a flag whose exome AN90 (the share of coding bases with AN ≥ 90%) is under 0.5:
+low coverage may still explain them, though the flag is only set below 0.1. b and c colour
+the genes that are outliers in either run of the panel.*
 
 <a id="fig6"></a>
 
@@ -197,7 +199,23 @@ that are outliers in either run of the panel.*
   v2.1.1's o/e alone gives 266 excess outliers at |z| > 8, more than v4.1.3 has (125
   without rr, 72 with ridge). 194 of v2.1.1's 303 outliers aren't outliers in either
   v4.1.3 run.
-- **Histone genes are an excess in every run, and low-coverage genes only in v4.**
+- **Histone genes are an excess in every run, and low-coverage genes only in v4.** Of the
+  15 excess outliers in both v4.1.3 runs but not in v2.1.1, 11 carry the
+  `low_exome_coverage` flag and 3 more (MUC5AC, MROH1, MUC3A; exome AN90 0.12-0.42) are
+  only partly covered. The 11 flagged genes' observed counts grew from v2.1.1 to v4.1.3
+  like any other gene's (median 2.3×), but their expected counts didn't grow (1.0×,
+  against 2.1× for well-covered genes), so the coverage correction may take off too much
+  for them. The last one is DMD, a mild excess already in v2.1.1 (o/e 1.20, z 4.4) that
+  v4's counts push past 8 (o/e 1.27, z 8.5). Its missense o/e is 1.25 too (median 0.83
+  for chrX genes with > 200 expected synonymous), and selection can't push missense above
+  1, so its mutation rate looks underestimated by about a quarter, or something adds
+  calls; its coverage and mapping quality are clean. It is an outlier mostly because it is
+  large (960 expected), and only just: with expected rescaled to the observed total, as
+  in §2.1, its z is 7.8. chrX gets rr 1, so ridge can't change it. DMD fits a broader
+  pattern: unflagged genes spanning more than 1 Mb have a median synonymous o/e of 1.09
+  without rr (43% above 1.1, against 21% of other genes), and DMD, like several of them,
+  sits in a late-replicating common fragile site (FRAXC), where single-nucleotide
+  mutation rates are higher; replication timing isn't one of rr's genomic features.
 - **Ridge changes almost only genes without a flag.** In Fig. 6, 61 genes that are
   outliers without rr aren't with ridge (58 of them without a flag), and 8 are new (6
   without a flag).
