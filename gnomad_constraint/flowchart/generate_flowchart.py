@@ -604,13 +604,15 @@ def get_main_structure(src: ModuleSource) -> Dict[str, Any]:
 
     :param src: Parsed pipeline module.
     :return: Dictionary with ``blocks`` (one per step, in source order),
-        ``aliases`` (local names bound to argparse destinations), and
+        ``aliases`` (local names bound to argparse destinations),
         ``resource_kwargs`` (keyword arguments of the ``get_constraint_resources``
-        call that come from flags).
+        call that come from flags), and ``resource_values`` (the value of each of
+        those keywords when its flag is on, see :func:`get_switch_value`).
     """
     main = src.functions["main"]
     aliases: Dict[str, Set[str]] = {}
     resource_kwargs: Dict[str, Set[str]] = {}
+    resource_values: Dict[str, Any] = {}
     try_node = None
     for stmt in main.body:
         if isinstance(stmt, ast.Assign):
@@ -626,6 +628,7 @@ def get_main_structure(src: ModuleSource) -> Dict[str, Any]:
                     resource_kwargs[f"#{i}"] = get_flag_refs(arg, aliases)
                 for kw in stmt.value.keywords:
                     resource_kwargs[kw.arg] = get_flag_refs(kw.value, aliases)
+                    resource_values[kw.arg] = get_switch_value(kw.value, src)
                 continue
             refs = get_flag_refs(stmt.value, aliases)
             for target in stmt.targets:
@@ -656,7 +659,35 @@ def get_main_structure(src: ModuleSource) -> Dict[str, Any]:
                 "stores": stores,
             }
         )
-    return {"blocks": blocks, "aliases": aliases, "resource_kwargs": resource_kwargs}
+    return {
+        "blocks": blocks,
+        "aliases": aliases,
+        "resource_kwargs": resource_kwargs,
+        "resource_values": resource_values,
+    }
+
+
+def get_switch_value(value: ast.expr, src: ModuleSource) -> Any:
+    """
+    Return the value a ``get_constraint_resources`` keyword gets when its flag is on.
+
+    A keyword given as ``X if args.flag else Y`` gets ``X``, a literal or a name
+    imported from another module; any other keyword gets True (it is the flag
+    itself, or a value that isn't a single switch).
+
+    :param value: The keyword's value in the call.
+    :param src: Parsed module the call is in.
+    :return: The value.
+    """
+    if not isinstance(value, ast.IfExp):
+        return True
+    body = value.body
+    if isinstance(body, ast.Constant):
+        return body.value
+    if isinstance(body, ast.Name) and body.id in src.symbols:
+        module, _, name = src.symbols[body.id].rpartition(".")
+        return getattr(importlib.import_module(module), name)
+    raise ValueError(f"Can't evaluate {ast.unparse(body)} in {src.module}.")
 
 
 def get_hail_ops(node: ast.AST) -> List[Dict[str, Any]]:
@@ -839,18 +870,22 @@ def get_flags() -> List[Dict[str, Any]]:
 
 
 def get_resource_modes(
-    resource_kwargs: Dict[str, Set[str]], flags: Dict[str, Dict[str, Any]]
+    resource_kwargs: Dict[str, Set[str]],
+    flags: Dict[str, Dict[str, Any]],
+    resource_values: Dict[str, Any],
 ) -> List[Tuple[str, Dict[str, Any]]]:
     """
     List the alternative resource layouts the pipeline can be run with.
 
-    Each boolean keyword of ``get_constraint_resources`` that ``main()`` sets from
-    a flag gives one alternative. ``--skip-coverage-model`` reaches the call
-    through ``models`` instead, so it is added explicitly.
+    Each keyword of ``get_constraint_resources`` that ``main()`` sets from one
+    switch flag gives one alternative, with the value it gets when the flag is on.
+    ``--skip-coverage-model`` reaches the call through ``models`` instead, so it is
+    added explicitly.
 
     :param resource_kwargs: Keyword arguments of the ``get_constraint_resources``
         calls in the scripts' ``main()`` mapped to the flags they come from.
     :param flags: Flag records keyed by argparse destination.
+    :param resource_values: Each keyword's value when its flag is on.
     :return: (flag, keyword arguments) pairs.
     """
     modes = [("--skip-coverage-model", {"models": ["plateau"]})]
@@ -859,7 +894,7 @@ def get_resource_modes(
             continue
         dest = next(iter(dests))
         if flags.get(dest, {}).get("switch") and flags[dest]["default"] is False:
-            modes.append((flags[dest]["flag"], {kwarg: True}))
+            modes.append((flags[dest]["flag"], {kwarg: resource_values[kwarg]}))
     return modes
 
 
@@ -873,18 +908,22 @@ def extract(allow_dirty: bool = False) -> Dict[str, Any]:
     """
     structures = []
     resource_kwargs: Dict[str, Set[str]] = {}
+    resource_values: Dict[str, Any] = {}
     for module in PIPELINE_SCRIPTS:
         src = get_source(module)
         structure = get_main_structure(src)
         structures.append((src, structure))
         for kwarg, dests in structure["resource_kwargs"].items():
             resource_kwargs.setdefault(kwarg, set()).update(dests)
+        resource_values.update(structure["resource_values"])
     flags = get_flags()
     flags_by_dest = {f["dest"]: f for f in flags}
 
     default_steps = describe_step_resources(load_pipeline_steps())
     modes = {}
-    for flag, kwargs in get_resource_modes(resource_kwargs, flags_by_dest):
+    for flag, kwargs in get_resource_modes(
+        resource_kwargs, flags_by_dest, resource_values
+    ):
         for key, step in describe_step_resources(load_pipeline_steps(**kwargs)).items():
             if step != default_steps[key]:
                 modes.setdefault(key, []).append({"flag": flag, **step})

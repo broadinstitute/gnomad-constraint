@@ -124,9 +124,11 @@ NOTES = {
                 " 1kb window's features. ``--compute-rr`` turns the models into a rate"
                 " per window, and ``--apply-regional-rr`` scales expected counts by it."
                 " To fit rr as Gnocchi did, ``--screen-rr-features`` tests each feature"
-                " on its own, ``--rr-feature-selection`` keeps those that pass a"
-                " cutoff, ``--rr-penalties 0`` drops the penalty, and"
-                " ``--skip-rr-normalization`` leaves rr unnormalized."
+                " on its own, then ``--gnocchi-rr`` keeps those that pass the"
+                " Bonferroni cutoff, drops the penalty, leaves rr unnormalized, and"
+                " writes that run's Tables beside the default run's. The separate"
+                " options (``--rr-feature-selection``, ``--rr-penalties``,"
+                " ``--skip-rr-normalization``) set each choice on its own."
             ),
             "steps": [
                 "import_dnms",
@@ -943,8 +945,15 @@ NOTES = {
         "compute_rr": {
             "summary": (
                 "rr per 1kb window and context, normalized on the per-variant expected"
-                " counts unless --skip-rr-normalization"
+                " counts unless --skip-rr-normalization or --gnocchi-rr"
             ),
+            "notes": [
+                (
+                    "Stops with an error if no context has a converged model, since rr"
+                    " would then be missing in every window and applying it would change"
+                    " nothing."
+                ),
+            ],
         },
         "aggregate_per_variant_expected": {
             "summary": "Sum per-variant counts per transcript, consequence and modifier",
@@ -1004,9 +1013,10 @@ NOTES = {
             "notes": [
                 (
                     "With ``--apply-regional-rr``, this output and every later"
-                    " ``constraint_metrics.py`` output get an ``rr`` path post-fix, so"
-                    " they sit beside the ones without rr. rr scales the calibrated"
-                    " expected count, not the mutation rate inside the plateau model."
+                    " ``constraint_metrics.py`` output get an ``rr`` path post-fix"
+                    " (``rr_gnocchi`` with ``--gnocchi-rr``), so they sit beside the ones"
+                    " without rr. rr scales the calibrated expected count, not the"
+                    " mutation rate inside the plateau model."
                 ),
                 (
                     "Summed ``mu_snp``, ``predicted_proportion_observed`` and"
