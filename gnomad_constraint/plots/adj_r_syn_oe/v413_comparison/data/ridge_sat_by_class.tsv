@@ -1,0 +1,5 @@
+class	observed	exp_rr_ridge	exp_rr_ridge_sat	sites
+CpG transition, low methylation	3219	3211.820	3237.711	4570
+CpG transition, methylated	6716	6840.598	6689.133	6747
+non-CpG transition	56728	54341.874	56080.839	170141
+transversion	24016	25002.340	25187.363	186507

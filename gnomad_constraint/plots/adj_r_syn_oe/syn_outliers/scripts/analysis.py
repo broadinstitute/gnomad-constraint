@@ -16,9 +16,9 @@ Panels:
 - **c:** the same for synonymous o/e.
 
 ``v413_rr_overlap`` shows which v4.1.3 outliers each run calls (UpSet-style, leaving out
-those in v2.1.1 only) and, in b-e, what the ones without a flag share: chromosome ends, a
-missense excess, late replication (``data/rt_by_gene.tsv.gz``, from
-``replication_timing.py``).
+those in v2.1.1 only), splitting the ones without a flag by where they sit: a
+maternal C>G region (8p, 16q24, 2p16-22), near another chromosome end, or
+late-replicating (``data/rt_by_gene.tsv.gz``, from ``replication_timing.py``).
 
 Points in b and c are coloured by the same gene flag as a. v2.1.1 genes are matched to
 v4 Ensembl MANE Select transcripts on Ensembl gene ID (v2.1.1 ``lof_metrics.by_gene``
@@ -40,6 +40,7 @@ script plots from the committed tables.
 import argparse
 import json
 import sys
+import textwrap
 from pathlib import Path
 
 sys.path.insert(
@@ -53,13 +54,11 @@ from report_style import (  # noqa: E402
     AXIS,
     GRID,
     INK,
-    MUTED,
     SECONDARY,
     apply,
     finish,
     panel,
     save,
-    wilson,
 )
 
 DATA = Path("data")
@@ -137,10 +136,39 @@ CHROM_LEN = dict(
 """GRCh38 autosome and chrX lengths."""
 NEAR_END = 10e6
 """Distance from a chromosome end within which a gene counts as near one."""
+CG_REGIONS = {
+    "8p, before 20 Mb": ("chr8", 0, 20e6),
+    "16q, beyond 80 Mb": ("chr16", 80e6, 1e9),
+    "2p16-22 (32-64 Mb)": ("chr2", 32e6, 64e6),
+}
+"""
+Regions with maternal C>G de novo hotspots (Jónsson et al. 2017, Nature 549:519) where
+the outliers and their neighbours carry the C>G excess (``per_variant_analysis.py``):
+chromosome and the span a gene's start must fall in.
+"""
 MIS_HIGH = 1.2
 """Missense o/e (v4.1.3 without rr) above which a gene has a missense excess too."""
 LATE_RT = 25
 """Replication timing below which a gene counts as late (replication_timing.py's latest bin)."""
+GREEN, RED = "#008300", "#e34948"
+REGION_CAT = "no flag, C>G region: 8p, 16q24, 2p16-22"
+END_CAT = f"no flag, < {NEAR_END / 1e6:.0f} Mb from another chromosome end"
+LATE_CAT = "no flag, late-replicating or > 1 Mb long"
+OVERLAP_CATS = CATS[:5] + [
+    (REGION_CAT, GREEN),
+    (END_CAT, GREEN),
+    (LATE_CAT, RED),
+    (CATS[5][0], None),
+]
+"""
+The overlap figure's groups: ``CATS``, with "none of these" split by where the gene sits.
+
+Green and red are the validated palette's next slots that pass every all-pairs check
+next to yellow, aqua and violet (``validate_palette.js --pairs all``). Genes elsewhere
+near a chromosome end get green with white dots, like the other unflagged groups that
+share a colour. A gene in more than one group takes the first.
+"""
+DOTTED = SUBS | {END_CAT}
 COMPARISONS = {
     "v2_v4": {
         "runs": ["v2", "v412"],
@@ -543,15 +571,14 @@ def figure(comp: str) -> None:
 
 def traits(m: pd.DataFrame) -> pd.DataFrame:
     """
-    Add what might explain an unflagged outlier: panels b-e of the overlap figure.
+    Add where an outlier without a flag sits, for the overlap figure's colour groups.
 
-    - ``near``: within ``NEAR_END`` of a chromosome end, or in distal 16q or 8p (the two
-      regions of ``chromosome_ends.py``, chr16 beyond 80 Mb and chr8 before 20 Mb);
-      ``region`` marks those two regions;
-    - ``mis``: missense o/e above ``MIS_HIGH`` without rr;
+    - ``region``: starting in one of ``CG_REGIONS``;
+    - ``end``: elsewhere within ``NEAR_END`` of a chromosome end;
     - ``late``: gene-body replication timing below ``LATE_RT``
       (``replication_timing.py``) or a span over 1 Mb;
-    - ``other``: none of these.
+    - ``mis``: missense o/e above ``MIS_HIGH`` without rr (counted in ``numbers.json``,
+      not drawn).
     """
     rt = pd.read_csv(DATA / "rt_by_gene.tsv.gz", sep="\t")
     rt["rt"] = rt[["rt_gm12878", "rt_bg02es", "rt_imr90"]].mean(axis=1)
@@ -564,170 +591,114 @@ def traits(m: pd.DataFrame) -> pd.DataFrame:
     # Genes off chr1-22 and chrX have no length, so they are never near an end; genes
     # without a timing value are never late.
     lens = m.chromosome.map(CHROM_LEN)
-    m["region"] = ((m.chromosome == "chr16") & (m.start_position > 80e6)) | (
-        (m.chromosome == "chr8") & (m.start_position < 20e6)
+    m["region"] = np.logical_or.reduce(
+        [
+            (m.chromosome == chrom) & m.start_position.between(start, end)
+            for chrom, start, end in CG_REGIONS.values()
+        ]
     )
-    m["near"] = (
+    m["end"] = (
         np.minimum(m.start_position, lens - m.end_position) < NEAR_END
-    ) | m.region
-    m["mis"] = m.mis_obs_norr / m.mis_exp_norr > MIS_HIGH
+    ) & ~m.region
     m["late"] = (m.rt < LATE_RT) | (m.end37 - m.start37 > 1e6)
-    m["other"] = ~(m.near | m.mis | m.late)
+    m["mis"] = m.mis_obs_norr / m.mis_exp_norr > MIS_HIGH
+    none = CATS[5][0]
+    m["group"] = np.select(
+        [
+            m.cat.ne(none),
+            m.region,
+            m.end,
+            m.late,
+        ],
+        [m.cat, REGION_CAT, END_CAT, LATE_CAT],
+        none,
+    )
     return m
 
 
-def trait_column(
-    ax: plt.Axes,
-    m: pd.DataFrame,
-    combos: list,
-    y: np.ndarray,
-    key: str,
-    base: pd.DataFrame,
-) -> dict:
+def bar_break(totals: list) -> tuple:
     """
-    One of panels b-e: the share of each row's unflagged outliers with trait ``key``.
+    Where to break one side's longest bar in the overlap figure, or None.
 
-    Bars with 95% Wilson intervals and ``k/n``; up to three gene names under the bar;
-    a dashed line for ``base``, the unflagged genes that are outliers in no run. In b,
-    the part in distal 16q or 8p is ink.
+    The longest bar is broken when it is more than twice the length it is drawn at: 1.5
+    times the next longest bar, and at least 20 genes. It is drawn to scale up to 70% of
+    that length and squeezed into the rest.
     """
-    nums = {}
-    for yi, c in zip(y, combos, strict=True):
-        g = m[(m.combo == c) & (m.cat == CATS[5][0])]
-        n, k = len(g), int(g[key].sum())
-        if not n:
-            continue
-        ax.barh(yi, 100 * k / n, height=0.5, color=MUTED, lw=0)
-        if key == "near" and g.region.any():
-            ax.barh(yi, 100 * g.region.mean(), height=0.5, color=INK, lw=0)
-        lo, hi = wilson(k, n)
-        ax.plot([lo, hi], [yi, yi], color=INK, lw=1.5, solid_capstyle="butt")
-        for x in (lo, hi):
-            ax.plot([x, x], [yi - 0.1, yi + 0.1], color=INK, lw=1.5)
-        ax.text(hi + 5, yi, f"{k}/{n}", ha="left", va="center", fontsize=12, color=INK)
-        names = g.loc[g[key], "gene"].tolist()
-        if 0 < k <= 3:
-            ax.text(
-                0,
-                yi - 0.32,
-                ", ".join(names),
-                ha="left",
-                va="top",
-                fontsize=11,
-                style="italic",
-                color=SECONDARY,
-            )
-        nums["+".join(c)] = {"n": n, key: k, "genes": names if k <= 3 else None}
-        if key == "near":
-            nums["+".join(c)]["in 16q or 8p"] = int(g.region.sum())
-    share = 100 * base[key].mean()
-    ax.vlines(share, y.min() - 0.4, y.max() + 0.55, color=SECONDARY, lw=1, ls="--")
-    ax.text(
-        share + 2,
-        y.max() + 0.55,
-        f"{share:.0f}%",
-        ha="left",
-        va="center",
-        fontsize=12,
-        color=SECONDARY,
-    )
-    nums["unflagged genes that are outliers in no run"] = round(share, 1)
-    ax.set_xlim(0, 135)
-    ax.set_xticks([0, 50, 100])
-    ax.set_ylim(-0.6, len(combos) + 0.6)
-    ax.set_yticks([])
-    finish(ax, grid=None)
-    ax.spines["left"].set_visible(False)
-    return nums
+    t = sorted(totals, reverse=True) + [0]
+    end = max(1.5 * t[1], 20)
+    return (0.7 * end, end) if t[0] > 2 * end else None
 
 
-def header(ax: plt.Axes, letter: str, lines: list) -> None:
-    """
-    Panel letter and short lines above one of panels b-e.
-
-    Each line is ``(text, square)``: ``square`` is the colour of a key square drawn before
-    the text, or None.
-    """
-    ax.annotate(
-        letter,
-        (0, 1),
-        xycoords="axes fraction",
-        xytext=(0, 96),
-        textcoords="offset points",
-        ha="left",
-        va="bottom",
-        fontsize=16,
-        fontweight="bold",
-    )
-    for i, (text, square) in enumerate(lines):
-        kw = dict(
-            xycoords="axes fraction",
-            textcoords="offset points",
-            ha="left",
-            va="top",
-            fontsize=12,
-        )
-        yoff = 90 - 17 * i
-        if square:
-            ax.annotate("■", (0, 1), xytext=(0, yoff), color=square, **kw)
-        ax.annotate(
-            text, (0, 1), xytext=(14 if square else 0, yoff), color=SECONDARY, **kw
-        )
+def drawn(t: float, total: float, brk: tuple) -> float:
+    """Drawn position of ``t`` genes along a bar of ``total`` genes (``bar_break``)."""
+    if brk is None or total <= brk[1]:
+        return t
+    at, end = brk
+    return t if t <= at else at + (t - at) * (end - at) / (total - at)
 
 
 def overlap(comp: str) -> None:
     """
     Show which v4.1.3 outliers each run calls, and why, as an UpSet-style chart.
 
-    - **a:** each row is one combination of runs (a filled dot for each run that calls
-      the gene an outlier at its own cutoff), leaving out the genes that are outliers in
-      v2.1.1 only. The bars split the row's genes by gene flag, deficits to the left and
-      excesses to the right; genes that are a deficit in one run and an excess in
-      another are hatched, at the right end.
-    - **b-e:** for each row's genes without a flag ("none of these", ink in a), the share
-      near a chromosome end, with a missense excess too, late-replicating or long, and
-      with none of those (``traits``).
+    Each row is one combination of runs (a filled dot for each run that calls the gene an
+    outlier at its own cutoff), leaving out the genes that are outliers in v2.1.1 only
+    (noted under the plot). The bars split the row's genes by ``OVERLAP_CATS``, deficits
+    to the left and excesses to the right by their direction in v4.1.3. A side's bar far
+    longer than the others is broken (``bar_break``).
     """
     runs = COMPARISONS[comp]["runs"]
     m = traits(load(comp))
     out = pd.DataFrame({r: m[f"z_{r}"].abs() > RUNS[r][1] for r in runs})
     sign = pd.DataFrame({r: np.sign(m[f"z_{r}"]).where(out[r]) for r in runs})
     m["combo"] = out.apply(lambda row: tuple(r for r in runs if row[r]), axis=1)
-    lo, hi = sign.min(axis=1), sign.max(axis=1)
-    m["side"] = np.where(hi < 0, "deficit", np.where(lo > 0, "excess", "opposite"))
+    # A gene's side is its direction in the v4.1.3 runs that call it an outlier, which
+    # never disagree, or in v2.1.1 for the genes only v2.1.1 calls. 8 genes have the
+    # other direction in v2.1.1 (numbers.json).
+    new = sign[runs[1:]]
+    if ((new.min(axis=1) < 0) & (new.max(axis=1) > 0)).any():
+        raise ValueError("The v4.1.3 runs disagree on an outlier's direction.")
+    direction = new.mean(axis=1).fillna(sign[runs[0]])
+    m["side"] = np.where(direction < 0, "deficit", "excess")
+    flipped = m.loc[sign[runs[0]] * direction < 0, "gene"].tolist()
     none = CATS[5][0]
     base = m[(m.combo == ()) & (m.cat == none)]
     hidden = m[m.combo == (runs[0],)]
     m = m[(m.combo != ()) & (m.combo != (runs[0],))].copy()
     combos = m.combo.value_counts().index.tolist()
-    num = NUM[f"{comp}_overlap"] = {
-        "+".join(c): {
-            f"{side} {cat}": int(n)
-            for (side, cat), n in m[m.combo == c]
-            .groupby(["side", "cat"])
-            .size()
-            .items()
+
+    def counts(d: pd.DataFrame) -> dict:
+        return {
+            f"{side} {group}": int(n)
+            for (side, group), n in d.groupby(["side", "group"]).size().items()
         }
+
+    num = NUM[f"{comp}_overlap"] = {
+        "+".join(c): counts(m[m.combo == c]) for c in combos
+    }
+    num[f"not shown: {runs[0]} only"] = counts(hidden)
+    num[f"other direction in {runs[0]}"] = flipped
+    unflagged = m[m.cat == none]
+    num["without a flag"] = {
+        "+".join(c): {
+            k: int(unflagged.loc[unflagged.combo == c, k].sum())
+            for k in ("region", "end", "late", "mis")
+        }
+        | {"n": int((unflagged.combo == c).sum())}
         for c in combos
     }
-    num[f"not shown: {runs[0]} only"] = {
-        f"{side} {cat}": int(n)
-        for (side, cat), n in hidden.groupby(["side", "cat"]).size().items()
-    }
-    num[f"not shown: {runs[0]} only"]["share of none of these near an end"] = round(
-        float(hidden[hidden.cat == none].near.mean()), 3
-    )
+    num["without a flag"]["outliers in no run (% of 16,468)"] = {
+        k: round(100 * float(base[k].mean()), 1)
+        for k in ("region", "end", "late", "mis")
+    } | {"n": len(base)}
 
-    fig = plt.figure(figsize=(13, 10))
-    fig.subplots_adjust(left=0.01, right=0.97, top=0.8, bottom=0.25)
-    gs = fig.add_gridspec(
-        1, 6, width_ratios=[2.1, 3.3, 1.55, 1.55, 1.55, 1.55], wspace=0.14
-    )
+    fig = plt.figure(figsize=(13, 8.4))
+    fig.subplots_adjust(left=0.01, right=0.96, top=0.73, bottom=0.1)
+    gs = fig.add_gridspec(1, 2, width_ratios=[2.2, 10.8], wspace=0.03)
     axm, axb = fig.add_subplot(gs[0, 0]), fig.add_subplot(gs[0, 1])
-    # One row per combination, and a last row for the hidden one, with no bars.
-    y = np.arange(len(combos))[::-1] + 1
+    y = np.arange(len(combos))[::-1]
     totals = {r: int(out[r].sum()) for r in runs}
-    for yi, c in zip(list(y) + [0], combos + [(runs[0],)], strict=True):
+    for yi, c in zip(y, combos, strict=True):
         xs = [j for j, r in enumerate(runs) if r in c]
         axm.plot([min(xs), max(xs)], [yi, yi], color=INK, lw=2, zorder=1)
         for j, r in enumerate(runs):
@@ -739,7 +710,7 @@ def overlap(comp: str) -> None:
     )
     axm.xaxis.tick_top()
     axm.set_xlim(-0.6, len(runs) - 0.4)
-    axm.set_ylim(-0.6, len(combos) + 0.6)
+    axm.set_ylim(-0.6, len(combos) - 0.4)
     axm.set_yticks([])
     for sp in axm.spines.values():
         sp.set_visible(False)
@@ -755,153 +726,119 @@ def overlap(comp: str) -> None:
         color=SECONDARY,
     )
 
+    totals = {
+        side: [int(((m.combo == c) & (m.side == side)).sum()) for c in combos]
+        for side in ("deficit", "excess")
+    }
+    breaks = {side: bar_break(t) for side, t in totals.items()}
     ends = []
-    for yi, c in zip(y, combos, strict=True):
+    for i, (yi, c) in enumerate(zip(y, combos, strict=True)):
         g = m[m.combo == c]
         for side, sign_ in (("deficit", -1), ("excess", 1)):
+            total, brk = totals[side][i], breaks[side]
             left = 0.0
-            parts = (
-                [("deficit", "")]
-                if side == "deficit"
-                else [("excess", ""), ("opposite", "xx")]
-            )
-            for s, hatch in parts:
-                for cat, col in CATS:
-                    n = int(((g.side == s) & (g.cat == cat)).sum())
-                    if not n:
-                        continue
-                    face = col or INK
-                    axb.barh(
-                        yi,
-                        sign_ * n,
-                        left=sign_ * left,
-                        height=0.58,
-                        color=face,
-                        edgecolor="white",
-                        linewidth=1.5,
-                        hatch=((hatch or "") + ("..." if cat in SUBS else "")) or None,
-                    )
-                    if n >= 13:
-                        light = col in (YELLOW, AQUA_C)
-                        axb.text(
-                            sign_ * (left + n / 2),
-                            yi,
-                            f"{n}",
-                            ha="center",
-                            va="center",
-                            fontsize=12,
-                            fontweight="bold",
-                            color=INK if light else "white",
-                            bbox=dict(facecolor=face, edgecolor="none", pad=1.2),
-                        )
-                    left += n
-            ends.append(sign_ * left)
-            if left:
-                axb.text(
-                    sign_ * (left + 2),
+            for cat, col in OVERLAP_CATS:
+                n = int(((g.side == side) & (g.group == cat)).sum())
+                if not n:
+                    continue
+                face = col or INK
+                x0, x1 = drawn(left, total, brk), drawn(left + n, total, brk)
+                axb.barh(
                     yi,
-                    f"{left:.0f}",
+                    sign_ * (x1 - x0),
+                    left=sign_ * x0,
+                    height=0.6,
+                    color=face,
+                    edgecolor="white",
+                    linewidth=1.5,
+                    hatch="..." if cat in DOTTED else None,
+                )
+                if n >= 4 and x1 - x0 >= 4:
+                    light = col in (YELLOW, AQUA_C)
+                    axb.text(
+                        sign_ * (x0 + x1) / 2,
+                        yi,
+                        f"{n}",
+                        ha="center",
+                        va="center",
+                        fontsize=12,
+                        fontweight="bold",
+                        color=INK if light else "white",
+                        bbox=dict(facecolor=face, edgecolor="none", pad=1.2),
+                    )
+                left += n
+            end = drawn(total, total, brk)
+            ends.append(sign_ * end)
+            if brk and total > brk[1]:
+                # A white slash across the bar where it stops being drawn to scale.
+                x, w, k = sign_ * brk[0], 0.5, 1.0
+                axb.fill(
+                    [x - w - k, x + w - k, x + w + k, x - w + k],
+                    [yi - 0.34, yi - 0.34, yi + 0.34, yi + 0.34],
+                    color="white",
+                    lw=0,
+                    zorder=3,
+                )
+            if total:
+                axb.text(
+                    sign_ * (end + 1.5),
+                    yi,
+                    f"{total}",
                     ha="right" if sign_ < 0 else "left",
                     va="center",
                     fontsize=13,
                     color=INK,
                 )
-    axb.vlines(0, 0.6, len(combos) + 0.6, color=SECONDARY, lw=1)
-    axb.set_ylim(-0.6, len(combos) + 0.6)
+            # Name the genes still in ink past the total, wrapped to fit the margin.
+            names = sorted(g.loc[(g.side == side) & (g.group == none), "gene"])
+            if names:
+                axb.annotate(
+                    textwrap.fill(", ".join(names), 18),
+                    (sign_ * end, yi),
+                    xytext=(sign_ * 40, 0),
+                    textcoords="offset points",
+                    ha="right" if sign_ < 0 else "left",
+                    va="center",
+                    fontsize=12,
+                    style="italic",
+                    color=SECONDARY,
+                    linespacing=1.1,
+                )
+    axb.axvline(0, color=SECONDARY, lw=1)
+    axb.set_ylim(-0.6, len(combos) - 0.4)
     axb.set_yticks([])
-    lo_, hi_ = min(ends) - 14, max(ends) + 14
-    n_none = int(hidden.cat.eq(none).sum())
-    axb.text(
-        lo_,
-        0,
-        f"not shown: {len(hidden)} genes, {(hidden.side == 'excess').sum()} excesses "
-        f"and {(hidden.side == 'deficit').sum()} deficits;\n{n_none} of them without "
-        f"a flag ({hidden[hidden.cat == none].near.mean():.0%} near a chromosome end)",
-        ha="left",
-        va="center",
-        fontsize=12,
-        color=SECONDARY,
-        clip_on=False,
-    )
+    lo_, hi_ = min(ends) - 8, max(ends) + 20
     axb.set_xlim(lo_, hi_)
-    ticks = np.arange(np.ceil(lo_ / 25) * 25, hi_, 25)
+    # Ticks only where every bar is drawn to scale.
+    scale = {side: brk[0] if brk else np.inf for side, brk in breaks.items()}
+    ticks = [
+        t
+        for t in np.arange(np.ceil(lo_ / 10) * 10, hi_, 10)
+        if -scale["deficit"] <= t <= min(scale["excess"], max(ends))
+    ]
+    axb.spines["bottom"].set_bounds(lo_, max(ends))
     axb.set_xticks(ticks)
     axb.set_xticklabels([f"{abs(t):.0f}" for t in ticks])
     axb.set_xlabel(f"genes ({len(m):,} shown)")
-    axb.text(
-        -2,
-        len(combos) + 0.55,
-        "← deficit",
-        ha="right",
-        va="center",
-        fontsize=13,
-        color=SECONDARY,
-    )
-    axb.text(
-        2,
-        len(combos) + 0.55,
-        "excess →",
-        ha="left",
-        va="center",
-        fontsize=13,
-        color=SECONDARY,
-    )
+    for x, text, ha in ((-1.5, "← deficit", "right"), (1.5, "excess →", "left")):
+        axb.text(
+            x,
+            len(combos) - 0.45,
+            text,
+            ha=ha,
+            va="center",
+            fontsize=13,
+            color=SECONDARY,
+        )
     finish(axb, grid=None)
     axb.spines["left"].set_visible(False)
 
-    columns = [
-        (
-            "near",
-            "b",
-            [
-                ("near an end:", None),
-                ("16q24 or 8p23", INK),
-                (f"other, < {NEAR_END / 1e6:.0f} Mb", MUTED),
-            ],
-        ),
-        (
-            "mis",
-            "c",
-            [("missense high too", None), (f"(o/e > {MIS_HIGH}, no rr)", None)],
-        ),
-        (
-            "late",
-            "d",
-            [
-                ("late-replicating", None),
-                (f"(timing < {LATE_RT})", None),
-                ("or > 1 Mb long", None),
-            ],
-        ),
-        ("other", "e", [("none of b-d", None)]),
-    ]
-    NUM[f"{comp}_unflagged"] = {
-        "n unflagged genes that are outliers in no run": len(base)
-    }
-    for j, (key, letter, lines) in enumerate(columns):
-        ax = fig.add_subplot(gs[0, 2 + j])
-        # See-through, so that the note on panel a's last row can run under it.
-        ax.patch.set_visible(False)
-        NUM[f"{comp}_unflagged"][key] = trait_column(ax, m, combos, y, key, base)
-        header(ax, letter, lines)
     fig.text(
-        0.99,
-        0.205,
-        "b-e: % of the row's genes without a flag (ink in a), with 95% CI;\n"
-        f"dashed: the {len(base):,} genes without a flag that are outliers in no run",
-        ha="right",
-        va="top",
-        fontsize=12,
-        color=SECONDARY,
-    )
-    axm.annotate(
-        "a  Outliers in each run, by gene flag",
-        (0, 1),
-        xycoords="axes fraction",
-        xytext=(0, 96),
-        textcoords="offset points",
+        0.01,
+        0.995,
+        "Which runs call each gene an outlier, and why",
         ha="left",
-        va="bottom",
+        va="top",
         fontsize=16,
         fontweight="bold",
     )
@@ -909,27 +846,28 @@ def overlap(comp: str) -> None:
         Patch(
             facecolor=col or INK,
             edgecolor="white",
-            hatch="..." if cat in SUBS else None,
-            label=cat,
+            hatch="..." if cat in DOTTED else None,
+            label=f"{cat} (named)" if cat == none else cat,
         )
-        for cat, col in CATS
+        for cat, col in OVERLAP_CATS
     ]
-    handles.append(
-        Patch(
-            facecolor="white",
-            edgecolor=INK,
-            hatch="xx",
-            label="deficit in one run, excess in another",
-        )
-    )
     fig.legend(
         handles=handles,
         loc="upper left",
-        bbox_to_anchor=(0.0, 0.145),
-        ncol=2,
+        bbox_to_anchor=(0.005, 0.955),
+        ncol=3,
         fontsize=12,
         handlelength=1.6,
         columnspacing=1.6,
+    )
+    fig.text(
+        0.01,
+        0.0,
+        f"Not shown: genes that are outliers in {RUNS[runs[0]][0]} only.",
+        ha="left",
+        va="top",
+        fontsize=12,
+        color=SECONDARY,
     )
     save(fig, FIG / f"{comp}_overlap.png")
 

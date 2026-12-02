@@ -45,8 +45,8 @@ All the differences from the run without rr come from the rr factor on expected 
 
 Synonymous fit of each variant: [§2 / Fig. 3](#s2), [noise and outliers / Fig. 4](#s2-1),
 [outliers against v2.1.1 / Fig. 5, 6](#s2-2), [where the excess left after ridge sits /
-Fig. 7-9](#s2-3), [s_het / Fig. 10](#s2-4), [gene lists / Fig. 11](#s2-5),
-[known genes / Fig. 12](#s3).
+Fig. 7-10](#s2-3), [s_het / Fig. 11](#s2-4), [gene lists / Fig. 12](#s2-5),
+[known genes / Fig. 13](#s3), [ridge with a saturating plateau curve / Fig. 14](#s4).
 
 ## Summary
 
@@ -61,14 +61,20 @@ Fig. 7-9](#s2-3), [s_het / Fig. 10](#s2-4), [gene lists / Fig. 11](#s2-5),
   and the ones ridge removes mostly drop just under the cutoff (41 of 101 unflagged
   outliers, median z 9.0 → 5.5).
 - **What ridge leaves** ([§2.3](#s2-3)): it fixes the excess near chromosome ends on
-  average, but not on 16q24 (+13% left) or 8p23 (+25%). The latest-replicating genes run
-  8% high in every run, yet adding replication timing to rr doesn't improve held-out log
-  loss: ~19,000 DNMs are too few to learn an effect that size.
+  average, but not in 8p, 16q24 and 2p16-22, where the excess is strongest in C>G, the
+  pattern of maternal de novo mutation hotspots (Jónsson et al. 2017). rr's
+  maternal-cluster feature sees these regions, but the ridge penalty shrinks it, and rr's
+  per-context scaling can't single out C>G. The latest-replicating genes run 8% high in
+  every run, yet adding replication timing to rr doesn't improve held-out log loss:
+  ~19,000 DNMs are too few to learn an effect that size.
 - **Synonymous o/e by s_het decile is nearly flat in every run** (range 0.024-0.036), so
   the climb in the top LOEUF decile mostly comes from how LOEUF sorts genes. The gene lists
   barely move under either variant. On this evidence ridge is the one to ship.
 - **Sanity checks:** 17 well-known haploinsufficient genes keep their deciles in every
   run. The biggest rr movers are small genes on chr16 and chr19 at the unconstrained end.
+- **Ridge with a saturating plateau curve** ([§4](#s4)) brings synonymous o/e from 1.020
+  to 1.000 and fits every mutation-rate bin within 4% (the straight line misses by up to
+  12%), but leaves the noise and outliers as they are. LOEUF falls a median 1.5%.
 
 ---
 
@@ -193,21 +199,27 @@ run of the panel.*
 
 <a id="fig6"></a>
 
-![Which runs call each gene an outlier, and what the unflagged ones share](../syn_outliers/figures/v413_rr_overlap.png)
+![Which runs call each gene an outlier, and why](../syn_outliers/figures/v413_rr_overlap.png)
 
-*Data: the 237 of those genes that are outliers in at least one v4.1.3 run. The 194 that
-are outliers in v2.1.1 only are left out (190 excesses; 135 without a flag, 67% of them
-near a chromosome end). b-e describe each row's genes without a flag (ink in a): within
-10 Mb of a chromosome end, or in 16q24 (chr16 beyond 80 Mb) or 8p23 (chr8 before 20 Mb);
-missense o/e > 1.2 without rr; gene-body replication timing < 25 (as in Fig. 8) or a span
-over 1 Mb; or none of these. 95% Wilson intervals; the dashed line is the share among the
-16,468 genes without a flag that are outliers in no run.*
+*Data: the 237 of those genes that are outliers in at least one v4.1.3 run; genes that are
+outliers in v2.1.1 only are left out. Genes without a flag, segdup, AN90 or histone group
+are split, in this order, into those in a region with maternal C>G hotspots (8p before
+20 Mb, 16q beyond 80 Mb, 2p16-22 at chr2 32-64 Mb; Fig. 10), those within 10 Mb of
+another chromosome end, those late-replicating (gene-body timing < 25, as in Fig. 8) or
+longer than 1 Mb, and none of these (named at the right of each row). Genes sit on the
+side of their v4.1.3 direction (the two v4.1.3 runs always agree). The 96-gene deficit
+bar is broken: past the white slash it isn't to scale.*
 
 - **The deficits are new in v4, and they come from mapping quality.** 96 of the 111 genes
   that are outliers in both v4.1.3 runs but not in v2.1.1 are deficits in genes flagged
   `low_exome_mapping_quality`. Those genes sit at a median o/e of 1.05 in v2.1.1 and 0.51
   in v4.1.3, so this isn't more power on a signal v2.1.1 already had. rr doesn't move
-  them.
+  them. 7 more deficits were excesses in v2.1.1: six flagged paralogous genes
+  that are outliers in all three runs (MUC12, POTEE, SPATA31A6, OR11H1, OR11H12, GOLGA8H;
+  o/e 1.3-2.2 in v2.1.1, 0.1-0.56 in v4.1.3), and MUC4 (segdup 0.63; a v4.1.3 outlier
+  only with ridge), likely calls from reads of the other copies in v2.1.1. Only WDR97
+  goes the other way, a deficit in v2.1.1 and an excess in v4.1.3 (o/e 0.77 → 1.98); it
+  is flagged `low_exome_coverage`.
 - **The excesses were already there in v2.1.1.** v2.1.1 has 298 excess outliers at its
   own cutoff. v4.1.3's expected counts are a median 2.2× v2.1.1's, and at those counts
   v2.1.1's o/e alone gives 266 excess outliers at |z| > 8, more than v4.1.3 has (125
@@ -233,15 +245,17 @@ over 1 Mb; or none of these. 95% Wilson intervals; the dashed line is the share 
 - **Ridge changes almost only genes without a flag.** In Fig. 6, 61 genes that are
   outliers without rr aren't with ridge (58 of them without a flag), and 8 are new (6
   without a flag).
-- **b-e. The unflagged outliers sit near chromosome ends, and most have a missense
-  excess too.** Of the 87, 71 are near an end (20% of other unflagged genes are) and 55
-  have missense o/e > 1.2 (3%), so the mutation rate there looks too low for every
-  consequence, not only synonymous. Ridge removes 51 of them, and 46 of those are near an
-  end. Of the 36 it leaves, 25 are near an end, 12 of them in 16q24 or 8p23, where ridge
-  adds too little (§2.3). Late replication or length covers only 4 (DMD, CSMD1, WWOX,
-  PTPRD; 2% of other genes). 7 fit none of these: IRF2BPL, MAZ, IRF2BP2 and BICRA, and
-  LRIG1, MUC17 and ZFHX3, which are outliers only with ridge and in v2.1.1 (z 7.3-7.8
-  without rr).
+- **The unflagged outliers sit in maternal C>G regions or near chromosome ends
+  (green).** Of the 87 without a flag, 26 are in 8p, 16q24 or 2p16-22 (1.3% of other
+  unflagged genes are) and 48 are within 10 Mb of another chromosome end (20%). Ridge
+  removes 51 of the 87: 12 in those regions and 35 near other ends. Of the 36 it leaves,
+  14 are in those regions, where ridge adds too little (§2.3), and 13 are near other ends.
+  Only 2 more are late-replicating or long (DMD, WWOX), and 11 are none of these (ink).
+  55 of the 87 also have missense o/e > 1.2 without rr (3% of other unflagged genes), so
+  the mutation rate there looks too low for every consequence, not only synonymous. 4 of
+  the 11 ink genes have that missense excess (DNAH11, ADAMTS18, SNX29, GPRIN2); the other
+  7 are IRF2BPL, MAZ, IRF2BP2 and BICRA, and LRIG1, MUC17 and ZFHX3, which are outliers
+  only with ridge and in v2.1.1 (z 7.3-7.8 without rr).
 - **The genes ridge removes mostly drop just under the cutoff.** Counted as in §2.1
   (expected rescaled to the observed total, all 18,406 MANE Select transcripts), ridge
   takes the outliers without a gene flag from 101 to 64 (the 76 → 38 excesses in §2.1,
@@ -263,13 +277,13 @@ v4.1.2's counts gives 273 outliers.*
 <a id="s2-3"></a>
 ### 2.3 What the excess left after ridge follows
 
-Most of the unflagged excess left after ridge sits in a few places: near chromosome ends,
-in two regions of chr16 and chr8, and, more weakly, in late-replicating DNA. Of the 31
-genes without a flag that are outliers in all three runs (Fig. 6b-e), 25 are near a
-chromosome end (12 of them in those two regions) and 26 have a missense excess too, so the
-expected mutation rate looks too low there rather than anything specific to synonymous
-variants. 6 more unflagged genes in that row have most of their coding sequence in
-segmental duplications.
+Most of the unflagged excess left after ridge sits in a few places: three regions with
+maternal C>G mutation hotspots (8p, 16q24, 2p16-22; Fig. 10), near other chromosome ends,
+and, more weakly, in late-replicating DNA. Of the 31 genes without a flag that are
+outliers in all three runs (Fig. 6), 14 are in those three regions, 13 are within 10 Mb
+of another chromosome end, and 26 have a missense excess too, so the expected mutation
+rate looks too low there rather than anything specific to synonymous variants. 6 more unflagged genes in that row have most of their coding
+sequence in segmental duplications.
 
 <a id="fig7"></a>
 
@@ -331,10 +345,64 @@ other); this refit matches the pipeline's own tuning losses to within 0.005%.*
   small in ~19,000 DNMs for rr to learn. Using it would mean estimating the effect from
   gnomAD variation itself, or from many more DNMs.
 
+<a id="fig10"></a>
+
+![Synonymous o/e by substitution type in the C>G regions, what rr adds, and the rr training DNMs](../syn_outliers/figures/substitution_regions.png)
+
+*Data: per-variant synonymous observed and expected counts (MANE Select, full dataset).
+a, c-e: every gene without a flag, segdup, AN90 or histone group starting in 8p before
+20 Mb, 16q beyond 80 Mb or 2p16-22 (chr2 32-64 Mb), and 300 random such genes within
+10 Mb of other chromosome ends, leaving out outliers. b: the outliers of Fig. 6 in green
+and the unexplained ridge outliers in ink. Controls: 300 random such genes that are
+outliers in no run. o/e is relative to the controls' o/e for the same substitution
+(pyrimidine strand, CpG C>T apart), with 95% Poisson intervals; c and d are each rr's
+expected over expected without rr, relative to the same in the controls. The per-variant
+sums match the released counts of every gene. f: the ridge run's rr training set; each
+context's model refit (as in Fig. 9) on the odd chromosomes and scored on the even ones,
+which hold all three regions; 95% Poisson intervals.*
+
+- **a. 8p, 16q and 2p16-22 run high in every class that isn't saturated, and most in
+  C>G**, even in genes that aren't outliers: C>G is 1.80, 1.50 and 1.43, about 1.2× the
+  other transversions and 1.4× the transitions. Genes near other chromosome ends are
+  barely raised (C>G 1.12). CpG C>T sites stay at 1: 99% of them are observed already.
+- **This is the maternal de novo C>G pattern.** In 1,548 Icelandic trios,
+  [Jónsson et al. 2017](https://www.nature.com/articles/nature24018) found maternal de
+  novo mutations 4.5 times as dense in the first 20 Mb of 8p, mostly from 12.8 times as
+  many C>G, and more C>G in 2p16-22, 7p, 9p, 16p and 16q, linked to double-strand-break
+  repair in ageing oocytes.
+- **b. The outliers share it.** The 26 in these regions reach C>G 2.00 (other
+  transversions 1.66-1.69). The unexplained ones in Jónsson et al.'s other regions
+  (DNAH11 on 7p, MAZ on 16p, ZFHX3 on 16q22) lean the same way (C>G 1.53 against 1.31);
+  the five elsewhere don't (1.46 against 1.45). Outliers near other chromosome ends are
+  raised as much in transitions as in C>G (C>T 1.45, C>G 1.47), so something else
+  drives them.
+- **c, d. rr can't single out C>G.** It scales expected counts per 3-base context, so
+  every substitution of a base gets the same lift: ridge raises C sites in 8p and 16q by
+  11-16% (C>G, C>A and C>T alike) and T sites by 1-5%, and 2p16-22 by at most 4%. The
+  Gnocchi way adds less (C>G +4%, +9% and 0%). Both also raise CpG C>T sites (ridge
+  +10-16%, Gnocchi up to +14%), which are already ~99% observed and can't gain variants.
+- **e. So with ridge, C>G is still 1.30-1.62 in the three regions,** and CpG C>T falls
+  to 0.88-0.92 in 8p, 16q and near other chromosome ends.
+- **f. Why rr's maternal-cluster feature doesn't account for it.** The training DNMs
+  confirm the faster mutation: 46%, 36% and 12% more DNMs in 8p, 16q and 2p16-22 than
+  each context's average predicts. The maternal clustered-DNM features flag these
+  regions (training sites there sit 2.0-3.6 SD above average), and a model fit with no
+  penalty on the other chromosomes predicts most of it (19%, 8% and 4% left). Ridge 0.3
+  leaves 35%, 20% and 10%: the penalty, tuned on genome-wide held-out loss where these
+  regions hold under 2% of the DNMs, shrinks those features' weights to about 0.01 per
+  SD. The Gnocchi way's feature screen drops them altogether.
+- **What the other unexplained outliers look like, variant by variant:** the excess is
+  spread along each gene and across every class that isn't saturated, at sites with full
+  coverage and outside low-complexity and segdup sequence. In the short GC-rich genes
+  (IRF2BPL, MAZ, ZFP36L2, IRF2BP2) 56-73% of possible non-CpG transitions are observed,
+  against 33% in the controls. GPRIN2 is 1.5 times its expected in every class and along
+  the whole gene, which fits extra copies of the gene in some people (it sits among
+  copy-number-variable segmental duplications on 10q11.22).
+
 <a id="s2-4"></a>
 ### 2.4 By s_het decile
 
-<a id="fig10"></a>
+<a id="fig11"></a>
 
 ![Synonymous o/e and rr's LOEUF change by s_het decile](figures/rr/fig5_shet.png)
 
@@ -352,14 +420,14 @@ highest s_het. a: Poisson 95% CIs; b: bootstrap 95% CIs of the median.*
 <a id="s2-5"></a>
 ### 2.5 Gene lists
 
-<a id="fig11"></a>
+<a id="fig12"></a>
 
 ![Gene lists by LOEUF decile](figures/rr/fig6_gene_lists.png)
 
 *Data: ranked Ensembl MANE Select transcripts of each list's genes; the share in the
 decile(s) where the list should sit, with 95% Wilson intervals.*
 
-<a id="fig11b"></a>
+<a id="fig12b"></a>
 
 ![Gene lists across all deciles](figures/rr/fig6b_gene_lists_by_decile.png)
 
@@ -411,7 +479,7 @@ Ridge is the one to ship.
 <a id="s3"></a>
 ## 3. Gene sanity checks
 
-<a id="fig12"></a>
+<a id="fig13"></a>
 
 ![Well-known haploinsufficient genes](figures/rr/fig7_known_genes.png)
 
@@ -450,6 +518,45 @@ sorted by LOEUF without rr; the grey bar is the pLoF o/e 90% CI without rr.*
 
 ---
 
+<a id="s4"></a>
+## 4. Ridge with a saturating plateau curve
+
+The plateau models predict the share of possible sites observed from the mutation rate
+with a straight line per model group (CpG or not, by genomic region). The share saturates
+with gnomAD's sample size, so a line misses at both ends. This run keeps ridge's rr and
+replaces each group's line with 1 − exp(−(a + b·μ)), fit by binomial likelihood to the
+same high-coverage training sites.
+
+<a id="fig14"></a>
+
+![Ridge with and without a saturating plateau curve](figures/rr/fig14_ridge_sat.png)
+
+*Data: a: the v4.1.3 autosomal high-coverage training contexts, pooled into mutation-rate
+bins (CpG contexts hollow), observed over each fit's prediction. b: the 300 control genes
+of Fig. 10, synonymous o/e by mutation class; the curve run's per-variant expected is
+ridge's times curve over line, which reproduces its released counts for every gene.
+c, d: Ensembl MANE Select transcripts ranked in the ridge run (17,818), grouped by its
+LOEUF deciles. Poisson 95% CIs in a-c. The curve run computes metrics for the full
+dataset only (no downsamplings or genetic ancestry groups).*
+
+- **a. The curve fits the plateau better.** Across mutation-rate bins, non-CpG contexts
+  run from 0.88 to 1.10 times what the straight line predicts, and from 0.97 to 1.04
+  with the curve; CpG contexts go from 0.97-0.99 to 1.00-1.01.
+- **b. In the control genes it mostly fixes non-CpG transitions** (1.044 → 1.012) and
+  methylated CpG transitions (0.982 → 1.004). Transversions stay a little low (0.961 →
+  0.953).
+- **c. It sets the overall level, not the shape.** Synonymous o/e over MANE Select goes
+  from 1.020 to 1.000 (missense 0.906 → 0.891, pLoF 0.581 → 0.573), and every LOEUF
+  decile drops by about 0.02, so the climb in the top deciles stays. Gene-level noise is
+  unchanged (core 2.82 → 2.81), and so are the unflagged excess outliers (38 in both).
+- **d. LOEUF falls a median 1.5%** (5-95%: -2.8% to -0.3%), about evenly across
+  deciles. 614 of 17,818 ranked transcripts (3.4%) change decile.
+- **So:** the curve corrects how the plateau is calibrated across mutation rates, which
+  ridge doesn't touch, but it doesn't reduce the gene-level noise or outliers. The two
+  fixes are independent and could ship together.
+
+---
+
 ## How this was made
 
 - **Runs:** `--version 4.1.3`, from `--prepare-context-ht` on, with v4.1.1's settings and
@@ -469,6 +576,16 @@ sorted by LOEUF without rr; the grey bar is the pLoF o/e 90% CI without rr.*
   `../syn_outliers/scripts/replication_timing.py` takes gene-body means (Fig. 8), and
   `rr_replication_timing.py` takes them around each rr training site, lifted over to
   GRCh37 with Hail, and refits the rr models (Fig. 9).
+- **Per-variant breakdown:** `../syn_outliers/scripts/per_variant_breakdown.py`
+  (Dataproc) exports per-variant counts from the v4.1.3 per-variant expected Table with
+  each run's rr, local GC share, and LCR and segdup status;
+  `per_variant_analysis.py` writes the gene lists, summarises the exports into
+  `data/per_variant_by_substitution.tsv`, refits the rr models on the ridge run's training
+  set for `data/rr_dnms_by_cg_region.tsv`, and makes Fig. 10.
+- **Ridge + curve:** `scripts/fit_saturating_curve.py` fits the curves
+  (`data/saturating_curve_v4.1.3.json`); `scripts/run_ridge_sat.py` (Dataproc) makes the
+  run from the ridge run's per-variant expected counts and rr, for the full dataset only;
+  `scripts/ridge_sat.py` makes Fig. 14 and `figures/numbers_ridge_sat.json`.
 - **s_het:** gnomAD v4 LoF s_het, Kar et al. 2026, Supplementary Table 3 (posterior mean),
   in `data/shet/`.
 - **Gene lists:** [macarthur-lab/gene_lists](https://github.com/macarthur-lab/gene_lists/tree/fcc849637bd71e683bffc618e1a48081a8df08f8/lists):

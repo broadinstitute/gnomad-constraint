@@ -187,29 +187,36 @@
    "excess low_exome_coverage flag": 11,
    "excess no flag, but exome AN90 < 0.5": 2,
    "excess no flag, but exome segdup \u2265 0.5": 1,
-   "excess none of these": 1
+   "excess no flag, late-replicating or > 1 Mb long": 1
   },
   "v2+norr+ridge": {
+   "deficit low_exome_mapping_quality flag": 6,
    "excess histone genes": 13,
+   "excess low_exome_coverage flag": 1,
+   "excess no flag, < 10 Mb from another chromosome end": 13,
+   "excess no flag, C>G region: 8p, 16q24, 2p16-22": 14,
    "excess no flag, but exome segdup \u2265 0.5": 6,
-   "excess none of these": 31,
-   "opposite low_exome_coverage flag": 1,
-   "opposite low_exome_mapping_quality flag": 6
+   "excess no flag, late-replicating or > 1 Mb long": 1,
+   "excess none of these": 3
   },
   "v2+norr": {
+   "excess no flag, < 10 Mb from another chromosome end": 32,
+   "excess no flag, C>G region: 8p, 16q24, 2p16-22": 8,
    "excess no flag, but exome segdup \u2265 0.5": 4,
-   "excess none of these": 43
+   "excess none of these": 3
   },
   "norr": {
    "deficit low_exome_mapping_quality flag": 2,
    "excess low_exome_coverage flag": 1,
+   "excess no flag, < 10 Mb from another chromosome end": 3,
+   "excess no flag, C>G region: 8p, 16q24, 2p16-22": 4,
    "excess no flag, but exome AN90 < 0.5": 3,
-   "excess none of these": 8
+   "excess none of these": 1
   },
   "v2+ridge": {
+   "deficit no flag, but exome segdup \u2265 0.5": 1,
    "excess no flag, but exome segdup \u2265 0.5": 1,
-   "excess none of these": 3,
-   "opposite no flag, but exome segdup \u2265 0.5": 1
+   "excess none of these": 3
   },
   "ridge": {
    "deficit low_exome_mapping_quality flag": 1,
@@ -217,176 +224,77 @@
    "excess none of these": 1
   },
   "not shown: v2 only": {
-   "deficit none of these": 4,
+   "deficit no flag, < 10 Mb from another chromosome end": 1,
+   "deficit none of these": 3,
    "excess histone genes": 7,
    "excess low_exome_coverage flag": 1,
    "excess low_exome_mapping_quality flag": 17,
+   "excess no flag, < 10 Mb from another chromosome end": 72,
+   "excess no flag, C>G region: 8p, 16q24, 2p16-22": 20,
    "excess no flag, but exome segdup \u2265 0.5": 34,
-   "excess none of these": 131,
-   "share of none of these near an end": 0.674
-  }
- },
- "v413_rr_unflagged": {
-  "n unflagged genes that are outliers in no run": 16468,
-  "near": {
-   "norr+ridge": {
-    "n": 1,
-    "near": 0,
-    "genes": [],
-    "in 16q or 8p": 0
-   },
-   "v2+norr+ridge": {
-    "n": 31,
-    "near": 25,
-    "genes": null,
-    "in 16q or 8p": 12
-   },
-   "v2+norr": {
-    "n": 43,
-    "near": 40,
-    "genes": null,
-    "in 16q or 8p": 8
-   },
-   "norr": {
-    "n": 8,
-    "near": 6,
-    "genes": null,
-    "in 16q or 8p": 3
-   },
-   "v2+ridge": {
-    "n": 3,
-    "near": 0,
-    "genes": [],
-    "in 16q or 8p": 0
-   },
-   "ridge": {
-    "n": 1,
-    "near": 0,
-    "genes": [],
-    "in 16q or 8p": 0
-   },
-   "unflagged genes that are outliers in no run": 20.4
+   "excess no flag, late-replicating or > 1 Mb long": 3,
+   "excess none of these": 36
   },
-  "mis": {
+  "other direction in v2": [
+   "GOLGA8H",
+   "MUC12",
+   "MUC4",
+   "OR11H1",
+   "OR11H12",
+   "POTEE",
+   "SPATA31A6",
+   "WDR97"
+  ],
+  "without a flag": {
    "norr+ridge": {
-    "n": 1,
-    "mis": 1,
-    "genes": [
-     "DMD"
-    ]
-   },
-   "v2+norr+ridge": {
-    "n": 31,
-    "mis": 26,
-    "genes": null
-   },
-   "v2+norr": {
-    "n": 43,
-    "mis": 21,
-    "genes": null
-   },
-   "norr": {
-    "n": 8,
-    "mis": 6,
-    "genes": null
-   },
-   "v2+ridge": {
-    "n": 3,
-    "mis": 0,
-    "genes": []
-   },
-   "ridge": {
-    "n": 1,
-    "mis": 1,
-    "genes": [
-     "GPRIN2"
-    ]
-   },
-   "unflagged genes that are outliers in no run": 2.7
-  },
-  "late": {
-   "norr+ridge": {
-    "n": 1,
+    "region": 0,
+    "end": 0,
     "late": 1,
-    "genes": [
-     "DMD"
-    ]
+    "mis": 1,
+    "n": 1
    },
    "v2+norr+ridge": {
-    "n": 31,
+    "region": 14,
+    "end": 13,
     "late": 2,
-    "genes": [
-     "CSMD1",
-     "WWOX"
-    ]
+    "mis": 26,
+    "n": 31
    },
    "v2+norr": {
-    "n": 43,
+    "region": 8,
+    "end": 32,
     "late": 1,
-    "genes": [
-     "PTPRD"
-    ]
+    "mis": 21,
+    "n": 43
    },
    "norr": {
-    "n": 8,
+    "region": 4,
+    "end": 3,
     "late": 0,
-    "genes": []
+    "mis": 6,
+    "n": 8
    },
    "v2+ridge": {
-    "n": 3,
+    "region": 0,
+    "end": 0,
     "late": 0,
-    "genes": []
+    "mis": 0,
+    "n": 3
    },
    "ridge": {
-    "n": 1,
+    "region": 0,
+    "end": 0,
     "late": 0,
-    "genes": []
+    "mis": 1,
+    "n": 1
    },
-   "unflagged genes that are outliers in no run": 2.2
-  },
-  "other": {
-   "norr+ridge": {
-    "n": 1,
-    "other": 0,
-    "genes": []
-   },
-   "v2+norr+ridge": {
-    "n": 31,
-    "other": 2,
-    "genes": [
-     "IRF2BPL",
-     "MAZ"
-    ]
-   },
-   "v2+norr": {
-    "n": 43,
-    "other": 1,
-    "genes": [
-     "IRF2BP2"
-    ]
-   },
-   "norr": {
-    "n": 8,
-    "other": 1,
-    "genes": [
-     "BICRA"
-    ]
-   },
-   "v2+ridge": {
-    "n": 3,
-    "other": 3,
-    "genes": [
-     "LRIG1",
-     "MUC17",
-     "ZFHX3"
-    ]
-   },
-   "ridge": {
-    "n": 1,
-    "other": 0,
-    "genes": []
-   },
-   "unflagged genes that are outliers in no run": 76.4
+   "outliers in no run (% of 16,468)": {
+    "region": 1.3,
+    "end": 19.8,
+    "late": 2.2,
+    "mis": 2.7,
+    "n": 16468
+   }
   }
  }
 }

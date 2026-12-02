@@ -1,0 +1,111 @@
+{
+ "rr_ridge": {
+  "syn": 1.0198,
+  "mis": 0.9058,
+  "lof": 0.5813,
+  "noise core": 2.82,
+  "noise all": 4.333,
+  "unflagged excess outliers": 38,
+  "outliers": 212
+ },
+ "rr_ridge_sat": {
+  "syn": 0.9999,
+  "mis": 0.8909,
+  "lof": 0.5731,
+  "noise core": 2.814,
+  "noise all": 4.329,
+  "unflagged excess outliers": 38,
+  "outliers": 213
+ },
+ "syn_sets": {
+  "all": 18406,
+  "core": 17027
+ },
+ "plateau": {
+  "line, non-CpG": {
+   "0.08-0.13": 0.879,
+   "0.13-0.2": 0.958,
+   "0.2-0.3": 0.997,
+   "0.3-0.45": 1.093,
+   "0.45-0.7": 1.105,
+   "0.7-1.3": 0.979
+  },
+  "line, CpG": {
+   "1.3-4.0": 0.966,
+   "4.0-16.0": 0.993
+  },
+  "curve, non-CpG": {
+   "0.08-0.13": 1.003,
+   "0.13-0.2": 0.98,
+   "0.2-0.3": 0.969,
+   "0.3-0.45": 1.024,
+   "0.45-0.7": 1.041,
+   "0.7-1.3": 0.973
+  },
+  "curve, CpG": {
+   "1.3-4.0": 1.009,
+   "4.0-16.0": 0.997
+  }
+ },
+ "by_class": {
+  "rr_ridge": {
+   "transversion": 0.961,
+   "non-CpG transition": 1.044,
+   "CpG transition, low methylation": 1.002,
+   "CpG transition, methylated": 0.982
+  },
+  "rr_ridge_sat": {
+   "transversion": 0.953,
+   "non-CpG transition": 1.012,
+   "CpG transition, low methylation": 0.994,
+   "CpG transition, methylated": 1.004
+  }
+ },
+ "syn_oe_by_decile": {
+  "rr_ridge": [
+   1.004,
+   1.006,
+   1.011,
+   1.01,
+   1.007,
+   1.017,
+   1.024,
+   1.042,
+   1.061,
+   1.091
+  ],
+  "rr_ridge_sat": [
+   0.986,
+   0.987,
+   0.992,
+   0.99,
+   0.988,
+   0.997,
+   1.004,
+   1.021,
+   1.04,
+   1.068
+  ]
+ },
+ "loeuf_change": {
+  "median by decile": [
+   -1.38,
+   -1.44,
+   -1.45,
+   -1.46,
+   -1.49,
+   -1.49,
+   -1.5,
+   -1.54,
+   -1.55,
+   -1.59
+  ],
+  "median": -1.48,
+  "5-95%": [
+   -2.79,
+   -0.25
+  ],
+  "change decile": 614,
+  "ranked": 17818
+ }
+}
