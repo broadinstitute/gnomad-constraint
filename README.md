@@ -129,9 +129,9 @@ order:
 | `expected_models.py` | `--create-rr-site-features` | Take the synonymous DNM sites and a sampled background of synonymous sites absent from gnomAD exomes at the other loci, both within the plateau models' high coverage range, annotate them with their window's features, and leave out genes with a QC gene flag (unless `--skip-qc-flagged-gene-filter`) |
 | | `--screen-rr-features` | Optional: test each context's features one at a time (an unpenalized univariate logistic fit, with its Wald p-value), for `--rr-feature-selection` |
 | | `--create-rr-training-set` | Prepare the site features for the models: each site's label, context, chromosome fold, and its context's features: all of `RR_CONTEXT_FEATURES` by default, or those `--rr-feature-selection` picks from the screen, after checking the screen is of the current site features |
-| | `--tune-rr-penalty` | Choose the ridge penalty: fit the models on odd chromosomes and score them on even ones, and vice versa, for each penalty in `--rr-penalties`, and keep the one with the lowest held-out log loss summed over contexts |
-| | `--train-rr-models` | Fit the per-context models with the chosen penalty, after checking it was tuned on the current training set |
-| `expected_counts.py` | `--compute-rr` | Compute rr per window and context, divided by its mean, weighted by the adj expected count, over the exome synonymous Ensembl MANE Select sites in each context, so rr moves those sites' expected counts between regions without changing their total per context (other consequences' totals can shift); `--skip-rr-normalization` leaves it unnormalized |
+| | `--tune-rr-penalty` | Choose the ridge penalty of each context class (CpG and the rest): fit the models on odd chromosomes and score them on even ones, and vice versa, for each penalty in `--rr-penalties`, and keep the one with the lowest held-out log loss summed over the class's contexts |
+| | `--train-rr-models` | Fit the per-context models, each with its class's chosen penalty, after checking the penalties were tuned on the current training set and it was made from the current site features |
+| `expected_counts.py` | `--compute-rr` | Compute rr per window and context, divided by its mean, weighted by the adj expected count, over the exome synonymous Ensembl MANE Select sites in each context, so rr moves those sites' expected counts between regions without changing their total per context (other consequences' totals can shift); `--skip-rr-normalization` leaves it unnormalized. It first checks the models were fit on the current training set and it was made from the current site features |
 
 `--compute-rr`, after `--apply-models-per-variant`, normalizes rr on the
 per-variant expected Table that `--apply-regional-rr` applies it to, so run both
@@ -141,12 +141,16 @@ screen, training set, penalty tuning and models) take only the directory post-fi
 like the Tables they are built from, so a `--path-post-fix` run reuses the models.
 
 By default every context's model uses all its features, with the ridge penalty
-deciding how much each counts. Gnocchi instead picked features with a univariate
-screen and fit them without a penalty. To fit rr that way, run
+deciding how much each counts. CpG contexts get their own penalty
+(`RR_PENALTY_CLASSES`): they have fewer training sites than the others, and DNMs are
+a larger share of them. That share also compresses their rr toward 1 (resources
+README §19), so CpG rr is weaker than the others': in the analysis behind rr, its
+calibration slope against gnomAD's regional variation was well below 1. Gnocchi instead picked features with
+a univariate screen and fit them without a penalty. To fit rr that way, run
 `--screen-rr-features`, then `--create-rr-training-set --rr-feature-selection
-bonferroni` (or a p-value cutoff, such as `1e-2`) and `--tune-rr-penalty
---rr-penalties 0`, and add `--skip-rr-normalization` to `--compute-rr` for
-Gnocchi's unnormalized rr. The rr Table and the release record the feature
+bonferroni` (or a p-value cutoff, such as `1e-2`), `--tune-rr-penalty
+--rr-penalties 0` and `--train-rr-models`, and add `--skip-rr-normalization` to
+`--compute-rr` for Gnocchi's unnormalized rr. The rr Table and the release record the feature
 selection and whether rr was normalized.
 
 ### Release constraint metrics Table

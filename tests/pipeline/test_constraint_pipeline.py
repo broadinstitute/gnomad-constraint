@@ -33,8 +33,9 @@ from gnomad_constraint.pipeline.expected_counts import (
 )
 from gnomad_constraint.pipeline.expected_models import (
     check_rr_input_record,
+    check_rr_training_ht,
     check_skip_coverage_model,
-    get_rr_ridge_penalty,
+    get_rr_ridge_penalties,
 )
 from gnomad_constraint.pipeline.prepare_data import check_gerp_cutoffs_step
 from gnomad_constraint.resources.constants import (
@@ -43,6 +44,7 @@ from gnomad_constraint.resources.constants import (
     RR_BACKGROUND_SEED,
     RR_CONTEXT_FEATURES,
     RR_GENE_FLAGS_VERSION,
+    RR_PENALTY_CLASSES,
     RR_RIDGE_PENALTY,
     RR_TRAINING_N_PARTITIONS,
 )
@@ -61,7 +63,9 @@ class TestCheckRrInputRecord:
     @staticmethod
     def _output_ht(input_ht: Optional[hl.Table]) -> hl.Table:
         """Return an empty step output, recording ``input_ht`` if given."""
-        ht = hl.utils.range_table(0).annotate_globals(ridge_penalty=0.3)
+        ht = hl.utils.range_table(0).annotate_globals(
+            ridge_penalty={"cpg": 1000.0, "non_cpg": 2000.0}
+        )
         if input_ht is not None:
             ht = ht.annotate_globals(
                 rr_training_globals=input_ht.index_globals(),
@@ -106,18 +110,51 @@ class TestCheckRrInputRecord:
             self._check(self._output_ht(None), self._input_ht())
 
 
-class TestGetRrRidgePenalty:
-    """Test the get_rr_ridge_penalty function."""
+class TestGetRrRidgePenalties:
+    """Test the get_rr_ridge_penalties function."""
 
-    def test_checked_penalty(self) -> None:
-        """Test that the penalty is returned only for the training Table it was tuned on."""
+    def test_checked_penalties(self) -> None:
+        """Test that the penalties are returned only for the training Table they were tuned on."""
         training_ht = TestCheckRrInputRecord._input_ht()
         tuning_ht = TestCheckRrInputRecord._output_ht(training_ht)
-        assert get_rr_ridge_penalty(tuning_ht, training_ht) == 0.3
+        assert get_rr_ridge_penalties(tuning_ht, training_ht) == {
+            "cpg": 1000.0,
+            "non_cpg": 2000.0,
+        }
         with pytest.raises(ValueError, match="Rerun --tune-rr-penalty"):
-            get_rr_ridge_penalty(
+            get_rr_ridge_penalties(
                 tuning_ht, TestCheckRrInputRecord._input_ht(selection="bonferroni")
             )
+
+
+class TestCheckRrTrainingHt:
+    """Test the check_rr_training_ht function."""
+
+    @staticmethod
+    def _site_ht(n_rows: int = 5) -> hl.Table:
+        """Return a stand-in site features Table with ``n_rows`` rows."""
+        return hl.utils.range_table(n_rows).annotate_globals(
+            rr_training_sites=hl.struct(background_seed=0)
+        )
+
+    def test_training_set_of_other_site_features(self) -> None:
+        """
+        Test that a training set made from site features rebuilt since is rejected.
+
+        Regression test: after ``--create-rr-site-features --overwrite``, skipping
+        ``--create-rr-training-set`` fit and applied models of the old sites with no
+        error.
+        """
+        site_ht = self._site_ht()
+        training_ht = hl.utils.range_table(3).annotate_globals(
+            rr_site_features_globals=site_ht.index_globals(),
+            rr_site_features_row_count=site_ht.count(),
+        )
+        check_rr_training_ht(training_ht, site_ht)
+        with pytest.raises(ValueError, match="Rerun --create-rr-training-set"):
+            check_rr_training_ht(training_ht, self._site_ht(6))
+        with pytest.raises(ValueError, match="doesn't record"):
+            check_rr_training_ht(hl.utils.range_table(3), site_ht)
 
 
 class TestCheckSkipCoverageModel:
@@ -853,6 +890,8 @@ class TestScriptResources:
         training_ht.annotate_globals.assert_called_once_with(
             rr_training_sites=site_ht.index_globals.return_value.rr_training_sites,
             rr_feature_selection=selection or "all",
+            rr_site_features_globals=site_ht.index_globals.return_value,
+            rr_site_features_row_count=site_ht.count.return_value,
         )
         training_ht.annotate_globals.return_value.write.assert_called_once_with(
             res.rr_training_ht.path, overwrite=False
@@ -905,26 +944,34 @@ class TestScriptResources:
             expected_models.rr_feature_selection_arg(value)
 
     @pytest.mark.parametrize(
-        "penalties,fallback", [(["0.1", "0.2"], RR_RIDGE_PENALTY), (["0"], 0.0)]
+        "penalties,fallback",
+        [
+            (["0.1", "0.2"], RR_RIDGE_PENALTY),
+            (["0"], {name: 0.0 for name in RR_PENALTY_CLASSES}),
+        ],
     )
     def test_tune_rr_penalty(
         self,
         monkeypatch: pytest.MonkeyPatch,
         penalties: List[str],
-        fallback: float,
+        fallback: Dict[str, float],
     ) -> None:
         """
-        Test that ``--tune-rr-penalty`` tunes the given penalties and records its choice.
+        Test that ``--tune-rr-penalty`` tunes the given penalties and records its choices.
 
-        The fallback penalty, used when no held-out sites can be scored, is
-        ``RR_RIDGE_PENALTY``, or the only penalty given. The training Table's globals
-        and row count are recorded for ``--train-rr-models`` to check.
+        A penalty is chosen for each context class. The fallback penalties, used
+        when no held-out sites can be scored, are ``RR_RIDGE_PENALTY``, or the only
+        penalty given for every class. The training set is checked against the site
+        features, and its globals and row count are recorded for
+        ``--train-rr-models`` to check.
 
         Regression test: with ``--rr-penalties 0``, a ``--test`` run, which has no
         held-out sites, fit Gnocchi's recipe with ``RR_RIDGE_PENALTY``.
         """
         tunes = []
         chooses = []
+        checks = []
+        chosen = {"cpg": 0.1, "non_cpg": 0.2}
         tuning_ht = mock.MagicMock()
         resources = self._run_main(
             monkeypatch,
@@ -932,47 +979,61 @@ class TestScriptResources:
             ["--tune-rr-penalty", "--rr-penalties"] + penalties,
             {
                 "tune_regional_mutation_rate_penalty": self._recorder(tunes, tuning_ht),
-                "choose_regional_mutation_rate_penalty": self._recorder(chooses, 0.2),
+                "choose_rr_penalties": self._recorder(chooses, chosen),
+                "check_rr_training_ht": self._recorder(checks),
             },
         )
-        training_ht = resources.tune_rr_penalty.rr_training_ht.ht.return_value
+        res = resources.tune_rr_penalty
+        training_ht = res.rr_training_ht.ht.return_value
+        assert checks == [((training_ht, res.rr_site_features_ht.ht.return_value), {})]
         assert tunes == [((training_ht, [float(p) for p in penalties]), {})]
         assert chooses == [((tuning_ht, fallback), {})]
-        tuning_ht.annotate_globals.assert_called_once_with(
-            ridge_penalty=0.2,
-            rr_training_globals=training_ht.index_globals.return_value,
-            rr_training_row_count=training_ht.count.return_value,
-        )
+        tuning_ht.annotate_globals.assert_called_once()
+        recorded = tuning_ht.annotate_globals.call_args.kwargs
+        assert hl.eval(recorded.pop("ridge_penalty")) == chosen
+        assert recorded == {
+            "rr_training_globals": training_ht.index_globals.return_value,
+            "rr_training_row_count": training_ht.count.return_value,
+        }
 
     def test_train_rr_models(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """
-        Test that ``--train-rr-models`` fits with the checked, tuned penalty.
+        Test that ``--train-rr-models`` fits with the checked, tuned penalties.
+
+        The training set is checked against the site features, and the models record
+        it for ``--compute-rr`` to check.
 
         Regression test: the suite still passed with the penalty hard-coded instead
         of read from the tuning Table.
         """
         penalties = []
         fits = []
+        checks = []
+        tuned = {"cpg": 0.1, "non_cpg": 0.2}
         models_ht = mock.MagicMock()
         resources = self._run_main(
             monkeypatch,
             expected_models,
             ["--train-rr-models"],
             {
-                "get_rr_ridge_penalty": self._recorder(penalties, 0.2),
-                "fit_regional_mutation_rate_models": self._recorder(fits, models_ht),
+                "get_rr_ridge_penalties": self._recorder(penalties, tuned),
+                "fit_rr_models": self._recorder(fits, models_ht),
+                "check_rr_training_ht": self._recorder(checks),
             },
         )
         res = resources.train_rr_models
         training_ht = res.rr_training_ht.ht.return_value
+        assert checks == [((training_ht, res.rr_site_features_ht.ht.return_value), {})]
         assert penalties == [
             ((res.rr_penalty_tuning_ht.ht.return_value, training_ht), {})
         ]
-        assert fits == [((training_ht, 0.2), {})]
+        assert fits == [((training_ht, tuned), {})]
         training_globals = training_ht.index_globals.return_value
         models_ht.annotate_globals.assert_called_once_with(
             rr_training_sites=training_globals.rr_training_sites,
             rr_feature_selection=training_globals.rr_feature_selection,
+            rr_training_globals=training_globals,
+            rr_training_row_count=training_ht.count.return_value,
         )
         models_ht.annotate_globals.return_value.write.assert_called_once_with(
             res.rr_models_ht.path, overwrite=False
@@ -986,18 +1047,40 @@ class TestScriptResources:
         Test that ``--compute-rr`` passes the features, models and per-variant Table in order.
 
         Regression test: the suite still passed with the first two swapped. rr is
-        normalized unless ``--skip-rr-normalization`` is given.
+        normalized unless ``--skip-rr-normalization`` is given. The models are first
+        checked against the training set, and it against the site features.
         """
         calls = []
+        training_checks = []
+        model_checks = []
         rr_ht = mock.MagicMock()
         resources = self._run_main(
             monkeypatch,
             expected_counts,
             ["--compute-rr"]
             + (["--skip-rr-normalization"] if skip_normalization else []),
-            {"compute_rr_ht": self._recorder(calls, rr_ht)},
+            {
+                "compute_rr_ht": self._recorder(calls, rr_ht),
+                "check_rr_training_ht": self._recorder(training_checks),
+                "check_rr_input_record": self._recorder(model_checks),
+            },
         )
         res = resources.compute_rr
+        training_ht = res.rr_training_ht.ht.return_value
+        assert training_checks == [
+            ((training_ht, res.rr_site_features_ht.ht.return_value), {})
+        ]
+        assert model_checks == [
+            (
+                (
+                    res.rr_models_ht.ht.return_value,
+                    training_ht,
+                    "rr_training",
+                    "--train-rr-models",
+                ),
+                {},
+            )
+        ]
         assert calls == [
             (
                 (

@@ -419,12 +419,14 @@ tuple. Produced by `--aggregate-per-variant-expected`.
 ### Globals
 Identical pipeline-parameter globals as `per_variant_expected.ht`. With
 `--apply-regional-rr`, also `regional_rr_globals`, a copy of the rr Table's
-`rr_globals`: `ridge_penalty: float64` (ridge penalty of the rr models),
-`feature_selection: str` (how their features were chosen, §17), `normalized: bool`
-(whether rr was normalized), `normalization_factors: dict<str, float64>`
-(per-context factor rr was divided by; empty when it wasn't normalized),
-`training_sites: struct` (how the rr training sites were chosen, §16),
-`per_variant_apply_models_globals: struct` (the `apply_models_globals` of the
+`rr_globals`: `ridge_penalty: dict<str, float64>` (ridge penalty of the rr models of
+each context class, `cpg` and `non_cpg`), `feature_selection: str` (how their
+features were chosen, §17), `normalized: bool` (whether rr was normalized),
+`normalization_factors: dict<str, float64>` (per-context factor rr was divided by;
+empty when it wasn't normalized), `training_sites: struct` (how the rr training
+sites were chosen, §16), `no_model_contexts: array<str>` and
+`non_converged_contexts: array<str>` (contexts with no model, or whose model didn't
+converge, which get rr 1), `per_variant_apply_models_globals: struct` (the `apply_models_globals` of the
 per-variant expected Table rr was normalized on) and `per_variant_row_count: int64`
 (that Table's row count); `--apply-regional-rr` stops with an error if either differs
 from the per-variant expected Table being aggregated.
@@ -739,8 +741,8 @@ the `--import-dnms` and `--import-genomic-features` steps of
 [prepare_data.py](../pipeline/prepare_data.py) (§14-15), the rr model steps of
 [expected_models.py](../pipeline/expected_models.py) (§16-19, and the optional
 feature screen, §21), and `--compute-rr` in
-[expected_counts.py](../pipeline/expected_counts.py) (§20). Only the training,
-penalty tuning, model, and rr Tables (§17-20) have globals.
+[expected_counts.py](../pipeline/expected_counts.py) (§20). Only the two imports
+(§14-15) have no globals.
 
 The genomic feature columns are named `{feature}_{scale}` for the 13 features in
 `GENOMIC_FEATURES` (`dist2telo, dist2cent, GC_content, LCR, SINE, LINE,
@@ -861,6 +863,10 @@ rr training set: the site features (§16) prepared for the models by
   CpG contexts), or a p-value cutoff. Carried to the models (§19), the rr Table (§20,
   as `rr_globals.feature_selection`), and the release
   (`regional_rr_params.feature_selection`).
+- `rr_site_features_globals: struct`, `rr_site_features_row_count: int32` — the
+  globals and row count of the site features (§16) the training set was made from.
+  `--tune-rr-penalty`, `--train-rr-models` and `--compute-rr` stop with an error if
+  the site features differ, since they were then rebuilt after the training set.
 
 ### Rows
 - `locus: locus<GRCh38>` — key.
@@ -887,12 +893,15 @@ chromosomes (odd or even) and scored on the fold's sites.
 - **Key:** `penalty`, `context`, `fold`
 
 ### Globals
-- `ridge_penalty: float64` — the penalty with the lowest held-out log loss summed
-  over contexts and folds. If no held-out sites could be scored (in a `--test` run
-  only chr20 has features), it is the `--rr-penalties` value when there is one, or
-  `RR_RIDGE_PENALTY` (2000). `--train-rr-models` uses it for every context. The
-  penalty is on the summed log loss of each context's training sites, so the one
-  chosen on the tuning fits applies as is to the fit on all of them.
+- `ridge_penalty: dict<str, float64>` — the penalty of each context class in
+  `RR_PENALTY_CLASSES` (`cpg`, the 4 CpG contexts, and `non_cpg`, the other 28): the
+  one with the lowest held-out log loss summed over the class's contexts and folds.
+  If none of a class's held-out sites could be scored (in a `--test` run only chr20
+  has features), it is the `--rr-penalties` value when there is one, or the class's
+  `RR_RIDGE_PENALTY` (1000 for CpG, 2000 for the rest). `--train-rr-models` fits
+  each context with its class's penalty. The penalty is on the summed log loss of
+  each context's training sites, so the one chosen on the tuning fits applies as is
+  to the fit on all of them.
 - `rr_training_globals: struct` — the globals of the training Table the penalty
   was tuned on (§17: `features`, `rr_training_sites`, `rr_feature_selection`).
 - `rr_training_row_count: int32` — its row count. `--train-rr-models` stops with
@@ -925,11 +934,15 @@ features, so a window's linear predictor is `intercept + sum(coefs * (x - mean) 
 - **Key:** `context`
 
 ### Globals
-- `ridge_penalty: float64` — ridge penalty the models were fit with, on the summed
-  log loss of each context's training sites, from §18, recorded by
-  `fit_regional_mutation_rate_models`.
+- `ridge_penalty: dict<str, float64>` — ridge penalty each context class's models
+  were fit with, on the summed log loss of each context's training sites, from §18
+  (`fit_rr_models`, which fits each class with `fit_regional_mutation_rate_models`).
 - `rr_training_sites: struct` — copied from the training set (§16).
 - `rr_feature_selection: str` — copied from the training set (§17).
+- `rr_training_globals: struct`, `rr_training_row_count: int32` — the globals and
+  row count of the training set (§17) the models were fit on. `--compute-rr` stops
+  with an error if the training set differs, since it was then rebuilt after the
+  models.
 
 A context whose fit didn't converge has `converged` False; `--compute-rr` gives it
 rr 1 and logs a warning naming it.
@@ -972,7 +985,8 @@ passed, produced by `--compute-rr` with
 
 ### Globals
 - `rr_globals: struct`:
-  - `ridge_penalty: float64` — ridge penalty the models were fit with (§18).
+  - `ridge_penalty: dict<str, float64>` — ridge penalty each context class's models
+    were fit with (§18).
   - `feature_selection: str` — the models' `rr_feature_selection` (§17).
   - `normalized: bool` — whether rr was normalized (False with
     `--skip-rr-normalization`).

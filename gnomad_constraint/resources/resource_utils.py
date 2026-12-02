@@ -874,18 +874,27 @@ def get_constraint_resources(
         output_resources={
             "rr_penalty_tuning_ht": get_rr_penalty_tuning_ht(**common_params)
         },
-        pipeline_input_steps=[create_rr_training_set],
+        # The site features are read only to check the training set is of them.
+        pipeline_input_steps=[create_rr_site_features, create_rr_training_set],
     )
     train_rr_models = PipelineStepResourceCollection(
         "expected_models.py --train-rr-models",
         output_resources={"rr_models_ht": get_rr_models_ht(**common_params)},
-        pipeline_input_steps=[create_rr_training_set, tune_rr_penalty],
+        pipeline_input_steps=[
+            create_rr_site_features,
+            create_rr_training_set,
+            tune_rr_penalty,
+        ],
     )
     compute_rr = PipelineStepResourceCollection(
         "expected_counts.py --compute-rr",
         output_resources={"regional_rr_ht": get_regional_rr_ht(**rr_params)},
+        # The site features and training set are read only to check the models
+        # are of them.
         pipeline_input_steps=[
             import_genomic_features,
+            create_rr_site_features,
+            create_rr_training_set,
             train_rr_models,
             apply_models_per_variant,
         ],

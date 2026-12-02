@@ -891,7 +891,8 @@ class TestGetConstraintResourcesRrSteps:
 
         The gene flags come from the v4.1.2 constraint metrics Table whatever the
         version. The training set is made from the site features, and the tuning and
-        the fit read it.
+        the fit read it; they and ``--compute-rr`` also read the training set and the
+        site features to check the Tables they were made from.
         """
         resources = get_constraint_resources("4.1.1", overwrite=False, test=True)
         sites = resources.create_rr_site_features
@@ -909,8 +910,16 @@ class TestGetConstraintResourcesRrSteps:
             resources.screen_rr_features.rr_site_features_ht.path
             == sites.rr_site_features_ht.path
         )
-        for step in [resources.tune_rr_penalty, resources.train_rr_models]:
+        # The tuning, the fit and --compute-rr also read the site features, and
+        # --compute-rr the training set, to check the Table they were made from.
+        checked = [
+            resources.tune_rr_penalty,
+            resources.train_rr_models,
+            resources.compute_rr,
+        ]
+        for step in checked:
             assert step.rr_training_ht.path == training.rr_training_ht.path
+            assert step.rr_site_features_ht.path == sites.rr_site_features_ht.path
         train = resources.train_rr_models
         assert (
             train.rr_penalty_tuning_ht.path
