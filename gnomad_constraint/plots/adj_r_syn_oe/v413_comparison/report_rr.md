@@ -193,9 +193,15 @@ run of the panel.*
 
 <a id="fig6"></a>
 
-![Which runs call each gene an outlier, and why](../syn_outliers/figures/v413_rr_overlap.png)
+![Which runs call each gene an outlier, and what the unflagged ones share](../syn_outliers/figures/v413_rr_overlap.png)
 
-*Data: the 431 of those genes that are outliers in at least one run.*
+*Data: the 237 of those genes that are outliers in at least one v4.1.3 run. The 194 that
+are outliers in v2.1.1 only are left out (190 excesses; 135 without a flag, 67% of them
+near a chromosome end). b-e describe each row's genes without a flag (ink in a): within
+10 Mb of a chromosome end, or in 16q24 (chr16 beyond 80 Mb) or 8p23 (chr8 before 20 Mb);
+missense o/e > 1.2 without rr; gene-body replication timing < 25 (as in Fig. 8) or a span
+over 1 Mb; or none of these. 95% Wilson intervals; the dashed line is the share among the
+16,468 genes without a flag that are outliers in no run.*
 
 - **The deficits are new in v4, and they come from mapping quality.** 96 of the 111 genes
   that are outliers in both v4.1.3 runs but not in v2.1.1 are deficits in genes flagged
@@ -227,6 +233,15 @@ run of the panel.*
 - **Ridge changes almost only genes without a flag.** In Fig. 6, 61 genes that are
   outliers without rr aren't with ridge (58 of them without a flag), and 8 are new (6
   without a flag).
+- **b-e. The unflagged outliers sit near chromosome ends, and most have a missense
+  excess too.** Of the 87, 71 are near an end (20% of other unflagged genes are) and 55
+  have missense o/e > 1.2 (3%), so the mutation rate there looks too low for every
+  consequence, not only synonymous. Ridge removes 51 of them, and 46 of those are near an
+  end. Of the 36 it leaves, 25 are near an end, 12 of them in 16q24 or 8p23, where ridge
+  adds too little (§2.3). Late replication or length covers only 4 (DMD, CSMD1, WWOX,
+  PTPRD; 2% of other genes). 7 fit none of these: IRF2BPL, MAZ, IRF2BP2 and BICRA, and
+  LRIG1, MUC17 and ZFHX3, which are outliers only with ridge and in v2.1.1 (z 7.3-7.8
+  without rr).
 - **The genes ridge removes mostly drop just under the cutoff.** Counted as in §2.1
   (expected rescaled to the observed total, all 18,406 MANE Select transcripts), ridge
   takes the outliers without a gene flag from 101 to 64 (the 76 → 38 excesses in §2.1,
@@ -249,12 +264,12 @@ v4.1.2's counts gives 273 outliers.*
 ### 2.3 What the excess left after ridge follows
 
 Most of the unflagged excess left after ridge sits in a few places: near chromosome ends,
-in two regions of chr16 and chr8, and in late-replicating DNA. The 37 genes without a gene
-flag that are outliers in all three runs (Fig. 6) are mostly there: 21 are within 10 Mb
-of a chromosome end (21% of all unflagged genes are), 6 have most of their coding
-sequence in segmental duplications, and 30 have a missense excess too (o/e > 1.2,
-against 3.6% of unflagged genes), so the expected mutation rate looks too low there
-rather than anything specific to synonymous variants.
+in two regions of chr16 and chr8, and, more weakly, in late-replicating DNA. Of the 31
+genes without a flag that are outliers in all three runs (Fig. 6b-e), 25 are near a
+chromosome end (12 of them in those two regions) and 26 have a missense excess too, so the
+expected mutation rate looks too low there rather than anything specific to synonymous
+variants. 6 more unflagged genes in that row have most of their coding sequence in
+segmental duplications.
 
 <a id="fig7"></a>
 

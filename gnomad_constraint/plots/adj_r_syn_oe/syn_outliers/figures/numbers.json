@@ -182,14 +182,6 @@
   "spearman_oe norr vs ridge": 0.903
  },
  "v413_rr_overlap": {
-  "v2": {
-   "deficit none of these": 4,
-   "excess histone genes": 7,
-   "excess low_exome_coverage flag": 1,
-   "excess low_exome_mapping_quality flag": 17,
-   "excess no flag, but exome segdup \u2265 0.5": 34,
-   "excess none of these": 131
-  },
   "norr+ridge": {
    "deficit low_exome_mapping_quality flag": 96,
    "excess low_exome_coverage flag": 11,
@@ -223,6 +215,178 @@
    "deficit low_exome_mapping_quality flag": 1,
    "excess low_exome_coverage flag": 1,
    "excess none of these": 1
+  },
+  "not shown: v2 only": {
+   "deficit none of these": 4,
+   "excess histone genes": 7,
+   "excess low_exome_coverage flag": 1,
+   "excess low_exome_mapping_quality flag": 17,
+   "excess no flag, but exome segdup \u2265 0.5": 34,
+   "excess none of these": 131,
+   "share of none of these near an end": 0.674
+  }
+ },
+ "v413_rr_unflagged": {
+  "n unflagged genes that are outliers in no run": 16468,
+  "near": {
+   "norr+ridge": {
+    "n": 1,
+    "near": 0,
+    "genes": [],
+    "in 16q or 8p": 0
+   },
+   "v2+norr+ridge": {
+    "n": 31,
+    "near": 25,
+    "genes": null,
+    "in 16q or 8p": 12
+   },
+   "v2+norr": {
+    "n": 43,
+    "near": 40,
+    "genes": null,
+    "in 16q or 8p": 8
+   },
+   "norr": {
+    "n": 8,
+    "near": 6,
+    "genes": null,
+    "in 16q or 8p": 3
+   },
+   "v2+ridge": {
+    "n": 3,
+    "near": 0,
+    "genes": [],
+    "in 16q or 8p": 0
+   },
+   "ridge": {
+    "n": 1,
+    "near": 0,
+    "genes": [],
+    "in 16q or 8p": 0
+   },
+   "unflagged genes that are outliers in no run": 20.4
+  },
+  "mis": {
+   "norr+ridge": {
+    "n": 1,
+    "mis": 1,
+    "genes": [
+     "DMD"
+    ]
+   },
+   "v2+norr+ridge": {
+    "n": 31,
+    "mis": 26,
+    "genes": null
+   },
+   "v2+norr": {
+    "n": 43,
+    "mis": 21,
+    "genes": null
+   },
+   "norr": {
+    "n": 8,
+    "mis": 6,
+    "genes": null
+   },
+   "v2+ridge": {
+    "n": 3,
+    "mis": 0,
+    "genes": []
+   },
+   "ridge": {
+    "n": 1,
+    "mis": 1,
+    "genes": [
+     "GPRIN2"
+    ]
+   },
+   "unflagged genes that are outliers in no run": 2.7
+  },
+  "late": {
+   "norr+ridge": {
+    "n": 1,
+    "late": 1,
+    "genes": [
+     "DMD"
+    ]
+   },
+   "v2+norr+ridge": {
+    "n": 31,
+    "late": 2,
+    "genes": [
+     "CSMD1",
+     "WWOX"
+    ]
+   },
+   "v2+norr": {
+    "n": 43,
+    "late": 1,
+    "genes": [
+     "PTPRD"
+    ]
+   },
+   "norr": {
+    "n": 8,
+    "late": 0,
+    "genes": []
+   },
+   "v2+ridge": {
+    "n": 3,
+    "late": 0,
+    "genes": []
+   },
+   "ridge": {
+    "n": 1,
+    "late": 0,
+    "genes": []
+   },
+   "unflagged genes that are outliers in no run": 2.2
+  },
+  "other": {
+   "norr+ridge": {
+    "n": 1,
+    "other": 0,
+    "genes": []
+   },
+   "v2+norr+ridge": {
+    "n": 31,
+    "other": 2,
+    "genes": [
+     "IRF2BPL",
+     "MAZ"
+    ]
+   },
+   "v2+norr": {
+    "n": 43,
+    "other": 1,
+    "genes": [
+     "IRF2BP2"
+    ]
+   },
+   "norr": {
+    "n": 8,
+    "other": 1,
+    "genes": [
+     "BICRA"
+    ]
+   },
+   "v2+ridge": {
+    "n": 3,
+    "other": 3,
+    "genes": [
+     "LRIG1",
+     "MUC17",
+     "ZFHX3"
+    ]
+   },
+   "ridge": {
+    "n": 1,
+    "other": 0,
+    "genes": []
+   },
+   "unflagged genes that are outliers in no run": 76.4
   }
  }
 }

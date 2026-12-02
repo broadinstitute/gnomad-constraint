@@ -31,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
-from analysis import load  # noqa: E402
+from analysis import CHROM_LEN, load  # noqa: E402
 from report_style import (  # noqa: E402
     AQUA,
     AXIS,
@@ -49,36 +49,6 @@ from report_style import (  # noqa: E402
 )
 
 FIG = Path("figures")
-CHROM_LEN = dict(
-    zip(
-        [f"chr{i}" for i in range(1, 23)],
-        [
-            248956422,
-            242193529,
-            198295559,
-            190214555,
-            181538259,
-            170805979,
-            159345973,
-            145138636,
-            138394717,
-            133797422,
-            135086622,
-            133275309,
-            114364328,
-            107043718,
-            101991189,
-            90338345,
-            83257441,
-            80373285,
-            58617616,
-            64444167,
-            46709983,
-            50818468,
-        ],
-    )
-)
-"""GRCh38 autosome lengths."""
 RUNS = {
     "v2": ("v2.1.1", MUTED),
     "norr": ("v4.1.3 no rr", INK),
@@ -180,7 +150,8 @@ def track(
 def main() -> None:
     """Draw the chromosome-end figure."""
     m = load("v413_rr")
-    u = m[(m.cat == "none of these") & m.chromosome.isin(CHROM_LEN)].copy()
+    autosome = m.chromosome.isin(CHROM_LEN) & (m.chromosome != "chrX")
+    u = m[(m.cat == "none of these") & autosome].copy()
     u["end_dist"] = [
         min(s, CHROM_LEN[c] - e) / 1e6
         for c, s, e in zip(u.chromosome, u.start_position, u.end_position)
