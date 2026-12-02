@@ -44,8 +44,9 @@ All the differences from the run without rr come from the rr factor on expected 
 | Gnocchi way | Feature screen ([gnomad_methods #867](https://github.com/broadinstitute/gnomad_methods/pull/867)); `--rr-feature-selection`, `--skip-rr-normalization` ([#66](https://github.com/broadinstitute/gnomad-constraint/pull/66)) | [#66](https://github.com/broadinstitute/gnomad-constraint/pull/66), [gnomad_methods #867](https://github.com/broadinstitute/gnomad_methods/pull/867) | [Fig. 1](#fig1), [§2](#s2) |
 
 Synonymous fit of each variant: [§2 / Fig. 3](#s2), [noise and outliers / Fig. 4](#s2-1),
-[outliers against v2.1.1 / Fig. 5, 6](#s2-2), [s_het / Fig. 7](#s2-3),
-[gene lists / Fig. 8](#s2-4), [known genes / Fig. 9](#s3).
+[outliers against v2.1.1 / Fig. 5, 6](#s2-2), [where the excess left after ridge sits /
+Fig. 7-9](#s2-3), [s_het / Fig. 10](#s2-4), [gene lists / Fig. 11](#s2-5),
+[known genes / Fig. 12](#s3).
 
 ## Summary
 
@@ -59,6 +60,10 @@ Synonymous fit of each variant: [§2 / Fig. 3](#s2), [noise and outliers / Fig. 
   for low mapping quality, which rr can't fix. The excesses were already there in v2.1.1,
   and the ones ridge removes mostly drop just under the cutoff (41 of 101 unflagged
   outliers, median z 9.0 → 5.5).
+- **What ridge leaves** ([§2.3](#s2-3)): it fixes the excess near chromosome ends on
+  average, but not on 16q24 (+13% left) or 8p23 (+25%). The latest-replicating genes run
+  8% high in every run, yet adding replication timing to rr doesn't improve held-out log
+  loss: ~19,000 DNMs are too few to learn an effect that size.
 - **Synonymous o/e by s_het decile is nearly flat in every run** (range 0.024-0.036), so
   the climb in the top LOEUF decile mostly comes from how LOEUF sorts genes. The gene lists
   barely move under either variant. On this evidence ridge is the one to ship.
@@ -178,10 +183,13 @@ both v4.1.3 runs (Ensembl MANE Select), matched on Ensembl gene ID. z is the raw
 (obs − exp)/√exp, so positive is an excess (the pipeline's `z_raw` has the opposite
 sign); each run uses its own outlier
 cutoff (|z| > 5 in v2.1.1, which is what its `syn_outlier` flag uses; |z| > 8 in v4).
-Gene flags are v4.1.3's, and histone genes are matched by name. Light aqua marks genes
-without a flag whose exome AN90 (the share of coding bases with AN ≥ 90%) is under 0.5:
-low coverage may still explain them, though the flag is only set below 0.1. b and c colour
-the genes that are outliers in either run of the panel.*
+Gene flags are v4.1.3's, and histone genes are matched by name. Two groups of genes
+without a flag are drawn in a flag's colour with white dots (bars) or hollow points,
+because a mapping or coverage problem may still explain them: segdup covering ≥ 50% of
+the coding sequence (next to `low_exome_mapping_quality`, which needs mean AS_MQ < 50),
+and exome AN90 (the share of coding bases with AN ≥ 90%) under 0.5 (next to
+`low_exome_coverage`, set below 0.1). b and c colour the genes that are outliers in either
+run of the panel.*
 
 <a id="fig6"></a>
 
@@ -238,9 +246,80 @@ v4.1.2's counts gives 273 outliers.*
 </details>
 
 <a id="s2-3"></a>
-### 2.3 By s_het decile
+### 2.3 What the excess left after ridge follows
+
+Most of the unflagged excess left after ridge sits in a few places: near chromosome ends,
+in two regions of chr16 and chr8, and in late-replicating DNA. The 37 genes without a gene
+flag that are outliers in all three runs (Fig. 6) are mostly there: 21 are within 10 Mb
+of a chromosome end (21% of all unflagged genes are), 6 have most of their coding
+sequence in segmental duplications, and 30 have a missense excess too (o/e > 1.2,
+against 3.6% of unflagged genes), so the expected mutation rate looks too low there
+rather than anything specific to synonymous variants.
 
 <a id="fig7"></a>
+
+![Synonymous o/e near chromosome ends, and how much ridge applies](../syn_outliers/figures/chromosome_ends.png)
+
+*Data: 16,073 autosomal genes without a gene flag, segdup share ≥ 0.5, exome AN90 < 0.5
+or histone name; o/e relative to all of them. a, b: 2 Mb windows (shaded: 95% bootstrap
+interval without rr). d-f: "needed" is the o/e without rr; "applied" is expected with
+ridge over expected without, relative to all genes.*
+
+- **a, b. Two regions run high in both releases:** the first 20 Mb of chr8 (8p23-p22)
+  and chr16 beyond 80 Mb (16q24), 25-40% above the rest. Ridge lowers both only partly.
+- **c. Elsewhere, excess rises toward chromosome ends** (+10% within 2 Mb, the same in
+  v2.1.1), and ridge removes it on average.
+- **d. Why the two regions are left:** ridge gives genes near any end about the same lift
+  (+11% within 2 Mb, +13% on 16q24, +9% on 8p23), set by distance to the end and the
+  other features. That matches the excess elsewhere, but 16q24 needs +27% and 8p23 +36%.
+- **e, f. Per gene, ridge's lift stays within 0.99-1.18** (5th-95th percentile near the
+  ends) while the needed factor ranges far wider (Spearman 0.44): the features describe a
+  gene's neighbourhood, and the penalty narrows the range. The other outliers near ends
+  (MED16, HSP90AA1, WFS1, KCNV2, ...) need +23-59% and get 0-19%.
+
+<a id="fig8"></a>
+
+![Synonymous o/e by replication timing](../syn_outliers/figures/replication_timing.png)
+
+*Data: the same genes; replication timing is the gene-body mean of ENCODE UW Repli-seq
+wavelet signal (hg19, GRCh37 gene coordinates from v2.1.1; higher is earlier) averaged
+over GM12878, BG02ES and IMR90; 95% bootstrap intervals.*
+
+- **a. The latest-replicating genes run high:** +8% for the 277 latest (timing < 25),
+  +2-3% for the next two bins, then flat, in v2.1.1 and v4.1.3 alike. Ridge doesn't
+  reduce it (+9%).
+- **b. It explains most of the long-gene excess.** Genes over 1 Mb are nearly all late
+  (median timing 26, against 67). At timing < 25, genes under 300 kb are already +7%;
+  the 26 genes over 1 Mb are +14% (95% CI +6% to +27%).
+- **c. Each cell line shows it** (+4-6% at the late end); they agree gene by gene at
+  Spearman 0.68-0.71.
+
+<a id="fig9"></a>
+
+![Adding replication timing to the rr models](../syn_outliers/figures/rr_replication_timing.png)
+
+*Data: the ridge run's rr training rows (419,563 of 438,204 with every feature and a
+timing value; 19,289 synonymous DNMs), lifted over to GRCh37 for timing (10 kb and 1 Mb
+means of the three cell lines). Each context's model is refit as gnomad_methods does and
+scored as its penalty tuning does (fit on one half of the chromosomes, log loss on the
+other); this refit matches the pipeline's own tuning losses to within 0.005%.*
+
+- **a, b. Adding timing as a feature doesn't help.** Held-out log loss rises at every
+  penalty: +1.4 with a 10 kb timing feature and +3.0 with 10 kb and 1 Mb, at the chosen
+  0.3. A single timing adjustment shared by all contexts (one offset per timing bin) does
+  no better (+13.5 over both halves).
+- **c. The DNMs lean the same way but too weakly to fit.** Against the 13 features'
+  prediction, the latest-replicating sites have 8-12% more DNMs (358 and 742 DNMs in the
+  two latest bins), but the excess isn't stable between the two halves of the
+  chromosomes, so neither fit can use it.
+- **So:** the late-replication excess is clear in gnomAD's synonymous counts but too
+  small in ~19,000 DNMs for rr to learn. Using it would mean estimating the effect from
+  gnomAD variation itself, or from many more DNMs.
+
+<a id="s2-4"></a>
+### 2.4 By s_het decile
+
+<a id="fig10"></a>
 
 ![Synonymous o/e and rr's LOEUF change by s_het decile](figures/rr/fig5_shet.png)
 
@@ -255,17 +334,17 @@ highest s_het. a: Poisson 95% CIs; b: bootstrap 95% CIs of the median.*
 - **b. Ridge raises LOEUF about evenly across s_het deciles** (median +1.6% in decile 0 to
   +2.5% in decile 9); Gnocchi by 0.2-1.5%.
 
-<a id="s2-4"></a>
-### 2.4 Gene lists
+<a id="s2-5"></a>
+### 2.5 Gene lists
 
-<a id="fig8"></a>
+<a id="fig11"></a>
 
 ![Gene lists by LOEUF decile](figures/rr/fig6_gene_lists.png)
 
 *Data: ranked Ensembl MANE Select transcripts of each list's genes; the share in the
 decile(s) where the list should sit, with 95% Wilson intervals.*
 
-<a id="fig8b"></a>
+<a id="fig11b"></a>
 
 ![Gene lists across all deciles](figures/rr/fig6b_gene_lists_by_decile.png)
 
@@ -317,7 +396,7 @@ Ridge is the one to ship.
 <a id="s3"></a>
 ## 3. Gene sanity checks
 
-<a id="fig9"></a>
+<a id="fig12"></a>
 
 ![Well-known haploinsufficient genes](figures/rr/fig7_known_genes.png)
 
@@ -367,7 +446,14 @@ sorted by LOEUF without rr; the grey bar is the pLoF o/e 90% CI without rr.*
 - **Analysis:** `scripts/analysis.py` (run from this folder) makes the figures in
   `figures/rr/` and writes `figures/numbers.json`.
 - **Outliers against v2.1.1:** `../syn_outliers/scripts/analysis.py` makes Figs. 5 and 6
-  from the public v2.1.1 by-gene constraint file and the slim exports in `data/`.
+  from the public v2.1.1 by-gene constraint file and the slim exports in `data/`;
+  `chromosome_ends.py` makes Fig. 7.
+- **Replication timing:** ENCODE UW Repli-seq wavelet signal (hg19) for GM12878, BG02ES
+  and IMR90, from
+  [UCSC](https://hgdownload.soe.ucsc.edu/goldenPath/hg19/encodeDCC/wgEncodeUwRepliSeq/).
+  `../syn_outliers/scripts/replication_timing.py` takes gene-body means (Fig. 8), and
+  `rr_replication_timing.py` takes them around each rr training site, lifted over to
+  GRCh37 with Hail, and refits the rr models (Fig. 9).
 - **s_het:** gnomAD v4 LoF s_het, Kar et al. 2026, Supplementary Table 3 (posterior mean),
   in `data/shet/`.
 - **Gene lists:** [macarthur-lab/gene_lists](https://github.com/macarthur-lab/gene_lists/tree/fcc849637bd71e683bffc618e1a48081a8df08f8/lists):

@@ -1,0 +1,56 @@
+[
+ {
+  "genomic_region": "autosome_or_par",
+  "cpg": false,
+  "a": 0.004198105737383823,
+  "b": 0.6137531350182812,
+  "mu_units": 1e-08,
+  "n_contexts": 89,
+  "total_obs_over_exp": 1.00123
+ },
+ {
+  "genomic_region": "autosome_or_par",
+  "cpg": true,
+  "a": 0.40549001446493654,
+  "b": 0.30592585194001715,
+  "mu_units": 1e-08,
+  "n_contexts": 12,
+  "total_obs_over_exp": 0.99925
+ },
+ {
+  "genomic_region": "chrx_nonpar",
+  "cpg": false,
+  "a": 3.053518310782485e-14,
+  "b": 0.3635988748484247,
+  "mu_units": 1e-08,
+  "n_contexts": 88,
+  "total_obs_over_exp": 1.00012
+ },
+ {
+  "genomic_region": "chrx_nonpar",
+  "cpg": true,
+  "a": 0.2475632111171694,
+  "b": 0.21964853770808807,
+  "mu_units": 1e-08,
+  "n_contexts": 12,
+  "total_obs_over_exp": 0.99898
+ },
+ {
+  "genomic_region": "chry_nonpar",
+  "cpg": false,
+  "a": 0.002948919326731923,
+  "b": 0.08189034165821941,
+  "mu_units": 1e-08,
+  "n_contexts": 88,
+  "total_obs_over_exp": 1.00035
+ },
+ {
+  "genomic_region": "chry_nonpar",
+  "cpg": true,
+  "a": 0.0017115872555738911,
+  "b": 0.023685619936289367,
+  "mu_units": 1e-08,
+  "n_contexts": 11,
+  "total_obs_over_exp": 1.00037
+ }
+]

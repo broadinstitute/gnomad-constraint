@@ -60,24 +60,35 @@ FIG = Path("figures")
 HISTONE = r"^(?:H1-|H2AC|H2BC|H3C|H4C|H2AW|H2BW|H3-|H4-)"
 PARTIAL_AN90 = 0.5
 """Exome AN90 below which an unflagged gene counts as partly covered (the flag is < 0.1)."""
+SEGDUP = 0.5
+"""Share of coding bases in segmental duplications above which an unflagged gene counts."""
+YELLOW, AQUA_C, VIOLET = "#eda100", "#1baf7a", "#6250d6"
 CATS = [
-    ("low_exome_mapping_quality flag", "#eda100"),
-    ("low_exome_coverage flag", "#1baf7a"),
-    (f"no flag, but exome AN90 < {PARTIAL_AN90}", "#8fd6b9"),
-    ("histone genes", "#6250d6"),
+    ("low_exome_mapping_quality flag", YELLOW),
+    (f"no flag, but exome segdup ≥ {SEGDUP}", YELLOW),
+    ("low_exome_coverage flag", AQUA_C),
+    (f"no flag, but exome AN90 < {PARTIAL_AN90}", AQUA_C),
+    ("histone genes", VIOLET),
     ("none of these", None),
 ]
 """
 Gene groups in stacking order.
 
-A gene with both flags counts as low mapping quality, and a histone gene stays a histone
-gene whatever its coverage. The flag colours are the validated palette's yellow, aqua and
-violet, which pass every all-pairs check (``validate_palette.js --pairs all``). Unflagged
-genes with exome AN90 (the share of coding bases with AN >= 90%) under
-``PARTIAL_AN90`` get a light tint of the coverage flag's aqua, to show that low coverage
-may still explain them. Other unflagged genes are ink bars and light grey points.
+The flag colours are the validated palette's yellow, aqua and violet, which pass every
+all-pairs check (``validate_palette.js --pairs all``). Two groups of unflagged genes share
+a flag's colour with white dots in the bars and hollow points in the scatters, because a
+mapping or coverage problem may still explain them: genes whose coding sequence is mostly
+in segmental duplications (exome segdup share >= ``SEGDUP``, next to the mapping-quality
+flag, which needs mean AS_MQ < 50) and genes with exome AN90 (the share of coding bases
+with AN >= 90%) under ``PARTIAL_AN90`` (next to the coverage flag, set below 0.1). Light
+tints of yellow and aqua were too close to each other to tell apart. A gene with both
+flags counts as low mapping quality, a histone gene stays a histone gene, and an
+unflagged gene in both extra groups counts as segdup. Other unflagged genes are ink bars
+and light grey points.
 """
-PARTIAL = CATS[2][0]
+SEGDUP_CAT, PARTIAL = CATS[1][0], CATS[3][0]
+SUBS = {SEGDUP_CAT, PARTIAL}
+"""The unflagged groups drawn in a flag's colour with dots or hollow points."""
 NONE_POINT = AXIS
 RUNS = {
     "v2": ("v2.1.1", 5),
@@ -119,14 +130,18 @@ def read_release(path: Path, run: str) -> pd.DataFrame:
             "gene_id",
             "transcript",
             "chromosome",
+            "start_position",
+            "end_position",
             "gene_flags",
             "gene_quality_metrics.exome_prop_bp_AN90",
+            "gene_quality_metrics.exome_prop_segdup",
             "syn.obs",
             "syn.exp",
         ]
     ].rename(
         columns={
             "gene_quality_metrics.exome_prop_bp_AN90": "an90",
+            "gene_quality_metrics.exome_prop_segdup": "segdup",
             "syn.obs": f"obs_{run}",
             "syn.exp": f"exp_{run}",
         }
@@ -140,8 +155,24 @@ def prepare(v2_path: str, release_dir: str) -> None:
     DATA.mkdir(exist_ok=True)
     rel = Path(release_dir)
     v2 = pd.read_csv(v2_path, sep="\t", low_memory=False)
-    v2 = v2[["gene_id", "obs_syn", "exp_syn"]].rename(
-        columns={"obs_syn": "obs_v2", "exp_syn": "exp_v2"}
+    # The v2.1.1 file's GRCh37 gene coordinates are kept for replication_timing.py.
+    v2 = v2[
+        [
+            "gene_id",
+            "obs_syn",
+            "exp_syn",
+            "chromosome",
+            "start_position",
+            "end_position",
+        ]
+    ].rename(
+        columns={
+            "obs_syn": "obs_v2",
+            "exp_syn": "exp_v2",
+            "chromosome": "chrom37",
+            "start_position": "start37",
+            "end_position": "end37",
+        }
     )
     m = read_release(rel / "v4.1.2.tsv.bgz", "v412").merge(v2, on="gene_id")
     m.to_csv(DATA / "v2_v4.tsv.gz", sep="\t", index=False)
@@ -176,10 +207,11 @@ def load(comp: str) -> pd.DataFrame:
             m.gene_flags.str.contains("low_exome_mapping_quality"),
             m.gene_flags.str.contains("low_exome_coverage"),
             m.gene.fillna("").str.contains(HISTONE),
+            m.segdup >= SEGDUP,
             m.an90 < PARTIAL_AN90,
         ],
-        [CATS[0][0], CATS[1][0], CATS[3][0], PARTIAL],
-        CATS[4][0],
+        [CATS[0][0], CATS[2][0], CATS[4][0], SEGDUP_CAT, PARTIAL],
+        CATS[5][0],
     )
     return m
 
@@ -220,10 +252,10 @@ def bars(ax: plt.Axes, m: pd.DataFrame, comp: str) -> None:
                     color=face,
                     edgecolor="white",
                     linewidth=1.5,
-                    hatch=hatch,
+                    hatch=((hatch or "") + ("..." if cat in SUBS else "")) or None,
                 )
                 if n >= 18:
-                    light = col in ("#eda100", "#1baf7a", "#8fd6b9")
+                    light = col in (YELLOW, AQUA_C)
                     ax.text(
                         sign * (left + n / 2),
                         yi,
@@ -279,6 +311,8 @@ def bars(ax: plt.Axes, m: pd.DataFrame, comp: str) -> None:
     handles = [
         Patch(
             facecolor=col or INK,
+            edgecolor="white",
+            hatch="..." if cat in SUBS else None,
             label=f"{cat} ({flags})" if col and "flag" in cat else cat,
         )
         for cat, col in CATS
@@ -330,11 +364,11 @@ def scatter(
         ax.scatter(
             m.loc[sel, x].clip(*lim),
             m.loc[sel, y].clip(*lim),
-            s=12,
-            color=col or INK,
+            s=16 if cat in SUBS else 12,
+            facecolors="white" if cat in SUBS else (col or INK),
+            edgecolors=col if cat in SUBS else "none",
             alpha=0.9,
-            lw=0.8 if cat == PARTIAL else 0,
-            edgecolors=CATS[1][1] if cat == PARTIAL else "none",
+            lw=1.2 if cat in SUBS else 0,
             rasterized=True,
             zorder=3,
         )
@@ -386,8 +420,8 @@ def figure(comp: str) -> None:
         cells = {("z", 0): gs[1, 0], ("oe", 0): gs[1, 1]}
         top = gs[0, :]
     else:
-        fig = plt.figure(figsize=(13, 15.5))
-        outer = fig.add_gridspec(2, 1, height_ratios=[1, 2.05], hspace=0.36)
+        fig = plt.figure(figsize=(13, 16))
+        outer = fig.add_gridspec(2, 1, height_ratios=[1, 2.05], hspace=0.42)
         gs = outer[1].subgridspec(2, len(pairs), hspace=0.32, wspace=0.38)
         cells = {
             (k, j): gs[i, j]
@@ -405,6 +439,7 @@ def figure(comp: str) -> None:
             panel(ax, letter, "Synonymous z" if kind == "z" else "Synonymous o/e")
     names = [
         "low_exome_mapping_quality flag",
+        f"no flag, exome segdup ≥ {SEGDUP}",
         "low_exome_coverage flag",
         f"no flag, exome AN90 < {PARTIAL_AN90}",
         "histone gene",
@@ -418,10 +453,11 @@ def figure(comp: str) -> None:
             ls="none",
             ms=7,
             color=col or INK,
-            markeredgecolor=CATS[1][1] if col == CATS[2][1] else (col or INK),
+            markerfacecolor="white" if cat in SUBS else (col or INK),
+            markeredgewidth=1.5 if cat in SUBS else 1.0,
             label=f"outlier in either run, {name}",
         )
-        for (_, col), name in zip(CATS, names, strict=True)
+        for (cat, col), name in zip(CATS, names, strict=True)
     ]
     handles.append(
         plt.Line2D(
@@ -544,10 +580,10 @@ def overlap(comp: str) -> None:
                         color=face,
                         edgecolor="white",
                         linewidth=1.5,
-                        hatch=hatch or None,
+                        hatch=((hatch or "") + ("..." if cat in SUBS else "")) or None,
                     )
                     if n >= 12:
-                        light = col in ("#eda100", "#1baf7a", "#8fd6b9")
+                        light = col in (YELLOW, AQUA_C)
                         axb.text(
                             sign_ * (left + n / 2),
                             yi,
@@ -604,7 +640,15 @@ def overlap(comp: str) -> None:
     axb.spines["left"].set_visible(False)
     finish(axb, grid=None)
     axb.spines["left"].set_visible(False)
-    handles = [Patch(facecolor=col or INK, label=cat) for cat, col in CATS]
+    handles = [
+        Patch(
+            facecolor=col or INK,
+            edgecolor="white",
+            hatch="..." if cat in SUBS else None,
+            label=cat,
+        )
+        for cat, col in CATS
+    ]
     handles.append(
         Patch(
             facecolor="white",

@@ -1,4 +1,4 @@
-"""Export slim per-transcript tables of the v4.1.2 release and the four v4.1.3 runs."""
+"""Export slim per-transcript tables of the v4.1.2 release and the v4.1.3 runs."""
 
 import argparse
 import json
@@ -11,6 +11,7 @@ RUNS = {
     "rr_ridge": "gs://gnomad/v4.1.3/constraint_final_fixes_rr_ridge/release/gnomad.v4.1.3.constraint_metrics.rr.ht",
     "rr_gnocchi": "gs://gnomad/v4.1.3/constraint_final_fixes_rr_gnocchi/release/gnomad.v4.1.3.constraint_metrics.rr.ht",
     "rr_adj_r": "gs://gnomad/v4.1.3/constraint_final_fixes_rr_adj_r/release/gnomad.v4.1.3.constraint_metrics.rr.ht",
+    "rr_ridge_sat": "gs://gnomad/v4.1.3/constraint_final_fixes_rr_ridge_sat/release/gnomad.v4.1.3.constraint_metrics.rr.ht",
 }
 TOP = [
     "gene",
