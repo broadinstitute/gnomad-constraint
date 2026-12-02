@@ -27,6 +27,7 @@ from gnomad_qc.resource_utils import PipelineStepResourceCollection
 import gnomad_constraint.resources.resource_utils as constraint_res
 from gnomad_constraint.pipeline.expected_models import (
     check_rr_input_record,
+    check_rr_site_features_ht,
     check_rr_training_ht,
     check_skip_coverage_model,
 )
@@ -216,16 +217,20 @@ def main(args: argparse.Namespace) -> None:
             res = resources.compute_rr
             res.check_resource_existence()
 
-            # The models must be of the current training set, and it of the current
-            # site features, or rr would come from older sites or models.
+            # The models must be of the current training set, it of the current site
+            # features, and they of the current genomic features, or rr would come
+            # from older sites, models, or features.
+            features_ht = res.genomic_features_ht.ht()
+            site_ht = res.rr_site_features_ht.ht()
             models_ht = res.rr_models_ht.ht()
             training_ht = res.rr_training_ht.ht()
-            check_rr_training_ht(training_ht, res.rr_site_features_ht.ht())
+            check_rr_site_features_ht(site_ht, features_ht)
+            check_rr_training_ht(training_ht, site_ht)
             check_rr_input_record(
                 models_ht, training_ht, "rr_training", "--train-rr-models"
             )
             ht = compute_rr_ht(
-                res.genomic_features_ht.ht(),
+                features_ht,
                 models_ht,
                 res.per_variant_apply_ht.ht(),
                 normalize=not args.skip_rr_normalization,

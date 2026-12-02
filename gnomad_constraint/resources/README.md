@@ -425,8 +425,9 @@ Identical pipeline-parameter globals as `per_variant_expected.ht`. With
 `normalization_factors: dict<str, float64>` (per-context factor rr was divided by;
 empty when it wasn't normalized), `training_sites: struct` (how the rr training
 sites were chosen, §16), `no_model_contexts: array<str>` and
-`non_converged_contexts: array<str>` (contexts with no model, or whose model didn't
-converge, which get rr 1), `per_variant_apply_models_globals: struct` (the `apply_models_globals` of the
+`non_converged_contexts: array<str>` (contexts with no model, because no feature
+was selected or the fit had too few usable sites or raised an error, or whose model
+didn't converge, which get rr 1), `per_variant_apply_models_globals: struct` (the `apply_models_globals` of the
 per-variant expected Table rr was normalized on) and `per_variant_row_count: int64`
 (that Table's row count); `--apply-regional-rr` stops with an error if either differs
 from the per-variant expected Table being aggregated.
@@ -826,6 +827,11 @@ variant is one row, however many DNMs were reported there.
   - `exome_coverage_metric: str`, `high_cov_cutoff: int32`,
     `upper_cov_cutoff: int32` — the coverage range of the sites, from the
     preprocessed Table's globals.
+- `rr_genomic_features_globals: struct`, `rr_genomic_features_row_count: int32` —
+  the globals and row count of the genomic features (§15) the sites were
+  annotated from. `--create-rr-training-set` and `--compute-rr` stop with an error
+  if the genomic features differ, since they were then re-imported after the site
+  features.
 
 ### Rows
 - `locus: locus<GRCh38>` — key.
@@ -900,7 +906,7 @@ chromosomes (odd or even) and scored on the fold's sites.
   penalty is on the summed log loss of each context's training sites, so the one
   chosen on the tuning fits applies as is to the fit on all of them.
 - `rr_training_globals: struct` — the globals of the training Table the penalty
-  was tuned on (§17: `features`, `rr_training_sites`, `rr_feature_selection`).
+  was tuned on (all of §17's globals, including its record of the site features).
 - `rr_training_row_count: int32` — its row count. `--train-rr-models` stops with
   an error if the training Table has other globals or another count, since it was
   then rewritten after the tuning (rebuilding it with another
@@ -975,6 +981,8 @@ passed, produced by `--compute-rr` with
 `regional_mutation_rate_expr` and `normalize_regional_mutation_rate_expr` from
 `gnomad.utils.constraint.regional_mutation_rate`. Read by
 `constraint_metrics.py --aggregate-per-variant-expected --apply-regional-rr`.
+`--compute-rr` stops with an error if no context has a converged model, since rr
+would then be missing in every window and applying it would change nothing.
 
 - **Path:** `gs://gnomad/v{version}/constraint/regional_rate/gnomad.v{version}.syn_dnm_rr_1kb.ht`
 - **Resource fn:** [`get_regional_rr_ht`](resource_utils.py)
@@ -991,8 +999,10 @@ passed, produced by `--compute-rr` with
     of `per_variant_expected.ht` that have one; rr is divided by it. Empty when rr
     wasn't normalized.
   - `training_sites: struct` — the models' `rr_training_sites` (§16).
-  - `no_model_contexts: array<str>` — contexts with no model (with feature
-    selection, those with no feature selected), which get rr 1.
+  - `no_model_contexts: array<str>` — contexts with no model, which get rr 1: with
+    feature selection, those with no feature selected, and any context whose fit
+    had too few usable sites (one label, or no varying feature) or raised an error
+    (see the `--train-rr-models` log).
   - `non_converged_contexts: array<str>` — contexts whose model didn't converge
     and so get rr 1, as if they had no model.
   - `per_variant_apply_models_globals: struct` — the `apply_models_globals` of the

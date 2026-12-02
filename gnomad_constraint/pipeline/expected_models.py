@@ -180,6 +180,24 @@ def check_rr_training_ht(training_ht: hl.Table, site_ht: hl.Table) -> None:
     )
 
 
+def check_rr_site_features_ht(site_ht: hl.Table, features_ht: hl.Table) -> None:
+    """
+    Check that the rr site features were made from the genomic features as they are now.
+
+    ``--create-rr-site-features`` records the genomic features' globals and row count
+    (:func:`check_rr_input_record`), so genomic features re-imported since (for
+    example with windows added), without rerunning the rr steps, are caught.
+
+    :param site_ht: rr site features Table, with ``rr_genomic_features_globals`` and
+        ``rr_genomic_features_row_count`` globals.
+    :param features_ht: Genomic features Table, as read from disk.
+    :return: None.
+    """
+    check_rr_input_record(
+        site_ht, features_ht, "rr_genomic_features", "--create-rr-site-features"
+    )
+
+
 def get_rr_ridge_penalty(tuning_ht: hl.Table, training_ht: hl.Table) -> float:
     """
     Get the tuned ridge penalty, checking it was tuned on this rr training Table.
@@ -304,16 +322,23 @@ def main(args: argparse.Namespace) -> None:
             res = resources.create_rr_site_features
             res.check_resource_existence()
 
+            features_ht = res.genomic_features_ht.ht()
             ht = create_rr_site_features_ht(
                 res.temp_preprocess_data_ht.ht(),
                 res.dnm_ht.ht(),
-                res.genomic_features_ht.ht(),
+                features_ht,
                 RR_BACKGROUND_FRACTION,
                 RR_BACKGROUND_SEED,
                 gene_flags_ht=(
                     None if args.skip_qc_flagged_gene_filter else res.gene_flags_ht.ht()
                 ),
                 gene_flags_version=RR_GENE_FLAGS_VERSION,
+            )
+            # --create-rr-training-set and --compute-rr check the site features are
+            # of the current genomic features.
+            ht = ht.annotate_globals(
+                rr_genomic_features_globals=features_ht.index_globals(),
+                rr_genomic_features_row_count=features_ht.count(),
             )
             # The sites are a few hundred thousand of the whole context
             # Table. naive_coalesce merges upstream partitions, so coalescing before
@@ -347,6 +372,7 @@ def main(args: argparse.Namespace) -> None:
             res.check_resource_existence()
 
             site_ht = res.rr_site_features_ht.ht()
+            check_rr_site_features_ht(site_ht, res.genomic_features_ht.ht())
             features = RR_CONTEXT_FEATURES
             if args.rr_feature_selection != RR_FEATURE_SELECTION_ALL:
                 screen_ht = res.rr_feature_screen_ht.ht()

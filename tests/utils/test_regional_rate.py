@@ -674,7 +674,7 @@ class TestComputeRrHt:
 
         AAA's model converged and ACA's didn't, so AAA keeps its rate and ACA gets
         1.0 in every window, as if it had no model. With only a non-converged model,
-        no window would have an rr, so nothing would be checked.
+        no window would have an rr, which raises (``test_no_usable_model_raises``).
 
         Regression test: a non-converged fit was applied as is, and nothing past the
         models Table recorded which contexts it was.
@@ -693,6 +693,29 @@ class TestComputeRrHt:
         assert rr[1001]["AAA"] == pytest.approx(2 / (1 + np.exp(-0.5)))
         assert rr[1]["ACA"] == rr[1001]["ACA"] == 1.0
         assert hl.eval(ht.rr_globals.non_converged_contexts) == ["ACA"]
+
+    @pytest.mark.parametrize("models", ["non_converged", "empty"])
+    def test_no_usable_model_raises(self, models: str) -> None:
+        """
+        Test that no converged model raises, rather than writing an empty rr Table.
+
+        With every model non-converged, or none, gnomad_methods gives every window a
+        missing rates dict, so every window would be dropped and applying rr would
+        change nothing, while the rr Table still recorded a normalized rr.
+        """
+        models_ht = (
+            self._models_ht(non_converged=["AAA"])
+            if models == "non_converged"
+            else self._models_ht().filter(False)
+        )
+        with pytest.raises(ValueError, match="No context has a converged rr model"):
+            compute_rr_ht(
+                self._features_ht(),
+                models_ht,
+                _per_variant_ht(
+                    [(10, "ENST1", True, "synonymous_variant", "AAA", 1.0)]
+                ),
+            )
 
     def test_window_missing_a_models_feature(self) -> None:
         """

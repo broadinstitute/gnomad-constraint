@@ -33,6 +33,7 @@ from gnomad_constraint.pipeline.expected_counts import (
 )
 from gnomad_constraint.pipeline.expected_models import (
     check_rr_input_record,
+    check_rr_site_features_ht,
     check_rr_training_ht,
     check_skip_coverage_model,
     get_rr_ridge_penalty,
@@ -100,6 +101,12 @@ class TestCheckRrInputRecord:
             self._check(
                 self._output_ht(self._input_ht()), self._input_ht(selection="1e-2")
             )
+        # A global the input gained since is caught too.
+        with pytest.raises(ValueError, match="other new_record globals"):
+            self._check(
+                self._output_ht(self._input_ht()),
+                self._input_ht().annotate_globals(new_record=1),
+            )
 
     def test_no_record(self) -> None:
         """Test that an output that doesn't record its input is rejected."""
@@ -119,6 +126,29 @@ class TestGetRrRidgePenalty:
             get_rr_ridge_penalty(
                 tuning_ht, TestCheckRrInputRecord._input_ht(selection="bonferroni")
             )
+
+
+class TestCheckRrSiteFeaturesHt:
+    """Test the check_rr_site_features_ht function."""
+
+    def test_site_features_of_other_genomic_features(self) -> None:
+        """
+        Test that site features made from genomic features re-imported since are rejected.
+
+        Regression test: re-importing the genomic features (for example with chrX and
+        chrY windows added) without rerunning the rr steps applied the old models to
+        the new features with no error.
+        """
+        features_ht = hl.utils.range_table(5)
+        site_ht = hl.utils.range_table(3).annotate_globals(
+            rr_genomic_features_globals=features_ht.index_globals(),
+            rr_genomic_features_row_count=features_ht.count(),
+        )
+        check_rr_site_features_ht(site_ht, features_ht)
+        with pytest.raises(ValueError, match="Rerun --create-rr-site-features"):
+            check_rr_site_features_ht(site_ht, hl.utils.range_table(6))
+        with pytest.raises(ValueError, match="doesn't record"):
+            check_rr_site_features_ht(hl.utils.range_table(3), features_ht)
 
 
 class TestCheckRrTrainingHt:
@@ -769,17 +799,27 @@ class TestScriptResources:
         return resources
 
     @staticmethod
-    def _recorder(calls: list, out: Any = None) -> Any:
+    def _recorder(
+        calls: list,
+        out: Any = None,
+        order: Optional[List[str]] = None,
+        name: str = "",
+    ) -> Any:
         """
         Return a stand-in that records its arguments and returns ``out``.
 
         :param calls: List to append each call's ``(args, kwargs)`` to.
         :param out: Value to return. Default is a new MagicMock per call.
+        :param order: List to append ``name`` to on each call, shared between
+            stand-ins to check the order of their calls. Default is None.
+        :param name: Name appended to ``order``. Default is "".
         :return: The stand-in function.
         """
 
         def record(*args: Any, **kwargs: Any) -> Any:
             calls.append((args, kwargs))
+            if order is not None:
+                order.append(name)
             return mock.MagicMock() if out is None else out
 
         return record
@@ -793,7 +833,8 @@ class TestScriptResources:
 
         Regression test: no test ran the rr steps in ``main``, so the suite still
         passed with the background fraction and seed swapped or
-        ``--skip-qc-flagged-gene-filter`` ignored.
+        ``--skip-qc-flagged-gene-filter`` ignored. The site features record the
+        genomic features they were annotated from.
         """
         calls = []
         site_ht = mock.MagicMock()
@@ -824,7 +865,13 @@ class TestScriptResources:
                 },
             )
         ]
-        coalesced = site_ht.checkpoint.return_value.naive_coalesce
+        features_ht = res.genomic_features_ht.ht.return_value
+        site_ht.annotate_globals.assert_called_once_with(
+            rr_genomic_features_globals=features_ht.index_globals.return_value,
+            rr_genomic_features_row_count=features_ht.count.return_value,
+        )
+        recorded = site_ht.annotate_globals.return_value
+        coalesced = recorded.checkpoint.return_value.naive_coalesce
         coalesced.assert_called_once_with(RR_TRAINING_N_PARTITIONS)
         coalesced.return_value.write.assert_called_once_with(
             res.rr_site_features_ht.path, overwrite=False
@@ -841,12 +888,15 @@ class TestScriptResources:
         to carry the site features' ``rr_training_sites`` and the feature selection.
         With a cutoff, the features are those selected from the screen, after checking
         the screen is of these site features; by default, every feature in
-        ``RR_CONTEXT_FEATURES``.
+        ``RR_CONTEXT_FEATURES``. The site features are first checked against the
+        genomic features, before any other work.
         """
         calls = []
         folds = []
         checks = []
+        site_checks = []
         selects = []
+        order = []
         selected = {"AAA": ["GC_content_1k"]}
         training_ht = mock.MagicMock()
         resources = self._run_main(
@@ -856,16 +906,27 @@ class TestScriptResources:
             + (["--rr-feature-selection", selection] if selection else []),
             {
                 "prepare_regional_mutation_rate_training_ht": self._recorder(
-                    calls, training_ht
+                    calls, training_ht, order, "prepare"
                 ),
                 "get_rr_fold_expr": self._recorder(folds, "fold"),
-                "check_rr_input_record": self._recorder(checks),
-                "select_rr_features": self._recorder(selects, selected),
+                "check_rr_input_record": self._recorder(checks, None, order, "screen"),
+                "check_rr_site_features_ht": self._recorder(
+                    site_checks, None, order, "site"
+                ),
+                "select_rr_features": self._recorder(
+                    selects, selected, order, "select"
+                ),
             },
         )
         res = resources.create_rr_training_set
         site_ht = res.rr_site_features_ht.ht.return_value
         selected_all = selection in (None, "all")
+        assert site_checks == [((site_ht, res.genomic_features_ht.ht.return_value), {})]
+        assert order == (
+            ["site", "prepare"]
+            if selected_all
+            else ["site", "screen", "select", "prepare"]
+        )
         screen_ht = res.rr_feature_screen_ht.ht.return_value
         assert folds == [((site_ht.locus,), {})]
         assert checks == (
@@ -938,7 +999,8 @@ class TestScriptResources:
             expected_models.rr_feature_selection_arg(value)
 
     @pytest.mark.parametrize(
-        "penalties,fallback", [(["0.1", "0.2"], RR_RIDGE_PENALTY), (["0"], 0.0)]
+        "penalties,fallback",
+        [(["0.1", "0.2"], RR_RIDGE_PENALTY), (["0"], 0.0), (["300"], 300.0)],
     )
     def test_tune_rr_penalty(
         self,
@@ -960,20 +1022,26 @@ class TestScriptResources:
         tunes = []
         chooses = []
         checks = []
+        order = []
         tuning_ht = mock.MagicMock()
         resources = self._run_main(
             monkeypatch,
             expected_models,
             ["--tune-rr-penalty", "--rr-penalties"] + penalties,
             {
-                "tune_regional_mutation_rate_penalty": self._recorder(tunes, tuning_ht),
-                "choose_regional_mutation_rate_penalty": self._recorder(chooses, 0.2),
-                "check_rr_training_ht": self._recorder(checks),
+                "tune_regional_mutation_rate_penalty": self._recorder(
+                    tunes, tuning_ht, order, "tune"
+                ),
+                "choose_regional_mutation_rate_penalty": self._recorder(
+                    chooses, 0.2, order, "choose"
+                ),
+                "check_rr_training_ht": self._recorder(checks, None, order, "check"),
             },
         )
         res = resources.tune_rr_penalty
         training_ht = res.rr_training_ht.ht.return_value
         assert checks == [((training_ht, res.rr_site_features_ht.ht.return_value), {})]
+        assert order == ["check", "tune", "choose"]
         assert tunes == [((training_ht, [float(p) for p in penalties]), {})]
         assert chooses == [((tuning_ht, fallback), {})]
         tuning_ht.annotate_globals.assert_called_once_with(
@@ -995,20 +1063,26 @@ class TestScriptResources:
         penalties = []
         fits = []
         checks = []
+        order = []
         models_ht = mock.MagicMock()
         resources = self._run_main(
             monkeypatch,
             expected_models,
             ["--train-rr-models"],
             {
-                "get_rr_ridge_penalty": self._recorder(penalties, 0.2),
-                "fit_regional_mutation_rate_models": self._recorder(fits, models_ht),
-                "check_rr_training_ht": self._recorder(checks),
+                "get_rr_ridge_penalty": self._recorder(
+                    penalties, 0.2, order, "penalty"
+                ),
+                "fit_regional_mutation_rate_models": self._recorder(
+                    fits, models_ht, order, "fit"
+                ),
+                "check_rr_training_ht": self._recorder(checks, None, order, "check"),
             },
         )
         res = resources.train_rr_models
         training_ht = res.rr_training_ht.ht.return_value
         assert checks == [((training_ht, res.rr_site_features_ht.ht.return_value), {})]
+        assert order == ["check", "penalty", "fit"]
         assert penalties == [
             ((res.rr_penalty_tuning_ht.ht.return_value, training_ht), {})
         ]
@@ -1032,12 +1106,15 @@ class TestScriptResources:
         Test that ``--compute-rr`` passes the features, models and per-variant Table in order.
 
         Regression test: the suite still passed with the first two swapped. rr is
-        normalized unless ``--skip-rr-normalization`` is given. The models are first
-        checked against the training set, and it against the site features.
+        normalized unless ``--skip-rr-normalization`` is given. Before that, the site
+        features are checked against the genomic features, the training set against
+        the site features, and the models against the training set.
         """
         calls = []
+        site_checks = []
         training_checks = []
         model_checks = []
+        order = []
         rr_ht = mock.MagicMock()
         resources = self._run_main(
             monkeypatch,
@@ -1045,16 +1122,24 @@ class TestScriptResources:
             ["--compute-rr"]
             + (["--skip-rr-normalization"] if skip_normalization else []),
             {
-                "compute_rr_ht": self._recorder(calls, rr_ht),
-                "check_rr_training_ht": self._recorder(training_checks),
-                "check_rr_input_record": self._recorder(model_checks),
+                "compute_rr_ht": self._recorder(calls, rr_ht, order, "compute"),
+                "check_rr_site_features_ht": self._recorder(
+                    site_checks, None, order, "site"
+                ),
+                "check_rr_training_ht": self._recorder(
+                    training_checks, None, order, "training"
+                ),
+                "check_rr_input_record": self._recorder(
+                    model_checks, None, order, "models"
+                ),
             },
         )
         res = resources.compute_rr
+        site_ht = res.rr_site_features_ht.ht.return_value
         training_ht = res.rr_training_ht.ht.return_value
-        assert training_checks == [
-            ((training_ht, res.rr_site_features_ht.ht.return_value), {})
-        ]
+        assert order == ["site", "training", "models", "compute"]
+        assert site_checks == [((site_ht, res.genomic_features_ht.ht.return_value), {})]
+        assert training_checks == [((training_ht, site_ht), {})]
         assert model_checks == [
             (
                 (
