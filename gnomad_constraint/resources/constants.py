@@ -367,6 +367,18 @@ has a single value, such as 0 for Gnocchi's unpenalized fit, that value is used
 instead.
 """
 
+RR_GNOCCHI_POST_FIX = "gnocchi"
+"""
+Path post-fix of the rr Tables of a ``--gnocchi-rr`` run.
+
+``--gnocchi-rr`` fits rr as Gnocchi did: features selected from the univariate
+screen at its Bonferroni cutoff (``RR_BONFERRONI_CUTOFF``), no ridge penalty, and
+rr left unnormalized. The Tables that depend on those choices (the training set,
+penalty tuning, models, and rr Table, and the ``--apply-regional-rr`` outputs,
+whose ``rr`` post-fix becomes ``rr_gnocchi``) get this post-fix, so they sit
+beside the default run's. The site features and the feature screen are shared.
+"""
+
 RR_BACKGROUND_FRACTION = 0.05
 """
 Fraction of non-mutated synonymous sites sampled as the rr training background.

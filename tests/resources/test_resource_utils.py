@@ -1,7 +1,7 @@
 """Tests for the resource utility module."""
 
 import os
-from typing import Any, Callable, Dict, List, Union
+from typing import Any, Callable, Dict, List, Optional, Union
 
 import gnomad.resources.grch38.gnomad as gnomad_grch38
 import gnomad.resources.grch38.reference_data as ref_grch38
@@ -807,6 +807,34 @@ class TestGetConstraintResources:
             for r in without_rr["aggregate_per_variant_expected"].input_resources[step]
         ]
 
+    @pytest.mark.parametrize("path_post_fix", [None, "p"])
+    def test_rr_post_fix_outputs(self, path_post_fix: Optional[str]) -> None:
+        """
+        Test that an rr run's own post-fix (--gnocchi-rr) gives it its own outputs.
+
+        With ``--apply-regional-rr``, the outputs from the aggregate step on get
+        ``rr_{rr_post_fix}`` in place of ``rr``, so they sit beside the default rr
+        run's.
+        """
+        kwargs = {
+            "version": "4.1.1",
+            "overwrite": False,
+            "test": True,
+            "path_post_fix": path_post_fix,
+            "apply_regional_rr": True,
+        }
+        default = get_constraint_resources(**kwargs).pipeline_steps
+        gnocchi = get_constraint_resources(**kwargs, rr_post_fix="gnocchi")
+        gnocchi = gnocchi.pipeline_steps
+
+        def paths(step: Any) -> List[str]:
+            return [_path(r) for rs in step.output_resources.values() for r in rs]
+
+        for name in self.RR_STEPS:
+            assert paths(gnocchi[name]) == [
+                p.replace(".rr.", ".rr_gnocchi.") for p in paths(default[name])
+            ], name
+
     def test_regional_rr_with_aggregated_expected(self) -> None:
         """Test that rr can't be used with the --apply-models-aggregated output."""
         with pytest.raises(ValueError, match="no rr"):
@@ -897,7 +925,9 @@ class TestGetConstraintResourcesRrSteps:
         resources = get_constraint_resources("4.1.1", overwrite=False, test=True)
         sites = resources.create_rr_site_features
         assert sites.dnm_ht.path == resources.import_dnms.dnm_ht.path
-        for step in [sites, resources.compute_rr]:
+        # The training set reads the genomic features only to check the site
+        # features are of them.
+        for step in [sites, resources.create_rr_training_set, resources.compute_rr]:
             assert (
                 step.genomic_features_ht.path
                 == resources.import_genomic_features.genomic_features_ht.path
@@ -1028,4 +1058,65 @@ class TestGetConstraintResourcesRrSteps:
         assert (
             resources.compute_rr.regional_rr_ht.path
             == get_regional_rr_ht(path_post_fix=path_post_fix, **kwargs).path
+        )
+
+    @pytest.mark.parametrize("test", [False, True])
+    @pytest.mark.parametrize("directory_post_fix", [None, "d"])
+    @pytest.mark.parametrize("path_post_fix", [None, "p"])
+    def test_rr_post_fix(
+        self,
+        test: bool,
+        directory_post_fix: Optional[str],
+        path_post_fix: Optional[str],
+    ) -> None:
+        """
+        Test that an rr post-fix (--gnocchi-rr) gives that run's rr Tables their own paths.
+
+        The training set, penalty tuning and models get it, and the rr Table gets it
+        after the path post-fix; the steps read the post-fixed Tables, and
+        ``--apply-regional-rr`` reads the rr Table ``--compute-rr`` writes. The site
+        features and feature screen are shared with the default run.
+        """
+        kwargs = {
+            "version": "4.1.1",
+            "test": test,
+            "directory_post_fix": directory_post_fix,
+        }
+        params = {
+            "overwrite": False,
+            "path_post_fix": path_post_fix,
+            "apply_regional_rr": True,
+            **kwargs,
+        }
+        default = get_constraint_resources(**params)
+        resources = get_constraint_resources(**params, rr_post_fix="gnocchi")
+        training = get_rr_training_ht(path_post_fix="gnocchi", **kwargs).path
+        tuning = get_rr_penalty_tuning_ht(path_post_fix="gnocchi", **kwargs).path
+        models = get_rr_models_ht(path_post_fix="gnocchi", **kwargs).path
+        rr = get_regional_rr_ht(
+            path_post_fix=f"{path_post_fix}.gnocchi" if path_post_fix else "gnocchi",
+            **kwargs,
+        ).path
+        assert resources.create_rr_training_set.rr_training_ht.path == training
+        assert resources.tune_rr_penalty.rr_penalty_tuning_ht.path == tuning
+        assert resources.train_rr_models.rr_models_ht.path == models
+        assert resources.compute_rr.regional_rr_ht.path == rr
+        for step in [
+            resources.tune_rr_penalty,
+            resources.train_rr_models,
+            resources.compute_rr,
+        ]:
+            assert step.rr_training_ht.path == training
+        assert resources.train_rr_models.rr_penalty_tuning_ht.path == tuning
+        assert resources.compute_rr.rr_models_ht.path == models
+        assert resources.aggregate_per_variant_expected.regional_rr_ht.path == rr
+        assert len({training, tuning, models, rr}) == 4
+        assert rr != default.compute_rr.regional_rr_ht.path
+        assert (
+            resources.create_rr_site_features.rr_site_features_ht.path
+            == default.create_rr_site_features.rr_site_features_ht.path
+        )
+        assert (
+            resources.screen_rr_features.rr_feature_screen_ht.path
+            == default.screen_rr_features.rr_feature_screen_ht.path
         )

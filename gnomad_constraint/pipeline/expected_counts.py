@@ -27,10 +27,15 @@ from gnomad_qc.resource_utils import PipelineStepResourceCollection
 import gnomad_constraint.resources.resource_utils as constraint_res
 from gnomad_constraint.pipeline.expected_models import (
     check_rr_input_record,
+    check_rr_site_features_ht,
     check_rr_training_ht,
     check_skip_coverage_model,
 )
-from gnomad_constraint.resources.constants import CURRENT_VERSION, VERSIONS
+from gnomad_constraint.resources.constants import (
+    CURRENT_VERSION,
+    RR_GNOCCHI_POST_FIX,
+    VERSIONS,
+)
 from gnomad_constraint.utils.constraint import (
     create_aggregated_expected_ht,
     create_per_variant_expected_ht,
@@ -176,6 +181,7 @@ def main(args: argparse.Namespace) -> None:
         models,
         directory_post_fix,
         path_post_fix,
+        rr_post_fix=RR_GNOCCHI_POST_FIX if args.gnocchi_rr else None,
     )
 
     try:
@@ -216,19 +222,24 @@ def main(args: argparse.Namespace) -> None:
             res = resources.compute_rr
             res.check_resource_existence()
 
-            # The models must be of the current training set, and it of the current
-            # site features, or rr would come from older sites or models.
+            # The models must be of the current training set, it of the current site
+            # features, and they of the current genomic features, or rr would come
+            # from older sites, models, or features.
+            features_ht = res.genomic_features_ht.ht()
+            site_ht = res.rr_site_features_ht.ht()
             models_ht = res.rr_models_ht.ht()
             training_ht = res.rr_training_ht.ht()
-            check_rr_training_ht(training_ht, res.rr_site_features_ht.ht())
+            check_rr_site_features_ht(site_ht, features_ht)
+            check_rr_training_ht(training_ht, site_ht)
             check_rr_input_record(
                 models_ht, training_ht, "rr_training", "--train-rr-models"
             )
             ht = compute_rr_ht(
-                res.genomic_features_ht.ht(),
+                features_ht,
                 models_ht,
                 res.per_variant_apply_ht.ht(),
-                normalize=not args.skip_rr_normalization,
+                # Gnocchi's rr wasn't normalized.
+                normalize=not (args.skip_rr_normalization or args.gnocchi_rr),
             )
             ht.write(res.regional_rr_ht.path, overwrite=overwrite)
             logger.info("Done computing rr.")
@@ -367,6 +378,15 @@ def get_script_argument_parser() -> argparse.ArgumentParser:
         help=(
             "With --compute-rr, leave rr as the models give it, as Gnocchi did,"
             " rather than normalizing it per context. The rr Table records which."
+        ),
+        action="store_true",
+    )
+    parser.add_argument(
+        "--gnocchi-rr",
+        help=(
+            "With --compute-rr, compute the rr of an expected_models.py --gnocchi-rr"
+            " run: from its models, left unnormalized as Gnocchi's was, into an rr"
+            " Table with a gnocchi path post-fix (RR_GNOCCHI_POST_FIX)."
         ),
         action="store_true",
     )

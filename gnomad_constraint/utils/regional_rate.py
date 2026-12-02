@@ -23,6 +23,7 @@ from gnomad_constraint.resources.constants import (
     RR_BONFERRONI_CUTOFF,
     RR_CONTEXT_FEATURES,
     RR_CONTEXTS,
+    RR_FEATURE_SELECTION_ALL,
     RR_FEATURE_SELECTION_ALPHA,
 )
 from gnomad_constraint.utils.constraint import get_transcript_filter_expr
@@ -300,12 +301,15 @@ def compute_rr_ht(
     Compute rr per 1kb window and context, normalized on the per-variant Table's sites.
 
     Each window's rr in each of ``RR_CONTEXTS`` comes from that context's model; a
-    context without one (with feature selection, one with no feature selected) gets
-    rr 1.0, and windows no model covers are dropped. A window missing a feature of a
-    context's
-    model has no rr in that context, so its expected counts there aren't adjusted.
+    context without one (no feature selected, or its fit had too few usable sites or
+    raised an error; see the ``--train-rr-models`` log) gets rr 1.0, and windows no
+    model covers are dropped. A window missing a feature of a context's model has no
+    rr in that context, so its expected counts there aren't adjusted.
     A context whose model didn't converge gets rr 1.0, as if it had no model,
-    rather than a fit that may be far from the best one. rr is then divided, per
+    rather than a fit that may be far from the best one. If no context has a
+    converged model, rr would be missing in every window and applying it would change
+    nothing, so an error is raised instead, before the per-variant scan. rr is then
+    divided, per
     context, by its mean over the sites of
     :func:`get_rr_normalization_sites_ht` that have one, weighted by their adj
     expected count, so it moves those sites' expected counts between windows without
@@ -349,12 +353,30 @@ def compute_rr_ht(
     )
     no_model = sorted(set(RR_CONTEXTS) - models.contexts)
     if no_model:
-        logger.info("%s have no rr model, so they get rr 1.", no_model)
+        # With every feature, a context without a model means its fit failed.
+        log = (
+            logger.warning
+            if hl.eval(models_ht.rr_feature_selection) == RR_FEATURE_SELECTION_ALL
+            else logger.info
+        )
+        log(
+            "%s have no rr model (no feature selected, or the fit had too few usable"
+            " sites or raised an error; see the --train-rr-models log), so they get"
+            " rr 1.",
+            no_model,
+        )
     non_converged = models.non_converged
     if non_converged:
         logger.warning(
             "The rr models of %s didn't converge, so those contexts get rr 1.",
             sorted(non_converged),
+        )
+    if not (models.contexts - set(non_converged)) & set(RR_CONTEXTS):
+        raise ValueError(
+            "No context has a converged rr model, so rr would be missing in every"
+            " window and --apply-regional-rr would change nothing. Rerun"
+            " expected_models.py --train-rr-models, with a ridge penalty if the"
+            " unpenalized fits separate the labels."
         )
     ht = features_ht.select(
         adj_r=regional_mutation_rate_expr(

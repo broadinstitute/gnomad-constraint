@@ -681,6 +681,16 @@ def get_regional_rr_ht(**kwargs) -> TableResource:
     return get_constraint_data("syn_dnm_rr_1kb", sub_dir="regional_rate", **kwargs)
 
 
+def _join_post_fixes(*post_fixes: Optional[str]) -> Optional[str]:
+    """
+    Join path post-fixes with ".", leaving out missing ones.
+
+    :param post_fixes: Post-fixes, each a string or None.
+    :return: The joined post-fix, or None if there is none.
+    """
+    return ".".join(p for p in post_fixes if p) or None
+
+
 def get_constraint_resources(
     version: str,
     overwrite: bool,
@@ -692,6 +702,7 @@ def get_constraint_resources(
     use_aggregated_expected: bool = False,
     apply_regional_rr: bool = False,
     rr_feature_screen: bool = False,
+    rr_post_fix: Optional[str] = None,
 ) -> PipelineResourceCollection:
     """
     Get PipelineResourceCollection for all resources needed in the constraint pipeline.
@@ -716,6 +727,13 @@ def get_constraint_resources(
     :param rr_feature_screen: Whether ``--create-rr-training-set`` selects the rr
         model features from the ``--screen-rr-features`` output, which then becomes one
         of its inputs. Default is False.
+    :param rr_post_fix: Post-fix of an rr run's own Tables, such as
+        ``RR_GNOCCHI_POST_FIX`` for ``--gnocchi-rr``: it is added to the paths of the
+        rr training set, penalty tuning, models, and rr Table (after the path
+        post-fix), and with ``apply_regional_rr``, the outputs from
+        ``--aggregate-per-variant-expected`` on get ``rr_{rr_post_fix}`` in place of
+        ``rr``. The site features and feature screen don't take it. Default is
+        None.
     :return: PipelineResourceCollection containing resources for all steps of the
         constraint pipeline.
     """
@@ -750,10 +768,12 @@ def get_constraint_resources(
     }
 
     # With rr, the outputs from --aggregate-per-variant-expected on get an "rr" path
-    # post-fix, so they sit beside the Tables without rr instead of replacing them.
+    # post-fix, so they sit beside the Tables without rr instead of replacing them;
+    # an rr run with its own post-fix (--gnocchi-rr) gets "rr_{rr_post_fix}".
     metrics_post_fix = path_post_fix
     if apply_regional_rr:
-        metrics_post_fix = f"{path_post_fix}.rr" if path_post_fix else "rr"
+        rr_tag = f"rr_{rr_post_fix}" if rr_post_fix else "rr"
+        metrics_post_fix = _join_post_fixes(path_post_fix, rr_tag)
 
     # The rr imports take neither post-fix.
     import_dnms = PipelineStepResourceCollection(
@@ -841,9 +861,14 @@ def get_constraint_resources(
     )
     # The rr model Tables take only the directory post-fix, like the preprocessed
     # Table and the imports they are built from, so a --path-post-fix run reuses the
-    # models. The rr Table is normalized on the per-variant expected Table of the same
-    # run, so it takes both post-fixes.
-    rr_params = {**common_params, "path_post_fix": path_post_fix}
+    # models; a --gnocchi-rr run's also take its rr post-fix. The rr Table is
+    # normalized on the per-variant expected Table of the same run, so it takes both
+    # post-fixes, then the rr post-fix.
+    rr_model_params = {**common_params, "path_post_fix": rr_post_fix}
+    rr_params = {
+        **common_params,
+        "path_post_fix": _join_post_fixes(path_post_fix, rr_post_fix),
+    }
     create_rr_site_features = PipelineStepResourceCollection(
         "expected_models.py --create-rr-site-features",
         output_resources={
@@ -865,21 +890,22 @@ def get_constraint_resources(
     )
     create_rr_training_set = PipelineStepResourceCollection(
         "expected_models.py --create-rr-training-set",
-        output_resources={"rr_training_ht": get_rr_training_ht(**common_params)},
-        pipeline_input_steps=[create_rr_site_features]
+        output_resources={"rr_training_ht": get_rr_training_ht(**rr_model_params)},
+        # The genomic features are read only to check the site features are of them.
+        pipeline_input_steps=[import_genomic_features, create_rr_site_features]
         + ([screen_rr_features] if rr_feature_screen else []),
     )
     tune_rr_penalty = PipelineStepResourceCollection(
         "expected_models.py --tune-rr-penalty",
         output_resources={
-            "rr_penalty_tuning_ht": get_rr_penalty_tuning_ht(**common_params)
+            "rr_penalty_tuning_ht": get_rr_penalty_tuning_ht(**rr_model_params)
         },
         # The site features are read only to check the training set is of them.
         pipeline_input_steps=[create_rr_site_features, create_rr_training_set],
     )
     train_rr_models = PipelineStepResourceCollection(
         "expected_models.py --train-rr-models",
-        output_resources={"rr_models_ht": get_rr_models_ht(**common_params)},
+        output_resources={"rr_models_ht": get_rr_models_ht(**rr_model_params)},
         pipeline_input_steps=[
             create_rr_site_features,
             create_rr_training_set,
@@ -910,9 +936,7 @@ def get_constraint_resources(
         add_input_resources=(
             {
                 "expected_counts.py --compute-rr": {
-                    "regional_rr_ht": get_regional_rr_ht(
-                        **common_params, path_post_fix=path_post_fix
-                    )
+                    "regional_rr_ht": get_regional_rr_ht(**rr_params)
                 }
             }
             if apply_regional_rr

@@ -131,10 +131,10 @@ order:
 |---|---|---|
 | `expected_models.py` | `--create-rr-site-features` | Take the synonymous DNM sites and a sampled background of synonymous sites absent from gnomAD exomes at the other loci, both within the plateau models' high coverage range, annotate them with their window's features, and leave out genes with a QC gene flag (unless `--skip-qc-flagged-gene-filter`) |
 | | `--screen-rr-features` | Optional: test each context's features one at a time (an unpenalized univariate logistic fit, with its Wald p-value), for `--rr-feature-selection` |
-| | `--create-rr-training-set` | Prepare the site features for the models: each site's label, context, chromosome fold, and its context's features: all of `RR_CONTEXT_FEATURES` by default, or those `--rr-feature-selection` picks from the screen, after checking the screen is of the current site features |
+| | `--create-rr-training-set` | Prepare the site features for the models: each site's label, context, chromosome fold, and its context's features: all of `RR_CONTEXT_FEATURES` by default, or those `--rr-feature-selection` picks from the screen, after checking the site features are of the current genomic features and the screen of the current site features |
 | | `--tune-rr-penalty` | Choose the ridge penalty: fit the models on odd chromosomes and score them on even ones, and vice versa, for each penalty in `--rr-penalties`, and keep the one with the lowest held-out log loss summed over contexts, after checking the training set was made from the current site features |
 | | `--train-rr-models` | Fit the per-context models with the chosen penalty, after checking it was tuned on the current training set and the training set was made from the current site features |
-| `expected_counts.py` | `--compute-rr` | Compute rr per window and context, divided by its mean, weighted by the adj expected count, over the exome synonymous Ensembl MANE Select sites in each context, so rr moves those sites' expected counts between regions without changing their total per context (other consequences' totals can shift); `--skip-rr-normalization` leaves it unnormalized. It first checks the models were fit on the current training set and it was made from the current site features |
+| `expected_counts.py` | `--compute-rr` | Compute rr per window and context, divided by its mean, weighted by the adj expected count, over the exome synonymous Ensembl MANE Select sites in each context, so rr moves those sites' expected counts between regions without changing their total per context (other consequences' totals can shift); `--skip-rr-normalization` leaves it unnormalized. It first checks the models were fit on the current training set, it was made from the current site features, and they from the current genomic features, and stops if no context has a converged model |
 
 `--compute-rr`, after `--apply-models-per-variant`, normalizes rr on the
 per-variant expected Table that `--apply-regional-rr` applies it to, so run both
@@ -142,21 +142,33 @@ with the same `--version`, `--test`, `--directory-post-fix` and `--path-post-fix
 The rr Table takes both post-fixes; the rr model Tables (site features, feature
 screen, training set, penalty tuning and models) take only the directory post-fix,
 like the Tables they are built from, so a `--path-post-fix` run reuses the models.
+A `--gnocchi-rr` run (below) adds a `gnocchi` post-fix to its training set, penalty
+tuning, models and rr Table, and its `--apply-regional-rr` outputs get `rr_gnocchi`
+in place of `rr`.
 
 By default every context's model uses all its features, with the ridge penalty
 deciding how much each counts. In CpG contexts rr is far stronger than the regional
 variation in gnomAD's synonymous counts: in the analysis behind rr, its calibration
 slope against gnomAD was 0.15, where 1 is the right strength and above 1 too weak
-(A/T contexts 2.09, other C contexts 0.86). The likely reason is saturation: about half the possible CpG
+(A/T contexts 2.09, other C contexts 0.86). Those slopes were measured with the
+earlier per-site penalty of 0.3, about as strong as the current 2000. The likely reason is saturation: about half the possible CpG
 synonymous variants are already seen in gnomAD, so their counts can't rise much in
 more mutable windows. A strength per context class, set on gnomAD, or no rr in CpG
 contexts, is still to be settled before a release applies rr. Gnocchi instead picked features with
 a univariate screen and fit them without a penalty. To fit rr that way, run
-`--screen-rr-features`, then `--create-rr-training-set --rr-feature-selection
-bonferroni` (or a p-value cutoff, such as `1e-2`), `--tune-rr-penalty
---rr-penalties 0` and `--train-rr-models`, and add `--skip-rr-normalization` to
-`--compute-rr` for Gnocchi's unnormalized rr. The rr Table and the release record the feature
-selection and whether rr was normalized.
+`--screen-rr-features`, then pass `--gnocchi-rr` to `--create-rr-training-set`,
+`--tune-rr-penalty` and `--train-rr-models`, to `expected_counts.py --compute-rr`,
+and to every `constraint_metrics.py --apply-regional-rr` step. It selects the
+features at the screen's Bonferroni cutoff, fits them with no penalty, and leaves rr
+unnormalized, as Gnocchi did, and its Tables sit beside the default run's (the site
+features and screen are shared). Other mixes (a p-value cutoff such as `1e-2` with
+`--rr-feature-selection`, a single `--rr-penalties` value, `--skip-rr-normalization`)
+write to the default run's paths. Without a penalty, a context whose
+features separate its DNM and background sites, even in part, has a fit with no
+minimum: it's marked not converged and gets rr 1, where Gnocchi applied such fits
+as they were, and if no context has a usable model `--compute-rr` stops with an
+error. The rr Table and the release record the feature selection and whether rr
+was normalized.
 
 ### Release constraint metrics Table
 
