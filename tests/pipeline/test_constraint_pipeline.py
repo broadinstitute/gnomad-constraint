@@ -32,11 +32,11 @@ from gnomad_constraint.pipeline.expected_counts import (
     get_coverage_model,
 )
 from gnomad_constraint.pipeline.expected_models import (
+    check_gnocchi_rr_args,
     check_rr_input_record,
     check_rr_site_features_ht,
     check_rr_training_ht,
     check_skip_coverage_model,
-    get_rr_fit_settings,
     get_rr_ridge_penalty,
 )
 from gnomad_constraint.pipeline.prepare_data import check_gerp_cutoffs_step
@@ -44,7 +44,6 @@ from gnomad_constraint.resources.constants import (
     CURRENT_VERSION,
     RR_BACKGROUND_FRACTION,
     RR_BACKGROUND_SEED,
-    RR_BONFERRONI_CUTOFF,
     RR_CONTEXT_FEATURES,
     RR_FEATURE_SELECTION_ALL,
     RR_GENE_FLAGS_VERSION,
@@ -119,24 +118,27 @@ class TestCheckRrInputRecord:
             self._check(self._output_ht(None), self._input_ht())
 
 
-class TestGetRrFitSettings:
-    """Test the get_rr_fit_settings function."""
+class TestCheckGnocchiRrArgs:
+    """Test the check_gnocchi_rr_args function."""
 
-    def test_default(self) -> None:
-        """Test that without --gnocchi-rr the given selection and penalties are used."""
-        args = argparse.Namespace(
-            gnocchi_rr=False, rr_feature_selection="1e-2", rr_penalties=[0.0, 5.0]
+    @pytest.mark.parametrize(
+        "gnocchi_rr, selection, penalties",
+        [
+            (False, "1e-2", [0.0, 5.0]),
+            (True, RR_FEATURE_SELECTION_ALL, RR_RIDGE_PENALTIES),
+        ],
+    )
+    def test_allowed(
+        self, gnocchi_rr: bool, selection: str, penalties: List[float]
+    ) -> None:
+        """Test that the options are free without --gnocchi-rr, and their defaults with it."""
+        check_gnocchi_rr_args(
+            argparse.Namespace(
+                gnocchi_rr=gnocchi_rr,
+                rr_feature_selection=selection,
+                rr_penalties=penalties,
+            )
         )
-        assert get_rr_fit_settings(args) == ("1e-2", [0.0, 5.0])
-
-    def test_gnocchi_rr(self) -> None:
-        """Test that --gnocchi-rr selects at the Bonferroni cutoff and fits with no penalty."""
-        args = argparse.Namespace(
-            gnocchi_rr=True,
-            rr_feature_selection=RR_FEATURE_SELECTION_ALL,
-            rr_penalties=RR_RIDGE_PENALTIES,
-        )
-        assert get_rr_fit_settings(args) == (RR_BONFERRONI_CUTOFF, [0.0])
 
     @pytest.mark.parametrize(
         "selection, penalties",
@@ -148,7 +150,7 @@ class TestGetRrFitSettings:
             gnocchi_rr=True, rr_feature_selection=selection, rr_penalties=penalties
         )
         with pytest.raises(ValueError, match="can't be combined"):
-            get_rr_fit_settings(args)
+            check_gnocchi_rr_args(args)
 
 
 class TestGetRrRidgePenalty:

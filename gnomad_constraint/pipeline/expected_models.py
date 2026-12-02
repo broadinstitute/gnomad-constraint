@@ -27,7 +27,6 @@ Then run expected_counts.py.
 
 import argparse
 import logging
-from typing import List, Tuple
 
 import hail as hl
 from gnomad.utils.constraint import (
@@ -120,21 +119,18 @@ def rr_feature_selection_arg(value: str) -> str:
     return value
 
 
-def get_rr_fit_settings(args: argparse.Namespace) -> Tuple[str, List[float]]:
+def check_gnocchi_rr_args(args: argparse.Namespace) -> None:
     """
-    Get the rr feature selection and ridge penalties, applying ``--gnocchi-rr``.
+    Check that ``--gnocchi-rr`` isn't combined with the options it sets itself.
 
     ``--gnocchi-rr`` is Gnocchi's recipe: features selected from the screen at its
-    Bonferroni cutoff, fit without a penalty. It sets both itself, so it can't be
-    combined with ``--rr-feature-selection`` or ``--rr-penalties``.
+    Bonferroni cutoff, fit without a penalty. It sets both, so it can't be combined
+    with ``--rr-feature-selection`` or ``--rr-penalties``.
 
     :param args: Parsed expected_models.py arguments.
-    :return: The feature selection (an ``--rr-feature-selection`` value) and the
-        penalties to tune.
+    :return: None.
     """
-    if not args.gnocchi_rr:
-        return args.rr_feature_selection, args.rr_penalties
-    if (
+    if args.gnocchi_rr and (
         args.rr_feature_selection != RR_FEATURE_SELECTION_ALL
         or args.rr_penalties != RR_RIDGE_PENALTIES
     ):
@@ -142,8 +138,6 @@ def get_rr_fit_settings(args: argparse.Namespace) -> Tuple[str, List[float]]:
             "--gnocchi-rr sets the feature selection and the ridge penalty itself, so"
             " it can't be combined with --rr-feature-selection or --rr-penalties."
         )
-
-    return RR_BONFERRONI_CUTOFF, [0.0]
 
 
 def check_rr_input_record(
@@ -265,7 +259,11 @@ def main(args: argparse.Namespace) -> None:
     # Generate both "plateau" and "coverage" models unless specified to skip the
     # coverage model.
     models = ["plateau", "coverage"] if not skip_coverage_model else ["plateau"]
-    rr_feature_selection, rr_penalties = get_rr_fit_settings(args)
+    check_gnocchi_rr_args(args)
+    rr_feature_selection = (
+        RR_BONFERRONI_CUTOFF if args.gnocchi_rr else args.rr_feature_selection
+    )
+    rr_penalties = [0.0] if args.gnocchi_rr else args.rr_penalties
 
     # Construct resources with paths for intermediate Tables generated in the pipeline.
     resources = constraint_res.get_constraint_resources(
