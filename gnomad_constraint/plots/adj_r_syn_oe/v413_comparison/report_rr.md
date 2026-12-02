@@ -47,7 +47,8 @@ All the differences from the run without rr come from the rr factor on expected 
 Synonymous fit of each variant: [§2 / Fig. 3](#s2), [noise and outliers / Fig. 4](#s2-1),
 [outliers against v2.1.1 / Fig. 5, 6](#s2-2), [where the excess left after ridge sits /
 Fig. 7-10](#s2-3), [s_het / Fig. 11](#s2-4), [gene lists / Fig. 12](#s2-5),
-[known genes / Fig. 13](#s3), [ridge with a saturating plateau curve / Fig. 14](#s4).
+[known genes / Fig. 13](#s3), [ridge with a saturating plateau curve / Fig. 14](#s4),
+[the curve in the mu calibration report / Figs. 15-20](#s4-1).
 
 ## Summary
 
@@ -613,6 +614,94 @@ dataset only (no downsamplings or genetic ancestry groups).*
   the D(−μ) issue and which ridge doesn't touch, but it doesn't reduce the gene-level
   noise or outliers, or the offsets between substitution types. The two fixes are
   independent and could ship together.
+
+<a id="s4-1"></a>
+### 4.1 The curve in the mu calibration report
+
+These figures come from the [mu calibration report](../mu_calibration/report.md), which compares the straight
+lines with the same saturating curves on the v4.1.3 training sites and per-variant
+expected counts, without rr. Ridge barely changes what they measure (D(−μ) in the
+control genes: 0.156 without rr and 0.161 with it under the line, −0.013 and −0.007 under
+the curve), so they describe the ridge + curve run too. "Released lines" in them means
+v4.1.3 without rr.
+
+<a id="fig15"></a>
+
+![Each context's synonymous O/E along the ranking by mutation rate, under the straight lines and the curves](../mu_calibration/figures/fig6_calibration.png)
+
+*Data: the v4.1.3 high-coverage synonymous training sites, all 101 contexts, sized by
+possible sites; a, b by percentile of sites ranked by μ (the ranking Genetics Gym uses),
+c, d by μ on a log scale. Line: O/E of all sites near each point (mu calibration report
+[Fig. 6](../mu_calibration/report.md#fig6)).*
+
+- **a, c. Under the straight lines the trend bends:** 0.82 at the least mutable end, about
+  1.1 in the middle. **b, d. Under the curves it is close to flat** (0.97-1.00 at both
+  ends).
+- **Most of the spread left is between substitution types at the same μ**, not along μ:
+  the offsets of Fig. 14c.
+
+<a id="fig16"></a>
+
+![Cumulative O/E of the least mutable sites under the straight lines and the curves, and what they are made of](../mu_calibration/figures/fig7_cumulative_substitution_linear.png)
+
+*Data: the same sites, added least mutable first; a coloured by the substitution type
+being added, b the share of each type in the first q% ([Fig. 7](../mu_calibration/report.md#fig7)).*
+
+- **a. At the Genetics Gym cutoff (5%) O/E is 0.82 with the straight lines and 0.98 with
+  the curves.** The shortfall narrows as more mutable contexts come in.
+- **b. The first 5% are all A>T and A>C sites**, so D(−μ) is a test of those two types.
+
+<a id="fig17"></a>
+
+![D at every cutoff in three releases, the cumulative observed-minus-expected gap, and how much of the context spread is a function of μ](../mu_calibration/figures/fig10_continuous.png)
+
+*Data: the training sites of v2.1.1, v4.1.1 and v4.1.3 under each release's straight
+lines ([Fig. 10](../mu_calibration/report.md#fig10)).*
+
+- **a. D(−μ) depends on the cutoff:** 0.21 at 1%, 0.18 at 5% and 0.03 at 50% in v4.1.3;
+  v2.1.1 is about two thirds of that.
+- **b, c. It's a small share of all variants:** the cumulative gap stays within 2% of
+  variants, and a smooth function of μ explains 24% of the context spread in v4.1.3 (7%
+  in v2.1.1).
+
+<a id="fig18"></a>
+
+![Missense against synonymous O/E along the ranking by μ, under the lines and the curves, and missense against synonymous per context](../mu_calibration/figures/fig12_missense.png)
+
+*Data: high-coverage MANE Select sites of the v4.1.3 per-variant expected Table (64.8 M
+possible missense, 19.7 M synonymous); dotted: missense with expected counts from
+synonymous sites of the same context ([Fig. 12](../mu_calibration/report.md#fig12)).*
+
+- **a. On missense, what Genetics Gym measures, D(−μ) at 5% is 0.20 with the straight
+  lines and 0.04 with the curves.** Calibrating each context on its own synonymous sites
+  leaves 0.06, which is selection rather than calibration.
+- **b. Missense differs from synonymous by substitution type** (A>T, A>C and C>G 3-6% more
+  depleted, A>G and CpG C>T 6-8% less), which is biology and stays under any model.
+
+<a id="fig19"></a>
+
+![Straight line against saturating curve: O/E by mutation rate, D at every cutoff, and summary measures](../mu_calibration/figures/fig13_saturating.png)
+
+*Data: the training sites of v2.1.1 and v4.1.3, each straight line replaced by the curve
+fit to the same group ([Fig. 13](../mu_calibration/report.md#fig13)).*
+
+- **a. The least mutable 5% go from 0.82 to 0.98 in v4.1.3** (0.88 to 1.02 in v2.1.1),
+  and the middle bins from 1.06-1.08 to 1.03.
+- **b, c. On v4.1.3 synonymous sites D(−μ) goes from 0.18 to 0.02 and D(+μ) from 0.07 to
+  0.03;** contexts more than 10% off go from 44% of sites to 25%, and the context SD from
+  0.11 to 0.09.
+
+<a id="fig20"></a>
+
+![Gene-level O/E and its upper 95% CI under the curves against the straight lines, for synonymous, missense and pLoF](../mu_calibration/figures/fig15_gene_level.png)
+
+*Data: unflagged MANE Select transcripts with at least 10 expected; expected under the
+curves is each row's expected times its context's curve ÷ line ratio, without rr
+([Fig. 15](../mu_calibration/report.md#fig15)).*
+
+- **Genes hardly move against each other:** O/E falls by a median 1.9% (synonymous), 1.6%
+  (missense) and 1.5% (pLoF), within a narrow band. 120 genes cross LOEUF 0.6 here, close
+  to the 113 in the ridge + curve run (Fig. 14f).
 
 ---
 
