@@ -139,6 +139,9 @@ with the same `--version`, `--test`, `--directory-post-fix` and `--path-post-fix
 The rr Table takes both post-fixes; the rr model Tables (site features, feature
 screen, training set, penalty tuning and models) take only the directory post-fix,
 like the Tables they are built from, so a `--path-post-fix` run reuses the models.
+A `--gnocchi-rr` run (below) adds a `gnocchi` post-fix to its training set, penalty
+tuning, models and rr Table, and its `--apply-regional-rr` outputs get `rr_gnocchi`
+in place of `rr`.
 
 By default every context's model uses all its features, with the ridge penalty
 deciding how much each counts. In CpG contexts rr is far stronger than the regional
@@ -150,10 +153,14 @@ synonymous variants are already seen in gnomAD, so their counts can't rise much 
 more mutable windows. A strength per context class, set on gnomAD, or no rr in CpG
 contexts, is still to be settled before a release applies rr. Gnocchi instead picked features with
 a univariate screen and fit them without a penalty. To fit rr that way, run
-`--screen-rr-features`, then `--create-rr-training-set --rr-feature-selection
-bonferroni` (or a p-value cutoff, such as `1e-2`), `--tune-rr-penalty
---rr-penalties 0` and `--train-rr-models`, and add `--skip-rr-normalization` to
-`--compute-rr` for Gnocchi's unnormalized rr. Without a penalty, a context whose
+`--screen-rr-features`, then pass `--gnocchi-rr` to `--create-rr-training-set`,
+`--tune-rr-penalty` and `--train-rr-models`, to `expected_counts.py --compute-rr`,
+and to every `constraint_metrics.py --apply-regional-rr` step. It selects the
+features at the screen's Bonferroni cutoff, fits them with no penalty, and leaves rr
+unnormalized, as Gnocchi did, and its Tables sit beside the default run's (the site
+features and screen are shared). Other mixes (a p-value cutoff such as `1e-2` with
+`--rr-feature-selection`, a single `--rr-penalties` value, `--skip-rr-normalization`)
+write to the default run's paths. Without a penalty, a context whose
 features separate its DNM and background sites, even in part, has a fit with no
 minimum: it's marked not converged and gets rr 1, where Gnocchi applied such fits
 as they were, and if no context has a usable model `--compute-rr` stops with an

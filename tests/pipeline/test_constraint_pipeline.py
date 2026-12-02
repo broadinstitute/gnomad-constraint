@@ -36,6 +36,7 @@ from gnomad_constraint.pipeline.expected_models import (
     check_rr_site_features_ht,
     check_rr_training_ht,
     check_skip_coverage_model,
+    get_rr_fit_settings,
     get_rr_ridge_penalty,
 )
 from gnomad_constraint.pipeline.prepare_data import check_gerp_cutoffs_step
@@ -43,8 +44,12 @@ from gnomad_constraint.resources.constants import (
     CURRENT_VERSION,
     RR_BACKGROUND_FRACTION,
     RR_BACKGROUND_SEED,
+    RR_BONFERRONI_CUTOFF,
     RR_CONTEXT_FEATURES,
+    RR_FEATURE_SELECTION_ALL,
     RR_GENE_FLAGS_VERSION,
+    RR_GNOCCHI_POST_FIX,
+    RR_RIDGE_PENALTIES,
     RR_RIDGE_PENALTY,
     RR_TRAINING_N_PARTITIONS,
 )
@@ -112,6 +117,38 @@ class TestCheckRrInputRecord:
         """Test that an output that doesn't record its input is rejected."""
         with pytest.raises(ValueError, match="doesn't record"):
             self._check(self._output_ht(None), self._input_ht())
+
+
+class TestGetRrFitSettings:
+    """Test the get_rr_fit_settings function."""
+
+    def test_default(self) -> None:
+        """Test that without --gnocchi-rr the given selection and penalties are used."""
+        args = argparse.Namespace(
+            gnocchi_rr=False, rr_feature_selection="1e-2", rr_penalties=[0.0, 5.0]
+        )
+        assert get_rr_fit_settings(args) == ("1e-2", [0.0, 5.0])
+
+    def test_gnocchi_rr(self) -> None:
+        """Test that --gnocchi-rr selects at the Bonferroni cutoff and fits with no penalty."""
+        args = argparse.Namespace(
+            gnocchi_rr=True,
+            rr_feature_selection=RR_FEATURE_SELECTION_ALL,
+            rr_penalties=RR_RIDGE_PENALTIES,
+        )
+        assert get_rr_fit_settings(args) == (RR_BONFERRONI_CUTOFF, [0.0])
+
+    @pytest.mark.parametrize(
+        "selection, penalties",
+        [("1e-2", RR_RIDGE_PENALTIES), (RR_FEATURE_SELECTION_ALL, [0.0])],
+    )
+    def test_gnocchi_rr_conflicts(self, selection: str, penalties: List[float]) -> None:
+        """Test that --gnocchi-rr can't be combined with --rr-feature-selection or --rr-penalties."""
+        args = argparse.Namespace(
+            gnocchi_rr=True, rr_feature_selection=selection, rr_penalties=penalties
+        )
+        with pytest.raises(ValueError, match="can't be combined"):
+            get_rr_fit_settings(args)
 
 
 class TestGetRrRidgePenalty:
@@ -632,6 +669,18 @@ class TestScriptResources:
                 ["--rr-feature-selection", "1e-2"],
                 {"rr_feature_screen": True},
             ),
+            # A Gnocchi-style rr run selects from the screen and has its own Tables.
+            (
+                "expected_models",
+                ["--gnocchi-rr"],
+                {"rr_feature_screen": True, "rr_post_fix": RR_GNOCCHI_POST_FIX},
+            ),
+            ("expected_counts", ["--gnocchi-rr"], {"rr_post_fix": RR_GNOCCHI_POST_FIX}),
+            (
+                "constraint_metrics",
+                ["--apply-regional-rr", "--gnocchi-rr"],
+                {"apply_regional_rr": True, "rr_post_fix": RR_GNOCCHI_POST_FIX},
+            ),
         ],
     )
     def test_get_constraint_resources_call(
@@ -676,6 +725,7 @@ class TestScriptResources:
             "use_aggregated_expected": False,
             "apply_regional_rr": False,
             "rr_feature_screen": False,
+            "rr_post_fix": None,
             **expected,
         }
 
@@ -761,6 +811,18 @@ class TestScriptResources:
         rr_ht = res.regional_rr_ht.ht.return_value if apply_regional_rr else None
         assert checks == ([(per_variant_ht, rr_ht)] if apply_regional_rr else [])
         assert aggregates == [(per_variant_ht, {"regional_rr_ht": rr_ht})]
+
+    def test_gnocchi_rr_needs_apply_regional_rr(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Test that ``constraint_metrics.py --gnocchi-rr`` needs ``--apply-regional-rr``."""
+        with pytest.raises(ValueError, match="needs --apply-regional-rr"):
+            self._run_main(
+                monkeypatch,
+                constraint_metrics,
+                ["--aggregate-per-variant-expected", "--gnocchi-rr"],
+                {},
+            )
 
     @staticmethod
     def _run_main(
@@ -877,9 +939,18 @@ class TestScriptResources:
             res.rr_site_features_ht.path, overwrite=False
         )
 
-    @pytest.mark.parametrize("selection", [None, "all", "bonferroni", "1e-2"])
+    @pytest.mark.parametrize(
+        "flags, selection",
+        [
+            ([], "all"),
+            (["--rr-feature-selection", "all"], "all"),
+            (["--rr-feature-selection", "bonferroni"], "bonferroni"),
+            (["--rr-feature-selection", "1e-2"], "1e-2"),
+            (["--gnocchi-rr"], "bonferroni"),
+        ],
+    )
     def test_create_rr_training_set(
-        self, monkeypatch: pytest.MonkeyPatch, selection: Optional[str]
+        self, monkeypatch: pytest.MonkeyPatch, flags: List[str], selection: str
     ) -> None:
         """
         Test that ``--create-rr-training-set`` passes the features and folds and keeps the record.
@@ -888,8 +959,9 @@ class TestScriptResources:
         to carry the site features' ``rr_training_sites`` and the feature selection.
         With a cutoff, the features are those selected from the screen, after checking
         the screen is of these site features; by default, every feature in
-        ``RR_CONTEXT_FEATURES``. The site features are first checked against the
-        genomic features, before any other work.
+        ``RR_CONTEXT_FEATURES``. ``--gnocchi-rr`` selects at the Bonferroni cutoff.
+        The site features are first checked against the genomic features, before any
+        other work.
         """
         calls = []
         folds = []
@@ -902,8 +974,7 @@ class TestScriptResources:
         resources = self._run_main(
             monkeypatch,
             expected_models,
-            ["--create-rr-training-set"]
-            + (["--rr-feature-selection", selection] if selection else []),
+            ["--create-rr-training-set"] + flags,
             {
                 "prepare_regional_mutation_rate_training_ht": self._recorder(
                     calls, training_ht, order, "prepare"
@@ -920,7 +991,7 @@ class TestScriptResources:
         )
         res = resources.create_rr_training_set
         site_ht = res.rr_site_features_ht.ht.return_value
-        selected_all = selection in (None, "all")
+        selected_all = selection == "all"
         assert site_checks == [((site_ht, res.genomic_features_ht.ht.return_value), {})]
         assert order == (
             ["site", "prepare"]
@@ -944,7 +1015,7 @@ class TestScriptResources:
         assert calls == [((site_ht, features), {"fold_expr": "fold"})]
         training_ht.annotate_globals.assert_called_once_with(
             rr_training_sites=site_ht.index_globals.return_value.rr_training_sites,
-            rr_feature_selection=selection or "all",
+            rr_feature_selection=selection,
             rr_site_features_globals=site_ht.index_globals.return_value,
             rr_site_features_row_count=site_ht.count.return_value,
         )
@@ -999,22 +1070,29 @@ class TestScriptResources:
             expected_models.rr_feature_selection_arg(value)
 
     @pytest.mark.parametrize(
-        "penalties,fallback",
-        [(["0.1", "0.2"], RR_RIDGE_PENALTY), (["0"], 0.0), (["300"], 300.0)],
+        "flags, penalties, fallback",
+        [
+            ([], RR_RIDGE_PENALTIES, RR_RIDGE_PENALTY),
+            (["--rr-penalties", "0.1", "0.2"], [0.1, 0.2], RR_RIDGE_PENALTY),
+            (["--rr-penalties", "0"], [0.0], 0.0),
+            (["--rr-penalties", "300"], [300.0], 300.0),
+            (["--gnocchi-rr"], [0.0], 0.0),
+        ],
     )
     def test_tune_rr_penalty(
         self,
         monkeypatch: pytest.MonkeyPatch,
-        penalties: List[str],
+        flags: List[str],
+        penalties: List[float],
         fallback: float,
     ) -> None:
         """
         Test that ``--tune-rr-penalty`` tunes the given penalties and records its choice.
 
         The fallback penalty, used when no held-out sites can be scored, is
-        ``RR_RIDGE_PENALTY``, or the only penalty given. The training set is checked
-        against the site features, and its globals and row count are recorded for
-        ``--train-rr-models`` to check.
+        ``RR_RIDGE_PENALTY``, or the only penalty given (0 with ``--gnocchi-rr``).
+        The training set is checked against the site features, and its globals and
+        row count are recorded for ``--train-rr-models`` to check.
 
         Regression test: with ``--rr-penalties 0``, a ``--test`` run, which has no
         held-out sites, fit Gnocchi's recipe with ``RR_RIDGE_PENALTY``.
@@ -1027,7 +1105,7 @@ class TestScriptResources:
         resources = self._run_main(
             monkeypatch,
             expected_models,
-            ["--tune-rr-penalty", "--rr-penalties"] + penalties,
+            ["--tune-rr-penalty"] + flags,
             {
                 "tune_regional_mutation_rate_penalty": self._recorder(
                     tunes, tuning_ht, order, "tune"
@@ -1042,7 +1120,7 @@ class TestScriptResources:
         training_ht = res.rr_training_ht.ht.return_value
         assert checks == [((training_ht, res.rr_site_features_ht.ht.return_value), {})]
         assert order == ["check", "tune", "choose"]
-        assert tunes == [((training_ht, [float(p) for p in penalties]), {})]
+        assert tunes == [((training_ht, penalties), {})]
         assert chooses == [((tuning_ht, fallback), {})]
         tuning_ht.annotate_globals.assert_called_once_with(
             ridge_penalty=0.2,
@@ -1098,17 +1176,21 @@ class TestScriptResources:
             res.rr_models_ht.path, overwrite=False
         )
 
-    @pytest.mark.parametrize("skip_normalization", [False, True])
+    @pytest.mark.parametrize(
+        "flags, normalize",
+        [([], True), (["--skip-rr-normalization"], False), (["--gnocchi-rr"], False)],
+    )
     def test_compute_rr(
-        self, monkeypatch: pytest.MonkeyPatch, skip_normalization: bool
+        self, monkeypatch: pytest.MonkeyPatch, flags: List[str], normalize: bool
     ) -> None:
         """
         Test that ``--compute-rr`` passes the features, models and per-variant Table in order.
 
         Regression test: the suite still passed with the first two swapped. rr is
-        normalized unless ``--skip-rr-normalization`` is given. Before that, the site
-        features are checked against the genomic features, the training set against
-        the site features, and the models against the training set.
+        normalized unless ``--skip-rr-normalization`` or ``--gnocchi-rr`` is given.
+        Before that, the site features are checked against the genomic features, the
+        training set against the site features, and the models against the training
+        set.
         """
         calls = []
         site_checks = []
@@ -1119,8 +1201,7 @@ class TestScriptResources:
         resources = self._run_main(
             monkeypatch,
             expected_counts,
-            ["--compute-rr"]
-            + (["--skip-rr-normalization"] if skip_normalization else []),
+            ["--compute-rr"] + flags,
             {
                 "compute_rr_ht": self._recorder(calls, rr_ht, order, "compute"),
                 "check_rr_site_features_ht": self._recorder(
@@ -1158,7 +1239,7 @@ class TestScriptResources:
                     res.rr_models_ht.ht.return_value,
                     res.per_variant_apply_ht.ht.return_value,
                 ),
-                {"normalize": not skip_normalization},
+                {"normalize": normalize},
             )
         ]
         rr_ht.write.assert_called_once_with(res.regional_rr_ht.path, overwrite=False)

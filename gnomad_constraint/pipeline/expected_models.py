@@ -27,6 +27,7 @@ Then run expected_counts.py.
 
 import argparse
 import logging
+from typing import List, Tuple
 
 import hail as hl
 from gnomad.utils.constraint import (
@@ -49,6 +50,7 @@ from gnomad_constraint.resources.constants import (
     RR_CONTEXT_FEATURES,
     RR_FEATURE_SELECTION_ALL,
     RR_GENE_FLAGS_VERSION,
+    RR_GNOCCHI_POST_FIX,
     RR_RIDGE_PENALTIES,
     RR_RIDGE_PENALTY,
     RR_TRAINING_N_PARTITIONS,
@@ -116,6 +118,32 @@ def rr_feature_selection_arg(value: str) -> str:
             f" p-value cutoff in (0, 1], not {value!r}"
         )
     return value
+
+
+def get_rr_fit_settings(args: argparse.Namespace) -> Tuple[str, List[float]]:
+    """
+    Get the rr feature selection and ridge penalties, applying ``--gnocchi-rr``.
+
+    ``--gnocchi-rr`` is Gnocchi's recipe: features selected from the screen at its
+    Bonferroni cutoff, fit without a penalty. It sets both itself, so it can't be
+    combined with ``--rr-feature-selection`` or ``--rr-penalties``.
+
+    :param args: Parsed expected_models.py arguments.
+    :return: The feature selection (an ``--rr-feature-selection`` value) and the
+        penalties to tune.
+    """
+    if not args.gnocchi_rr:
+        return args.rr_feature_selection, args.rr_penalties
+    if (
+        args.rr_feature_selection != RR_FEATURE_SELECTION_ALL
+        or args.rr_penalties != RR_RIDGE_PENALTIES
+    ):
+        raise ValueError(
+            "--gnocchi-rr sets the feature selection and the ridge penalty itself, so"
+            " it can't be combined with --rr-feature-selection or --rr-penalties."
+        )
+
+    return RR_BONFERRONI_CUTOFF, [0.0]
 
 
 def check_rr_input_record(
@@ -237,6 +265,7 @@ def main(args: argparse.Namespace) -> None:
     # Generate both "plateau" and "coverage" models unless specified to skip the
     # coverage model.
     models = ["plateau", "coverage"] if not skip_coverage_model else ["plateau"]
+    rr_feature_selection, rr_penalties = get_rr_fit_settings(args)
 
     # Construct resources with paths for intermediate Tables generated in the pipeline.
     resources = constraint_res.get_constraint_resources(
@@ -246,7 +275,8 @@ def main(args: argparse.Namespace) -> None:
         models,
         directory_post_fix,
         path_post_fix,
-        rr_feature_screen=args.rr_feature_selection != RR_FEATURE_SELECTION_ALL,
+        rr_feature_screen=rr_feature_selection != RR_FEATURE_SELECTION_ALL,
+        rr_post_fix=RR_GNOCCHI_POST_FIX if args.gnocchi_rr else None,
     )
 
     try:
@@ -374,14 +404,14 @@ def main(args: argparse.Namespace) -> None:
             site_ht = res.rr_site_features_ht.ht()
             check_rr_site_features_ht(site_ht, res.genomic_features_ht.ht())
             features = RR_CONTEXT_FEATURES
-            if args.rr_feature_selection != RR_FEATURE_SELECTION_ALL:
+            if rr_feature_selection != RR_FEATURE_SELECTION_ALL:
                 screen_ht = res.rr_feature_screen_ht.ht()
                 check_rr_input_record(
                     screen_ht, site_ht, "rr_site_features", "--screen-rr-features"
                 )
-                features = select_rr_features(screen_ht, args.rr_feature_selection)
+                features = select_rr_features(screen_ht, rr_feature_selection)
                 logger.info(
-                    "Features selected by %s: %s", args.rr_feature_selection, features
+                    "Features selected by %s: %s", rr_feature_selection, features
                 )
                 no_features = sorted(set(RR_CONTEXT_FEATURES) - set(features))
                 if no_features:
@@ -397,7 +427,7 @@ def main(args: argparse.Namespace) -> None:
             # --compute-rr check the training set is of the current site features.
             ht = ht.annotate_globals(
                 rr_training_sites=site_ht.index_globals().rr_training_sites,
-                rr_feature_selection=args.rr_feature_selection,
+                rr_feature_selection=rr_feature_selection,
                 rr_site_features_globals=site_ht.index_globals(),
                 rr_site_features_row_count=site_ht.count(),
             )
@@ -405,19 +435,17 @@ def main(args: argparse.Namespace) -> None:
             logger.info("Done creating the rr training set.")
 
         if args.tune_rr_penalty:
-            logger.info("Tuning the rr ridge penalty over %s...", args.rr_penalties)
+            logger.info("Tuning the rr ridge penalty over %s...", rr_penalties)
             res = resources.tune_rr_penalty
             res.check_resource_existence()
 
             training_ht = res.rr_training_ht.ht()
             check_rr_training_ht(training_ht, res.rr_site_features_ht.ht())
-            ht = tune_regional_mutation_rate_penalty(training_ht, args.rr_penalties)
+            ht = tune_regional_mutation_rate_penalty(training_ht, rr_penalties)
             # With no held-out sites to score (as in --test), use RR_RIDGE_PENALTY,
             # unless only one penalty was asked for.
             default_penalty = (
-                args.rr_penalties[0]
-                if len(set(args.rr_penalties)) == 1
-                else RR_RIDGE_PENALTY
+                rr_penalties[0] if len(set(rr_penalties)) == 1 else RR_RIDGE_PENALTY
             )
             penalty = choose_regional_mutation_rate_penalty(ht, default_penalty)
             logger.info("Chosen ridge penalty: %s", penalty)
@@ -644,6 +672,20 @@ if __name__ == "__main__":
         ),
         type=rr_feature_selection_arg,
         default=RR_FEATURE_SELECTION_ALL,
+    )
+    rr_model_args.add_argument(
+        "--gnocchi-rr",
+        help=(
+            "Fit rr as Gnocchi did: the features --screen-rr-features selects at its"
+            " Bonferroni cutoff, fit with no ridge penalty. The training set, penalty"
+            " tuning, and models get a gnocchi path post-fix (RR_GNOCCHI_POST_FIX),"
+            " so they sit beside the default run's; the site features and screen are"
+            " shared. Pass it to --create-rr-training-set, --tune-rr-penalty and"
+            " --train-rr-models, and to expected_counts.py --compute-rr and"
+            " constraint_metrics.py --apply-regional-rr. Can't be combined with"
+            " --rr-feature-selection or --rr-penalties."
+        ),
+        action="store_true",
     )
     rr_model_args.add_argument(
         "--tune-rr-penalty",

@@ -31,7 +31,11 @@ from gnomad_constraint.pipeline.expected_models import (
     check_rr_training_ht,
     check_skip_coverage_model,
 )
-from gnomad_constraint.resources.constants import CURRENT_VERSION, VERSIONS
+from gnomad_constraint.resources.constants import (
+    CURRENT_VERSION,
+    RR_GNOCCHI_POST_FIX,
+    VERSIONS,
+)
 from gnomad_constraint.utils.constraint import (
     create_aggregated_expected_ht,
     create_per_variant_expected_ht,
@@ -177,6 +181,7 @@ def main(args: argparse.Namespace) -> None:
         models,
         directory_post_fix,
         path_post_fix,
+        rr_post_fix=RR_GNOCCHI_POST_FIX if args.gnocchi_rr else None,
     )
 
     try:
@@ -233,7 +238,8 @@ def main(args: argparse.Namespace) -> None:
                 features_ht,
                 models_ht,
                 res.per_variant_apply_ht.ht(),
-                normalize=not args.skip_rr_normalization,
+                # Gnocchi's rr wasn't normalized.
+                normalize=not (args.skip_rr_normalization or args.gnocchi_rr),
             )
             ht.write(res.regional_rr_ht.path, overwrite=overwrite)
             logger.info("Done computing rr.")
@@ -371,6 +377,15 @@ if __name__ == "__main__":
         help=(
             "With --compute-rr, leave rr as the models give it, as Gnocchi did,"
             " rather than normalizing it per context. The rr Table records which."
+        ),
+        action="store_true",
+    )
+    parser.add_argument(
+        "--gnocchi-rr",
+        help=(
+            "With --compute-rr, compute the rr of an expected_models.py --gnocchi-rr"
+            " run: from its models, left unnormalized as Gnocchi's was, into an rr"
+            " Table with a gnocchi path post-fix (RR_GNOCCHI_POST_FIX)."
         ),
         action="store_true",
     )
