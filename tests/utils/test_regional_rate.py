@@ -604,6 +604,11 @@ class TestComputeRrHt:
                     (20, "ENST2", True, "synonymous_variant", "ACG", 2.0),
                     (1500, "ENST3", True, "synonymous_variant", "AAA", 3.0),
                     (2500, "ENST4", True, "synonymous_variant", "AAA", 5.0),
+                    # Not normalization sites: a missense row, a RefSeq MANE Select
+                    # row, and a non-MANE row. They must not change AAA's factor.
+                    (1500, "ENST5", True, "missense_variant", "AAA", 50.0),
+                    (1500, "NM_3", True, "synonymous_variant", "AAA", 30.0),
+                    (10, "ENST6", False, "synonymous_variant", "AAA", 70.0),
                 ]
             ),
         )
@@ -624,7 +629,7 @@ class TestComputeRrHt:
             {"AAA": factor, "ACG": 1.0}
         )
         assert rr_globals.per_variant_apply_models_globals == hl.Struct(version="test")
-        assert rr_globals.per_variant_row_count == 4
+        assert rr_globals.per_variant_row_count == 7
         assert rr_globals.training_sites == hl.Struct(background_seed=0)
         assert rr_globals.no_model_contexts == [c for c in RR_CONTEXTS if c != "AAA"]
         assert rr_globals.non_converged_contexts == []

@@ -162,6 +162,24 @@ def check_rr_input_record(
         )
 
 
+def check_rr_training_ht(training_ht: hl.Table, site_ht: hl.Table) -> None:
+    """
+    Check that the rr training Table was made from the site features as they are now.
+
+    ``--create-rr-training-set`` records the site features' globals and row count
+    (:func:`check_rr_input_record`), so site features rebuilt since, without
+    rebuilding the training set, are caught.
+
+    :param training_ht: rr training Table, with ``rr_site_features_globals`` and
+        ``rr_site_features_row_count`` globals.
+    :param site_ht: rr site features Table, as read from disk.
+    :return: None.
+    """
+    check_rr_input_record(
+        training_ht, site_ht, "rr_site_features", "--create-rr-training-set"
+    )
+
+
 def get_rr_ridge_penalty(tuning_ht: hl.Table, training_ht: hl.Table) -> float:
     """
     Get the tuned ridge penalty, checking it was tuned on this rr training Table.
@@ -349,10 +367,13 @@ def main(args: argparse.Namespace) -> None:
                 site_ht, features, fold_expr=get_rr_fold_expr(site_ht.locus)
             )
             # gnomad_methods keeps only the features global, so carry the record of
-            # how the sites and features were chosen.
+            # how the sites and features were chosen. The tuning, the fit, and
+            # --compute-rr check the training set is of the current site features.
             ht = ht.annotate_globals(
                 rr_training_sites=site_ht.index_globals().rr_training_sites,
                 rr_feature_selection=args.rr_feature_selection,
+                rr_site_features_globals=site_ht.index_globals(),
+                rr_site_features_row_count=site_ht.count(),
             )
             ht.write(res.rr_training_ht.path, overwrite=overwrite)
             logger.info("Done creating the rr training set.")
@@ -363,6 +384,7 @@ def main(args: argparse.Namespace) -> None:
             res.check_resource_existence()
 
             training_ht = res.rr_training_ht.ht()
+            check_rr_training_ht(training_ht, res.rr_site_features_ht.ht())
             ht = tune_regional_mutation_rate_penalty(training_ht, args.rr_penalties)
             # With no held-out sites to score (as in --test), use RR_RIDGE_PENALTY,
             # unless only one penalty was asked for.
@@ -387,15 +409,19 @@ def main(args: argparse.Namespace) -> None:
             res.check_resource_existence()
             tuning_ht = res.rr_penalty_tuning_ht.ht()
             training_ht = res.rr_training_ht.ht()
+            check_rr_training_ht(training_ht, res.rr_site_features_ht.ht())
             penalty = get_rr_ridge_penalty(tuning_ht, training_ht)
             logger.info("Training the rr models (ridge penalty %s)...", penalty)
 
             # The fit records the penalty in a ridge_penalty global.
             ht = fit_regional_mutation_rate_models(training_ht, penalty)
             training_globals = training_ht.index_globals()
+            # --compute-rr checks the models are of the current training set.
             ht = ht.annotate_globals(
                 rr_training_sites=training_globals.rr_training_sites,
                 rr_feature_selection=training_globals.rr_feature_selection,
+                rr_training_globals=training_globals,
+                rr_training_row_count=training_ht.count(),
             )
             ht.write(res.rr_models_ht.path, overwrite=overwrite)
             logger.info("Done training the rr models.")

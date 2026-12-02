@@ -421,10 +421,12 @@ Identical pipeline-parameter globals as `per_variant_expected.ht`. With
 `--apply-regional-rr`, also `regional_rr_globals`, a copy of the rr Table's
 `rr_globals`: `ridge_penalty: float64` (ridge penalty of the rr models),
 `feature_selection: str` (how their features were chosen, §17), `normalized: bool`
-(whether rr was normalized), `normalization_factors: dict<str, float64>`
-(per-context factor rr was divided by; empty when it wasn't normalized),
-`training_sites: struct` (how the rr training sites were chosen, §16),
-`per_variant_apply_models_globals: struct` (the `apply_models_globals` of the
+(whether rr was normalized),
+`normalization_factors: dict<str, float64>` (per-context factor rr was divided by;
+empty when it wasn't normalized), `training_sites: struct` (how the rr training
+sites were chosen, §16), `no_model_contexts: array<str>` and
+`non_converged_contexts: array<str>` (contexts with no model, or whose model didn't
+converge, which get rr 1), `per_variant_apply_models_globals: struct` (the `apply_models_globals` of the
 per-variant expected Table rr was normalized on) and `per_variant_row_count: int64`
 (that Table's row count); `--apply-regional-rr` stops with an error if either differs
 from the per-variant expected Table being aggregated.
@@ -739,8 +741,8 @@ the `--import-dnms` and `--import-genomic-features` steps of
 [prepare_data.py](../pipeline/prepare_data.py) (§14-15), the rr model steps of
 [expected_models.py](../pipeline/expected_models.py) (§16-19, and the optional
 feature screen, §21), and `--compute-rr` in
-[expected_counts.py](../pipeline/expected_counts.py) (§20). Only the training,
-penalty tuning, model, and rr Tables (§17-20) have globals.
+[expected_counts.py](../pipeline/expected_counts.py) (§20). Only the two imports
+(§14-15) have no globals.
 
 The genomic feature columns are named `{feature}_{scale}` for the 13 features in
 `GENOMIC_FEATURES` (`dist2telo, dist2cent, GC_content, LCR, SINE, LINE,
@@ -861,6 +863,10 @@ rr training set: the site features (§16) prepared for the models by
   CpG contexts), or a p-value cutoff. Carried to the models (§19), the rr Table (§20,
   as `rr_globals.feature_selection`), and the release
   (`regional_rr_params.feature_selection`).
+- `rr_site_features_globals: struct`, `rr_site_features_row_count: int32` — the
+  globals and row count of the site features (§16) the training set was made from.
+  `--tune-rr-penalty`, `--train-rr-models` and `--compute-rr` stop with an error if
+  the site features differ, since they were then rebuilt after the training set.
 
 ### Rows
 - `locus: locus<GRCh38>` — key.
@@ -930,6 +936,10 @@ features, so a window's linear predictor is `intercept + sum(coefs * (x - mean) 
   `fit_regional_mutation_rate_models`.
 - `rr_training_sites: struct` — copied from the training set (§16).
 - `rr_feature_selection: str` — copied from the training set (§17).
+- `rr_training_globals: struct`, `rr_training_row_count: int32` — the globals and
+  row count of the training set (§17) the models were fit on. `--compute-rr` stops
+  with an error if the training set differs, since it was then rebuilt after the
+  models.
 
 A context whose fit didn't converge has `converged` False; `--compute-rr` gives it
 rr 1 and logs a warning naming it.

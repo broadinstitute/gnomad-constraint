@@ -360,16 +360,24 @@ RR_RIDGE_PENALTY = 2000.0
 """
 Ridge penalty used when ``--tune-rr-penalty`` has no held-out sites to score.
 
-About the per-site penalty of 0.3 that the analysis behind the rr chose, at the
-median context's ~6,600 training sites per fold.
-
-In a ``--test`` run only chr20 has features (chrX and chrY have none), so there is
-no other chromosome to hold out. When ``--rr-penalties`` has a single value, such as
-0 for Gnocchi's unpenalized fit, that value is used instead.
+The penalty the tuning chose on the v4.1.3 training set (438,204 sites), inside
+``RR_RIDGE_PENALTIES``. In a ``--test`` run only chr20 has features (chrX and chrY
+have none), so there is no other chromosome to hold out. When ``--rr-penalties``
+has a single value, such as 0 for Gnocchi's unpenalized fit, that value is used
+instead.
 """
 
 RR_BACKGROUND_FRACTION = 0.05
-"""Fraction of non-mutated synonymous sites sampled as the rr training background."""
+"""
+Fraction of non-mutated synonymous sites sampled as the rr training background.
+
+This sets the DNM share of each context's training sites, and rr is compressed
+toward 1 by about that share (``ave``; see the note on
+``regional_mutation_rate_expr`` in gnomad_methods and §19 of the resources
+README). DNMs are 20-50% of the CpG contexts' sites, so changing the fraction moves
+CpG rr most: doubling it would move ACG's 95th-percentile rr from about 1.14 to
+1.19, from the analysis run's row counts.
+"""
 
 RR_BACKGROUND_SEED = 0
 """Seed used when sampling the non-mutated rr training background."""
