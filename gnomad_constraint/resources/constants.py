@@ -342,11 +342,10 @@ RR_RIDGE_PENALTIES = [100.0, 200.0, 500.0, 1000.0, 2000.0, 5000.0, 10000.0]
 """
 Ridge penalties tried by ``expected_models.py --tune-rr-penalty``.
 
-For each context class in ``RR_PENALTY_CLASSES``, the step picks the penalty with
-the lowest held-out log loss of models fit on odd chromosomes and scored on even
-ones, and vice versa, summed over the class's contexts. Each of those models is fit
-on about half the training sites, and ``--train-rr-models`` refits on all of them
-with each class's chosen penalty.
+The step picks the penalty with the lowest held-out log loss of models fit on odd
+chromosomes and scored on even ones, and vice versa, summed over contexts. Each of
+those models is fit on about half the training sites, and ``--train-rr-models``
+refits on all of them with the chosen penalty.
 
 The penalty is on the summed log loss of each context's training sites: it is the
 precision of a Gaussian prior on the coefficients of the standardized features, the
@@ -357,28 +356,15 @@ covers the per-site penalties of 0.05 to 1.0 that the analysis behind the rr tri
 little past both ends, since contexts have ~2,200 to ~19,500 sites per fold.
 """
 
-RR_PENALTY_CLASSES = {
-    "cpg": CPG_CONTEXTS,
-    "non_cpg": [c for c in RR_CONTEXTS if c not in CPG_CONTEXTS],
-}
+RR_RIDGE_PENALTY = 2000.0
 """
-Context classes whose rr models each get their own ridge penalty.
+Ridge penalty used when ``--tune-rr-penalty`` has no held-out sites to score.
 
-CpG contexts have fewer training sites than the others, and DNMs are a larger share
-of them, so a penalty shared with the other contexts doesn't suit them: on the
-v4.1.3 training set (438,204 sites), tuning over ``RR_RIDGE_PENALTIES`` chose 1000
-for the CpG contexts alone and 2000 for the others.
-"""
-
-RR_RIDGE_PENALTY = {"cpg": 1000.0, "non_cpg": 2000.0}
-"""
-Ridge penalty of each class in ``RR_PENALTY_CLASSES`` when it can't be tuned.
-
-These are the penalties the tuning chose on the v4.1.3 training set. They are used
-when ``--tune-rr-penalty`` has no held-out sites of a class to score: in a
-``--test`` run only chr20 has features (chrX and chrY have none), so there is no
-other chromosome to hold out. When ``--rr-penalties`` has a single value, such as 0
-for Gnocchi's unpenalized fit, that value is used for every class instead.
+The penalty the tuning chose on the v4.1.3 training set (438,204 sites), inside
+``RR_RIDGE_PENALTIES``. In a ``--test`` run only chr20 has features (chrX and chrY
+have none), so there is no other chromosome to hold out. When ``--rr-penalties``
+has a single value, such as 0 for Gnocchi's unpenalized fit, that value is used
+instead.
 """
 
 RR_BACKGROUND_FRACTION = 0.05

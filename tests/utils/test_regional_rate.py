@@ -5,24 +5,16 @@ from typing import Optional, Sequence
 import hail as hl
 import numpy as np
 import pytest
-from gnomad.utils.constraint import (
-    MODELS_HT_SCHEMA,
-    fit_regional_mutation_rate_models,
-    prepare_regional_mutation_rate_training_ht,
-)
+from gnomad.utils.constraint import MODELS_HT_SCHEMA
 
 from gnomad_constraint.resources.constants import (
-    CPG_CONTEXTS,
     GENOMIC_FEATURE_COLUMNS,
     RR_CONTEXT_FEATURES,
     RR_CONTEXTS,
-    RR_PENALTY_CLASSES,
 )
 from gnomad_constraint.utils.regional_rate import (
-    choose_rr_penalties,
     compute_rr_ht,
     create_rr_site_features_ht,
-    fit_rr_models,
     get_rr_fold_expr,
     get_rr_normalization_sites_ht,
     remove_qc_flagged_genes,
@@ -515,122 +507,6 @@ class TestSelectRrFeatures:
                 select_rr_features(screen_ht, "bonferroni")
 
 
-class TestRrPenaltyClasses:
-    """Test the RR_PENALTY_CLASSES constant."""
-
-    def test_classes_split_the_contexts(self) -> None:
-        """Test that every rr context is in exactly one class, and CpG ones together."""
-        contexts = [c for cs in RR_PENALTY_CLASSES.values() for c in cs]
-        assert sorted(contexts) == sorted(RR_CONTEXTS)
-        assert RR_PENALTY_CLASSES["cpg"] == CPG_CONTEXTS
-
-
-def _tuning_ht(rows: list) -> hl.Table:
-    """Return a tuning Table of (penalty, context, fold, log loss) rows."""
-    return hl.Table.parallelize(
-        [
-            {
-                "penalty": p,
-                "context": c,
-                "fold": f,
-                "n_test": 10,
-                "log_loss": loss,
-                "converged": True,
-            }
-            for p, c, f, loss in rows
-        ],
-        hl.tstruct(
-            penalty=hl.tfloat64,
-            context=hl.tstr,
-            fold=hl.tstr,
-            n_test=hl.tint64,
-            log_loss=hl.tfloat64,
-            converged=hl.tbool,
-        ),
-        key=["penalty", "context", "fold"],
-    )
-
-
-class TestChooseRrPenalties:
-    """Test the choose_rr_penalties function."""
-
-    def test_each_class_is_chosen_on_its_own_contexts(self) -> None:
-        """
-        Test that each class's penalty is chosen by its own contexts' loss.
-
-        ACG (CpG) is best at 1 and AAA at 10. Summed over both, 10 would win, so a
-        shared penalty would give ACG 10.
-        """
-        ht = _tuning_ht(
-            [
-                (1.0, "ACG", "odd", 5.0),
-                (10.0, "ACG", "odd", 6.0),
-                (1.0, "AAA", "odd", 9.0),
-                (10.0, "AAA", "odd", 7.0),
-            ]
-        )
-        assert choose_rr_penalties(ht, {"cpg": 3.0, "non_cpg": 3.0}) == {
-            "cpg": 1.0,
-            "non_cpg": 10.0,
-        }
-
-    def test_class_with_no_held_out_sites_gets_its_default(self) -> None:
-        """Test that a class with nothing scored gets its default penalty."""
-        ht = _tuning_ht([(1.0, "AAA", "odd", 9.0), (10.0, "AAA", "odd", 7.0)])
-        assert choose_rr_penalties(ht, {"cpg": 3.0, "non_cpg": 4.0}) == {
-            "cpg": 3.0,
-            "non_cpg": 10.0,
-        }
-
-
-class TestFitRrModels:
-    """Test the fit_rr_models function."""
-
-    @staticmethod
-    def _training_ht() -> hl.Table:
-        """Return prepared training rows of ACG (CpG) and AAA with features a and b."""
-        rng = np.random.default_rng(0)
-        rows = []
-        for context in ["ACG", "AAA"]:
-            a, b = rng.normal(size=500), rng.normal(size=500)
-            y = rng.random(500) < 1 / (1 + np.exp(-(-1 + 0.8 * a - 0.5 * b)))
-            rows += [
-                {"y": int(y[i]), "a": a[i], "b": b[i], "context": context}
-                for i in range(500)
-            ]
-        ht = hl.Table.parallelize(
-            rows, hl.tstruct(y=hl.tint32, a=hl.tfloat64, b=hl.tfloat64, context=hl.tstr)
-        )
-        return prepare_regional_mutation_rate_training_ht(
-            ht, {"ACG": ["a", "b"], "AAA": ["a", "b"]}
-        )
-
-    def test_each_class_is_fit_with_its_penalty(self) -> None:
-        """
-        Test that each context's model is its fit alone at its class's penalty.
-
-        The penalties are far apart, so a context fit with the other class's penalty
-        gets other coefficients. The models record every class's penalty.
-        """
-        training_ht = self._training_ht()
-        penalties = {"cpg": 5.0, "non_cpg": 500.0}
-        models_ht = fit_rr_models(training_ht, penalties)
-        assert hl.eval(models_ht.ridge_penalty) == penalties
-        models = {m.context: m for m in models_ht.collect()}
-        assert sorted(models) == ["AAA", "ACG"]
-        for context, penalty in [("ACG", 5.0), ("AAA", 500.0)]:
-            alone = fit_regional_mutation_rate_models(
-                training_ht.filter(training_ht.context == context), penalty
-            ).collect()
-            expected = [m for m in alone if m.context == context][0]
-            assert models[context].coefs == pytest.approx(expected.coefs)
-            assert models[context].intercept == pytest.approx(expected.intercept)
-        other = fit_regional_mutation_rate_models(
-            training_ht.filter(training_ht.context == "ACG"), 500.0
-        ).collect()[0]
-        assert models["ACG"].coefs != pytest.approx(other.coefs)
-
-
 class TestGetRrNormalizationSitesHt:
     """Test the get_rr_normalization_sites_ht function."""
 
@@ -679,7 +555,7 @@ class TestComputeRrHt:
         context_feature: Optional[dict] = None, non_converged: Sequence[str] = ()
     ) -> hl.Table:
         """
-        Return models with rate ``expit(x - 1) / 0.5`` of one feature.
+        Return models with rate ``expit(x - 1) / 0.5`` of one feature, penalty 0.3.
 
         :param context_feature: Each model's context and feature. Default is one AAA
             model of ``a``.
@@ -705,7 +581,7 @@ class TestComputeRrHt:
             key="context",
         )
         return ht.annotate_globals(
-            ridge_penalty={"cpg": 1000.0, "non_cpg": 2000.0},
+            ridge_penalty=0.3,
             rr_training_sites=hl.struct(background_seed=0),
             rr_feature_selection="all",
         )
@@ -746,7 +622,7 @@ class TestComputeRrHt:
         assert (1 * rr[1]["AAA"] + 3 * rr[1001]["AAA"]) / 4 == pytest.approx(1.0)
         assert rr[1]["ACG"] == 1.0
         rr_globals = hl.eval(ht.rr_globals)
-        assert rr_globals.ridge_penalty == {"cpg": 1000.0, "non_cpg": 2000.0}
+        assert rr_globals.ridge_penalty == 0.3
         assert rr_globals.feature_selection == "all"
         assert rr_globals.normalized
         assert rr_globals.normalization_factors == pytest.approx(

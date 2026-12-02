@@ -18,21 +18,21 @@ prepare_data.py outputs:
       own, for Gnocchi's feature selection (--rr-feature-selection).
     - --create-rr-training-set: prepare the sites for the models: each site's
       label, context, chromosome fold, and its context's features.
-    - --tune-rr-penalty: choose the ridge penalty of each context class (CpG and
-      the rest) by the held-out log loss of chromosome-split models.
-    - --train-rr-models: fit the per-context rr models, each with its class's
-      penalty.
+    - --tune-rr-penalty: choose the ridge penalty by the held-out log loss of
+      chromosome-split models.
+    - --train-rr-models: fit the per-context rr models.
 
 Then run expected_counts.py.
 """
 
 import argparse
 import logging
-from typing import Dict
 
 import hail as hl
 from gnomad.utils.constraint import (
     build_models,
+    choose_regional_mutation_rate_penalty,
+    fit_regional_mutation_rate_models,
     prepare_regional_mutation_rate_training_ht,
     screen_regional_mutation_rate_features,
     tune_regional_mutation_rate_penalty,
@@ -49,7 +49,6 @@ from gnomad_constraint.resources.constants import (
     RR_CONTEXT_FEATURES,
     RR_FEATURE_SELECTION_ALL,
     RR_GENE_FLAGS_VERSION,
-    RR_PENALTY_CLASSES,
     RR_RIDGE_PENALTIES,
     RR_RIDGE_PENALTY,
     RR_TRAINING_N_PARTITIONS,
@@ -60,9 +59,7 @@ from gnomad_constraint.utils.constraint import (
     create_training_set,
 )
 from gnomad_constraint.utils.regional_rate import (
-    choose_rr_penalties,
     create_rr_site_features_ht,
-    fit_rr_models,
     get_rr_fold_expr,
     select_rr_features,
 )
@@ -183,25 +180,22 @@ def check_rr_training_ht(training_ht: hl.Table, site_ht: hl.Table) -> None:
     )
 
 
-def get_rr_ridge_penalties(
-    tuning_ht: hl.Table, training_ht: hl.Table
-) -> Dict[str, float]:
+def get_rr_ridge_penalty(tuning_ht: hl.Table, training_ht: hl.Table) -> float:
     """
-    Get the tuned ridge penalties, checking they were tuned on this rr training Table.
+    Get the tuned ridge penalty, checking it was tuned on this rr training Table.
 
     ``--tune-rr-penalty`` records the training Table's globals and row count
     (:func:`check_rr_input_record`), so a training Table rebuilt since, with other
     sites or another ``--rr-feature-selection``, is caught.
 
-    :param tuning_ht: Penalty tuning Table with ``ridge_penalty`` (each context
-        class's penalty), ``rr_training_globals``, and ``rr_training_row_count``
-        globals.
+    :param tuning_ht: Penalty tuning Table with ``ridge_penalty``,
+        ``rr_training_globals``, and ``rr_training_row_count`` globals.
     :param training_ht: rr training Table, as read from disk.
-    :return: Dictionary of context class to its tuned ridge penalty.
+    :return: The tuned ridge penalty.
     """
     check_rr_input_record(tuning_ht, training_ht, "rr_training", "--tune-rr-penalty")
 
-    return dict(hl.eval(tuning_ht.ridge_penalty))
+    return hl.eval(tuning_ht.ridge_penalty)
 
 
 def main(args: argparse.Namespace) -> None:
@@ -394,16 +388,16 @@ def main(args: argparse.Namespace) -> None:
             ht = tune_regional_mutation_rate_penalty(training_ht, args.rr_penalties)
             # With no held-out sites to score (as in --test), use RR_RIDGE_PENALTY,
             # unless only one penalty was asked for.
-            default_penalties = (
-                {name: args.rr_penalties[0] for name in RR_PENALTY_CLASSES}
+            default_penalty = (
+                args.rr_penalties[0]
                 if len(set(args.rr_penalties)) == 1
                 else RR_RIDGE_PENALTY
             )
-            penalties = choose_rr_penalties(ht, default_penalties)
-            logger.info("Chosen ridge penalties: %s", penalties)
-            # --train-rr-models checks the penalties were tuned on its training Table.
+            penalty = choose_regional_mutation_rate_penalty(ht, default_penalty)
+            logger.info("Chosen ridge penalty: %s", penalty)
+            # --train-rr-models checks the penalty was tuned on its training Table.
             ht = ht.annotate_globals(
-                ridge_penalty=hl.literal(penalties, hl.tdict(hl.tstr, hl.tfloat64)),
+                ridge_penalty=penalty,
                 rr_training_globals=training_ht.index_globals(),
                 rr_training_row_count=training_ht.count(),
             )
@@ -416,11 +410,11 @@ def main(args: argparse.Namespace) -> None:
             tuning_ht = res.rr_penalty_tuning_ht.ht()
             training_ht = res.rr_training_ht.ht()
             check_rr_training_ht(training_ht, res.rr_site_features_ht.ht())
-            penalties = get_rr_ridge_penalties(tuning_ht, training_ht)
-            logger.info("Training the rr models (ridge penalties %s)...", penalties)
+            penalty = get_rr_ridge_penalty(tuning_ht, training_ht)
+            logger.info("Training the rr models (ridge penalty %s)...", penalty)
 
-            # The fit records the penalties in a ridge_penalty global.
-            ht = fit_rr_models(training_ht, penalties)
+            # The fit records the penalty in a ridge_penalty global.
+            ht = fit_regional_mutation_rate_models(training_ht, penalty)
             training_globals = training_ht.index_globals()
             # --compute-rr checks the models are of the current training set.
             ht = ht.annotate_globals(
@@ -628,19 +622,17 @@ if __name__ == "__main__":
     rr_model_args.add_argument(
         "--tune-rr-penalty",
         help=(
-            "Choose the ridge penalty of the rr models of each context class in"
-            " RR_PENALTY_CLASSES (CpG and the rest): the penalty in --rr-penalties"
+            "Choose the ridge penalty of the rr models: the penalty in --rr-penalties"
             " with the lowest held-out log loss of models fit on odd chromosomes and"
-            " scored on even ones, and vice versa, summed over the class's contexts."
+            " scored on even ones, and vice versa, summed over contexts."
         ),
         action="store_true",
     )
     rr_model_args.add_argument(
         "--rr-penalties",
         help=(
-            "Ridge penalties tried by --tune-rr-penalty for each context class in"
-            " RR_PENALTY_CLASSES, on the summed log loss of each context's training"
-            " sites (see RR_RIDGE_PENALTIES). With one penalty,"
+            "Ridge penalties tried by --tune-rr-penalty, on the summed log loss of each"
+            " context's training sites (see RR_RIDGE_PENALTIES). With one penalty,"
             " that penalty is used even when no held-out sites can be scored (as in"
             " --test), where several fall back to RR_RIDGE_PENALTY. Default is"
             f" {RR_RIDGE_PENALTIES}."

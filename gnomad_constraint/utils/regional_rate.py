@@ -10,8 +10,6 @@ from typing import Dict, List, Optional
 
 import hail as hl
 from gnomad.utils.constraint import (
-    choose_regional_mutation_rate_penalty,
-    fit_regional_mutation_rate_models,
     normalize_regional_mutation_rate_expr,
     regional_mutation_rate_expr,
     regional_mutation_rate_normalization_factors_agg_expr,
@@ -26,7 +24,6 @@ from gnomad_constraint.resources.constants import (
     RR_CONTEXT_FEATURES,
     RR_CONTEXTS,
     RR_FEATURE_SELECTION_ALPHA,
-    RR_PENALTY_CLASSES,
 )
 from gnomad_constraint.utils.constraint import get_transcript_filter_expr
 
@@ -271,93 +268,6 @@ def select_rr_features(screen_ht: hl.Table, cutoff: str) -> Dict[str, List[str]]
     return selected
 
 
-def _context_class_expr(
-    context_expr: hl.expr.StringExpression, contexts: List[str]
-) -> hl.expr.BooleanExpression:
-    """
-    Get whether each context is one of a context class's contexts.
-
-    :param context_expr: Context of each row.
-    :param contexts: The class's contexts.
-    :return: Whether the row's context is in the class.
-    """
-    return hl.literal(set(contexts)).contains(context_expr)
-
-
-def choose_rr_penalties(
-    tuning_ht: hl.Table, default_penalties: Dict[str, float]
-) -> Dict[str, float]:
-    """
-    Choose the ridge penalty of each context class in ``RR_PENALTY_CLASSES``.
-
-    Each class's penalty is the one with the lowest held-out log loss summed over its
-    contexts and folds, by ``choose_regional_mutation_rate_penalty`` from
-    gnomad_methods on the class's rows of the tuning Table, or its default when none
-    of its held-out sites could be scored.
-
-    :param tuning_ht: Held-out log loss per penalty, context, and fold, from
-        ``tune_regional_mutation_rate_penalty``.
-    :param default_penalties: Penalty of each class used when its held-out sites
-        can't be scored.
-    :return: Dictionary of class to chosen ridge penalty.
-    """
-    penalties = {}
-    for name, contexts in RR_PENALTY_CLASSES.items():
-        logger.info("Choosing the ridge penalty of the %s contexts...", name)
-        penalties[name] = choose_regional_mutation_rate_penalty(
-            tuning_ht.filter(_context_class_expr(tuning_ht.context, contexts)),
-            default_penalties[name],
-        )
-
-    return penalties
-
-
-def fit_rr_models(training_ht: hl.Table, penalties: Dict[str, float]) -> hl.Table:
-    """
-    Fit each context's rr model with the ridge penalty of its context class.
-
-    The contexts of each class in ``RR_PENALTY_CLASSES`` are fit with
-    ``fit_regional_mutation_rate_models`` from gnomad_methods at the class's penalty,
-    and the models are combined. Each context's model is fit on its own sites only,
-    so these are the models every context would get from one fit with its class's
-    penalty.
-
-    :param training_ht: rr training Table, from
-        ``prepare_regional_mutation_rate_training_ht``.
-    :param penalties: Ridge penalty of each class.
-    :return: rr models Table keyed by ``context`` (gnomad_methods'
-        ``MODELS_HT_SCHEMA``), with a ``ridge_penalty`` global, the dictionary of
-        class to penalty.
-    """
-    features = hl.eval(training_ht.features)
-    models = []
-    for name, contexts in RR_PENALTY_CLASSES.items():
-        ht = training_ht.filter(_context_class_expr(training_ht.context, contexts))
-        if isinstance(features, dict):
-            # Only this class's contexts, so the others aren't logged as having no
-            # model.
-            ht = ht.annotate_globals(
-                features=hl.literal(
-                    {c: f for c, f in features.items() if c in contexts},
-                    training_ht.features.dtype,
-                )
-            )
-        logger.info(
-            "Fitting the rr models of the %s contexts (ridge penalty %s)...",
-            name,
-            penalties[name],
-        )
-        models.append(fit_regional_mutation_rate_models(ht, penalties[name]))
-
-    return (
-        models[0]
-        .union(*models[1:])
-        .annotate_globals(
-            ridge_penalty=hl.literal(penalties, hl.tdict(hl.tstr, hl.tfloat64))
-        )
-    )
-
-
 def get_rr_normalization_sites_ht(per_variant_ht: hl.Table) -> hl.Table:
     """
     Get the sites rr is normalized on: the exome synonymous Ensembl MANE Select sites.
@@ -403,9 +313,8 @@ def compute_rr_ht(
     Gnocchi's was, and no normalization factors are computed.
 
     :param features_ht: Genomic feature Table keyed by ``interval``.
-    :param models_ht: rr models Table with ``ridge_penalty`` (each context class's
-        penalty, from :func:`fit_rr_models`), ``rr_training_sites``, and
-        ``rr_feature_selection`` globals.
+    :param models_ht: rr models Table with ``ridge_penalty``, ``rr_training_sites``,
+        and ``rr_feature_selection`` globals.
     :param per_variant_ht: Per-variant expected Table to normalize on, with an
         ``apply_models_globals`` global (see :func:`get_rr_normalization_sites_ht`),
         as read from disk, so counting its rows reads only metadata.
