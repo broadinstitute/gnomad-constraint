@@ -21,6 +21,46 @@
   "all": 18406,
   "core": 17027
  },
+ "plateau_fit": {
+  "non-CpG": {
+   "line": [
+    0.031,
+    43740000.0
+   ],
+   "curve a, b (mu in 1e-8)": [
+    0.0042,
+    0.61375
+   ],
+   "intercept share of the least mutable 5%": 0.417,
+   "highest line prediction": 0.529,
+   "highest curve prediction": 0.505
+  },
+  "CpG": {
+   "line": [
+    0.5968,
+    3284000.0
+   ],
+   "curve a, b (mu in 1e-8)": [
+    0.40549,
+    0.30593
+   ],
+   "intercept share of the least mutable 5%": 0.922,
+   "highest line prediction": 1.06,
+   "highest curve prediction": 0.991
+  },
+  "CpG O/E by methylation": {
+   "line": {
+    "0": 0.946,
+    "1": 1.019,
+    "2": 0.964
+   },
+   "curve": {
+    "0": 1.008,
+    "1": 0.947,
+    "2": 1.006
+   }
+  }
+ },
  "plateau": {
   "line, non-CpG": {
    "0.08-0.13": 0.879,

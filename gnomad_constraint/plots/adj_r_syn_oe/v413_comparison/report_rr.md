@@ -47,8 +47,8 @@ All the differences from the run without rr come from the rr factor on expected 
 Synonymous fit of each variant: [§2 / Fig. 3](#s2), [noise and outliers / Fig. 4](#s2-1),
 [outliers against v2.1.1 / Fig. 5, 6](#s2-2), [where the excess left after ridge sits /
 Fig. 7-10](#s2-3), [s_het / Fig. 11](#s2-4), [gene lists / Fig. 12](#s2-5),
-[known genes / Fig. 13](#s3), [ridge with a saturating plateau curve / Fig. 14](#s4),
-[the curve in the mu calibration report / Figs. 15-20](#s4-1).
+[known genes / Fig. 13](#s3), [ridge with a saturating plateau curve / Figs. 14-15](#s4),
+[the curve in the mu calibration report / Figs. 16-21](#s4-1).
 
 ## Summary
 
@@ -563,6 +563,30 @@ same high-coverage training sites.
 
 <a id="fig14"></a>
 
+![The v4.1.3 plateau fits: straight line and saturating curve, non-CpG and CpG](figures/rr/fig14_plateau_fits.png)
+
+*Data: the v4.1.3 high-coverage synonymous training sites on the autosomes and PARs, one
+point per context (89 non-CpG, 12 CpG); the straight lines are the release's (refit
+unweighted, as gnomad_methods fits them) and the curves are the ones the ridge + curve run
+uses. c: O/E relative to all these sites under each fit, with Poisson 95% CIs. The same
+plots as the mu calibration report's [Figs. 4 and 5](../mu_calibration/report.md#fig4),
+for v4.1.3 only.*
+
+- **a. Non-CpG: the line starts too high.** Its intercept is 0.031, 42% of the expected
+  count of the least mutable 5% of sites, while the curve starts at 0.004 and bends with
+  the points: the line runs above the least mutable contexts and below the middle ones.
+  The point at 0 is ACT C>A, which has only 2 possible sites but counts as much as any
+  other context in the unweighted fit ([fixes report §2](report_v413_fixes.md#s2)).
+- **b. CpG: the line starts at 0.60 and passes 1** above μ ≈ 12 × 10⁻⁸ (shaded), so its
+  highest prediction, 1.06, is more variants than there are sites. The curve stays under
+  1 (highest 0.99).
+- **c. The curve fixes CpG methylation levels 0 and 2 but not 1.** CpG O/E goes from
+  0.946, 1.019 and 0.964 under the line to 1.008, 0.947 and 1.006 under the curve: one
+  curve through all CpG contexts runs above the methylation-1 contexts, which sit between
+  the other two levels.
+
+<a id="fig15"></a>
+
 ![Ridge with and without a saturating plateau curve](figures/rr/fig14_ridge_sat.png)
 
 *Data: a: the v4.1.3 autosomal high-coverage training contexts, pooled into mutation-rate
@@ -625,7 +649,7 @@ control genes: 0.156 without rr and 0.161 with it under the line, −0.013 and �
 the curve), so they describe the ridge + curve run too. "Released lines" in them means
 v4.1.3 without rr.
 
-<a id="fig15"></a>
+<a id="fig16"></a>
 
 ![Each context's synonymous O/E along the ranking by mutation rate, under the straight lines and the curves](../mu_calibration/figures/fig6_calibration.png)
 
@@ -638,9 +662,9 @@ c, d by μ on a log scale. Line: O/E of all sites near each point (mu calibratio
   1.1 in the middle. **b, d. Under the curves it is close to flat** (0.97-1.00 at both
   ends).
 - **Most of the spread left is between substitution types at the same μ**, not along μ:
-  the offsets of Fig. 14c.
+  the offsets of Fig. 15c.
 
-<a id="fig16"></a>
+<a id="fig17"></a>
 
 ![Cumulative O/E of the least mutable sites under the straight lines and the curves, and what they are made of](../mu_calibration/figures/fig7_cumulative_substitution_linear.png)
 
@@ -651,7 +675,7 @@ being added, b the share of each type in the first q% ([Fig. 7](../mu_calibratio
   the curves.** The shortfall narrows as more mutable contexts come in.
 - **b. The first 5% are all A>T and A>C sites**, so D(−μ) is a test of those two types.
 
-<a id="fig17"></a>
+<a id="fig18"></a>
 
 ![D at every cutoff in three releases, the cumulative observed-minus-expected gap, and how much of the context spread is a function of μ](../mu_calibration/figures/fig10_continuous.png)
 
@@ -664,7 +688,7 @@ lines ([Fig. 10](../mu_calibration/report.md#fig10)).*
   variants, and a smooth function of μ explains 24% of the context spread in v4.1.3 (7%
   in v2.1.1).
 
-<a id="fig18"></a>
+<a id="fig19"></a>
 
 ![Missense against synonymous O/E along the ranking by μ, under the lines and the curves, and missense against synonymous per context](../mu_calibration/figures/fig12_missense.png)
 
@@ -678,7 +702,7 @@ synonymous sites of the same context ([Fig. 12](../mu_calibration/report.md#fig1
 - **b. Missense differs from synonymous by substitution type** (A>T, A>C and C>G 3-6% more
   depleted, A>G and CpG C>T 6-8% less), which is biology and stays under any model.
 
-<a id="fig19"></a>
+<a id="fig20"></a>
 
 ![Straight line against saturating curve: O/E by mutation rate, D at every cutoff, and summary measures](../mu_calibration/figures/fig13_saturating.png)
 
@@ -691,7 +715,7 @@ fit to the same group ([Fig. 13](../mu_calibration/report.md#fig13)).*
   0.03;** contexts more than 10% off go from 44% of sites to 25%, and the context SD from
   0.11 to 0.09.
 
-<a id="fig20"></a>
+<a id="fig21"></a>
 
 ![Gene-level O/E and its upper 95% CI under the curves against the straight lines, for synonymous, missense and pLoF](../mu_calibration/figures/fig15_gene_level.png)
 
@@ -701,7 +725,7 @@ curves is each row's expected times its context's curve ÷ line ratio, without r
 
 - **Genes hardly move against each other:** O/E falls by a median 1.9% (synonymous), 1.6%
   (missense) and 1.5% (pLoF), within a narrow band. 120 genes cross LOEUF 0.6 here, close
-  to the 113 in the ridge + curve run (Fig. 14f).
+  to the 113 in the ridge + curve run (Fig. 15f).
 
 ---
 
@@ -733,7 +757,7 @@ curves is each row's expected times its context's curve ÷ line ratio, without r
 - **Ridge + curve:** `scripts/fit_saturating_curve.py` fits the curves
   (`data/saturating_curve_v4.1.3.json`); `scripts/run_ridge_sat.py` (Dataproc) makes the
   run from the ridge run's per-variant expected counts and rr, for the full dataset only;
-  `scripts/ridge_sat.py` makes Fig. 14 and `figures/numbers_ridge_sat.json`.
+  `scripts/ridge_sat.py` makes Figs. 14 and 15 and `figures/numbers_ridge_sat.json`.
 - **s_het:** gnomAD v4 LoF s_het, Kar et al. 2026, Supplementary Table 3 (posterior mean),
   in `data/shet/`.
 - **Gene lists:** [macarthur-lab/gene_lists](https://github.com/macarthur-lab/gene_lists/tree/fcc849637bd71e683bffc618e1a48081a8df08f8/lists):

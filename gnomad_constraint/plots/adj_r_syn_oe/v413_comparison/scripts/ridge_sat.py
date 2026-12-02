@@ -2,8 +2,9 @@
 Compare the ridge run with ridge plus a saturating plateau curve (``run_ridge_sat.py``).
 
 The curve run replaces each plateau model group's straight line with
-``1 - exp(-(a + b * mu))`` (``fit_saturating_curve.py``) and keeps the ridge rr. Figure
-``figures/rr/fig14_ridge_sat.png``:
+``1 - exp(-(a + b * mu))`` (``fit_saturating_curve.py``) and keeps the ridge rr.
+``figures/rr/fig14_plateau_fits.png`` shows the two fits on the training sites
+(``plateau_figure``). Figure ``figures/rr/fig14_ridge_sat.png``:
 
 - **a:** autosomal high-coverage training contexts, pooled into mutation-rate bins:
   observed over what the straight line and the curve predict;
@@ -48,6 +49,8 @@ from report_style import (  # noqa: E402
     BLUE,
     INK,
     MUTED,
+    ORANGE,
+    RED,
     SECONDARY,
     apply,
     boot_ci,
@@ -70,6 +73,8 @@ RUNS = {
     "rr_ridge_sat": ("ridge + curve", AQUA, "D"),
 }
 """Runs compared: label, colour (the validated palette's slots 1 and 3) and marker."""
+METH_C = {0: "#9fe0c8", 1: AQUA, 2: "#0f6b4a"}
+"""CpG methylation level colours, as in the mu calibration report."""
 NO_RR = ["line_no_rr", "curve_no_rr"]
 """Expected counts without rr, straight line and curve, recorded for D(-mu) only."""
 LOEUF_CUT = 0.6
@@ -133,7 +138,7 @@ def plateau(params: dict) -> pd.DataFrame:
         p["curve"] = p.pos * curve(params, "autosome_or_par", cpg, p.mu)
         p["cpg"] = cpg
         rows.append(p)
-    return pd.concat(rows)
+    return pd.concat(rows, ignore_index=True)
 
 
 def substitution(v: pd.DataFrame) -> pd.Series:
@@ -227,6 +232,195 @@ def totals(d: dict) -> None:
     NUM["syn_sets"] = {"all": int(len(f)), "core": int(f.core.sum())}
 
 
+def plateau_figure(params: dict) -> None:
+    """
+    Draw the v4.1.3 plateau fits: straight line and curve, non-CpG and CpG.
+
+    a, b: each training context's share of possible sites observed against its mutation
+    rate, with the straight line (the release's) and the saturating curve (the ridge +
+    curve run's); c: CpG O/E by methylation level under each.
+    """
+    p = plateau(params)
+    p["share"] = p.obs / p.pos
+    ti = (p.ref + p.alt).isin(["CT", "GA", "TC", "AG"])
+    fig, ax = plt.subplots(
+        1, 3, figsize=(13, 5.4), gridspec_kw={"width_ratios": [1.2, 1, 0.75]}
+    )
+    fig.subplots_adjust(wspace=0.32, bottom=0.25)
+    num = NUM["plateau_fit"] = {}
+    for k, (cpg, letter, title) in enumerate(
+        [(False, "a", "Non-CpG synonymous sites"), (True, "b", "CpG synonymous sites")]
+    ):
+        g = p[p.cpg == cpg]
+        a_line, b_line = ols(g)
+        a_curve, b_curve = params[("autosome_or_par", cpg)]
+        xs = np.linspace(0, g.mu.max() * 1.05, 300)
+        line = a_line + b_line * xs
+        if cpg:
+            ax[k].fill_between(
+                xs * 1e8, 1, np.maximum(line, 1), color=RED, alpha=0.25, lw=0
+            )
+            ax[k].axhline(1, color=SECONDARY, lw=1, ls=":")
+            ax[k].text(
+                0.02,
+                1.01,
+                "every site observed",
+                transform=ax[k].get_yaxis_transform(),
+                va="bottom",
+                fontsize=12,
+                color=SECONDARY,
+            )
+            for m in (0, 1, 2):
+                s_ = g[g.methylation_level == m]
+                ax[k].plot(
+                    s_.mu * 1e8,
+                    s_.share,
+                    "o",
+                    ms=8,
+                    color=METH_C[m],
+                    mec="white",
+                    label=f"methylation {m}",
+                    zorder=3,
+                )
+        else:
+            for sel, col, lab in (
+                (~ti, BLUE, "transversion"),
+                (ti, ORANGE, "transition"),
+            ):
+                s_ = g[sel.loc[g.index]]
+                ax[k].plot(
+                    s_.mu * 1e8,
+                    s_.share,
+                    "o",
+                    ms=6,
+                    color=col,
+                    mec="white",
+                    mew=0.5,
+                    label=lab,
+                    zorder=3,
+                )
+        ax[k].plot(xs * 1e8, line, color=INK, lw=2.5)
+        ax[k].plot(
+            xs * 1e8,
+            curve(params, "autosome_or_par", cpg, xs),
+            color=MUTED,
+            lw=2.5,
+            ls="--",
+        )
+        if not cpg:
+            # The 2-site context the unweighted line fit still counts like any other.
+            tiny = g[g.pos < 10].iloc[0]
+            ax[k].annotate(
+                f"{tiny.context} {tiny.ref}>{tiny.alt}: {int(tiny.pos)} sites",
+                (tiny.mu * 1e8, tiny.share),
+                xytext=(10, 4),
+                textcoords="offset points",
+                fontsize=11,
+                color=SECONDARY,
+            )
+        # Share of the least mutable 5% of these sites' expected count that is the
+        # intercept, splitting contexts at the cutoff.
+        o = g.sort_values("mu")
+        hi = o.pos.cumsum() / o.pos.sum()
+        lo = hi - o.pos / o.pos.sum()
+        frac = ((np.minimum(hi, 0.05) - lo).clip(lower=0) / (hi - lo)).clip(upper=1)
+        share = float((o.pos * frac * a_line).sum() / (o.line * frac).sum())
+        top = float(a_line + b_line * g.mu.max())
+        num["CpG" if cpg else "non-CpG"] = {
+            "line": [round(float(a_line), 4), float(f"{b_line:.4g}")],
+            "curve a, b (mu in 1e-8)": [round(a_curve, 5), round(b_curve, 5)],
+            "intercept share of the least mutable 5%": round(share, 3),
+            "highest line prediction": round(top, 3),
+            "highest curve prediction": round(
+                float(curve(params, "autosome_or_par", cpg, g.mu.max())), 3
+            ),
+        }
+        txt = (
+            f"line: {a_line:.2f} at μ = 0, top {top:.2f}\n"
+            f"curve: {1 - np.exp(-a_curve):.2f} at μ = 0, top "
+            f"{num['CpG']['highest curve prediction']:.2f}"
+            if cpg
+            else f"line intercept {a_line:.3f}\n({share:.0%} of the least\n"
+            f"mutable 5%'s expected);\ncurve at μ = 0: {1 - np.exp(-a_curve):.3f}"
+        )
+        note(ax[k], txt, x=0.97, y=0.04)
+        ax[k].texts[-1].set_va("bottom")
+        ax[k].set_xlim(0, xs.max() * 1e8)
+        ax[k].set_ylim(0, None if not cpg else 1.12)
+        ax[k].set_xlabel("mutation rate μ (× 10⁻⁸)")
+        panel(ax[k], letter, title)
+        if cpg:
+            ax[k].legend(
+                loc="center right",
+                bbox_to_anchor=(1, 0.42),
+                fontsize=11,
+                handletextpad=0.3,
+            )
+        else:
+            ax[k].legend(loc="upper left", fontsize=11, handletextpad=0.3)
+        finish(ax[k], grid=None)
+    ax[0].set_ylabel("share of possible sites observed")
+
+    # c. CpG O/E by methylation level under each fit, relative to all sites.
+    c = ax[2]
+    num["CpG O/E by methylation"] = {}
+    for j, (col_, lab, colour, marker) in enumerate(
+        [("line", "straight line", INK, "s"), ("curve", "saturating curve", MUTED, "D")]
+    ):
+        tot = p.obs.sum() / p[col_].sum()
+        vals = {}
+        for m in (0, 1, 2):
+            s_ = p[p.cpg & (p.methylation_level == m)]
+            oe = s_.obs.sum() / s_[col_].sum() / tot
+            lo_, hi_ = poisson_ci(s_.obs.sum(), s_[col_].sum() * tot)
+            c.errorbar(
+                m + (j - 0.5) * 0.25,
+                oe,
+                yerr=[[oe - lo_], [hi_ - oe]],
+                fmt=marker,
+                color=colour,
+                ms=8,
+                capsize=0,
+            )
+            vals[m] = round(float(oe), 3)
+        num["CpG O/E by methylation"][col_] = vals
+    c.axhline(1, color=SECONDARY, lw=1, ls="--")
+    c.set_xticks([0, 1, 2])
+    c.set_xlim(-0.5, 2.5)
+    c.set_xlabel("CpG methylation level")
+    c.set_ylabel("synonymous O/E (relative to all)")
+    panel(c, "c", "CpG O/E")
+    finish(c, grid=None)
+    fig.legend(
+        handles=[
+            plt.Line2D(
+                [],
+                [],
+                color=INK,
+                lw=2.5,
+                marker="s",
+                ms=8,
+                label="straight line (released)",
+            ),
+            plt.Line2D(
+                [],
+                [],
+                color=MUTED,
+                lw=2.5,
+                ls="--",
+                marker="D",
+                ms=8,
+                label="saturating curve (ridge + curve run)",
+            ),
+        ],
+        loc="lower center",
+        ncol=2,
+        fontsize=12,
+        bbox_to_anchor=(0.5, 0.0),
+    )
+    save(fig, FIG / "rr" / "fig14_plateau_fits.png")
+
+
 def main(release_dir: str) -> None:
     """Draw the figure and write the numbers."""
     params = {
@@ -236,6 +430,7 @@ def main(release_dir: str) -> None:
     d = {r: load_release(release_dir, r) for r in ["baseline", *RUNS]}
     totals(d)
     apply()
+    plateau_figure(params)
     fig = plt.figure(figsize=(13, 20.5))
     grid = fig.add_gridspec(4, 2, wspace=0.28, hspace=0.55)
     axes = np.array([[fig.add_subplot(grid[i, j]) for j in range(2)] for i in range(3)])
