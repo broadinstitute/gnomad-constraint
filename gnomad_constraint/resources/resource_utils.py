@@ -891,8 +891,13 @@ def get_constraint_resources(
     create_rr_training_set = PipelineStepResourceCollection(
         "expected_models.py --create-rr-training-set",
         output_resources={"rr_training_ht": get_rr_training_ht(**rr_model_params)},
-        # The genomic features are read only to check the site features are of them.
-        pipeline_input_steps=[import_genomic_features, create_rr_site_features]
+        # The genomic features and DNMs are read only to check the site features are
+        # of them.
+        pipeline_input_steps=[
+            import_dnms,
+            import_genomic_features,
+            create_rr_site_features,
+        ]
         + ([screen_rr_features] if rr_feature_screen else []),
     )
     tune_rr_penalty = PipelineStepResourceCollection(
@@ -915,9 +920,10 @@ def get_constraint_resources(
     compute_rr = PipelineStepResourceCollection(
         "expected_counts.py --compute-rr",
         output_resources={"regional_rr_ht": get_regional_rr_ht(**rr_params)},
-        # The site features and training set are read only to check the models
-        # are of them.
+        # The DNMs, site features, and training set are read only to check the
+        # models are of them.
         pipeline_input_steps=[
+            import_dnms,
             import_genomic_features,
             create_rr_site_features,
             create_rr_training_set,

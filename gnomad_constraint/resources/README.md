@@ -837,6 +837,9 @@ variant is one row, however many DNMs were reported there.
   annotated from. `--create-rr-training-set` and `--compute-rr` stop with an error
   if the genomic features differ, since they were then re-imported after the site
   features.
+- `rr_dnm_globals: struct`, `rr_dnm_row_count: int32` — the same for the DNM Table
+  (§14) the DNM sites came from, so DNMs re-imported after the site features (for
+  example from other cohorts) stop those steps too.
 
 ### Rows
 - `locus: locus<GRCh38>` — key.
