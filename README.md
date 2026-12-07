@@ -100,12 +100,13 @@ full dataset's expected counts, so the downsamplings' synonymous totals can shif
 slightly. It reads the rr Table with the same `--version`, `--test`,
 `--directory-post-fix` and `--path-post-fix`, and stops with an error if that Table
 was normalized on a per-variant expected Table with other models or another row
-count, or doesn't record which. The Tables from that step on
-(the aggregated, constraint-group, metrics and release Tables and the release TSVs)
-get an `rr` path post-fix, so they sit beside the ones without rr.
-Pass `--apply-regional-rr` to every `constraint_metrics.py` step of an rr run; it
-can't be combined with `--use-aggregated-expected`. The release Table records the rr
-settings in its `regional_rr_params` global.
+count, or doesn't record which. The aggregated, constraint-group and metrics Tables
+of an rr run get an `rr` path post-fix, so they sit beside the ones without rr. Its
+release Table and TSVs keep their standard names, since they are what gets released,
+so an rr run's release replaces one without rr (use `--directory-post-fix` to keep
+both). Pass `--apply-regional-rr` to every `constraint_metrics.py` step of an rr run;
+it can't be combined with `--use-aggregated-expected`. The release Table records the
+rr settings in its `regional_rr_params` global.
 
 `prepare_data.py` imports the DNMs and genomic features rr is modeled from, writing
 under `imported_data/` in the constraint output directory (with `--test`, in the

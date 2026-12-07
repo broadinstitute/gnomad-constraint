@@ -651,9 +651,11 @@ def get_constraint_resources(
         ``--aggregate-per-variant-expected`` output. Default is False.
     :param apply_regional_rr: Whether the constraint metrics steps use the regional
         rr. ``--aggregate-per-variant-expected`` then applies the rr Table, which
-        becomes one of its inputs, and the outputs from that step on get an ``rr``
-        path post-fix, so they don't replace the Tables without rr. Can't be combined
-        with ``use_aggregated_expected``. Default is False.
+        becomes one of its inputs, and the outputs from that step through
+        ``--compute-constraint-metrics`` get an ``rr`` path post-fix, so they don't
+        replace the Tables without rr. The release Table and TSVs keep their
+        standard names. Can't be combined with ``use_aggregated_expected``. Default
+        is False.
     :return: PipelineResourceCollection containing resources for all steps of the
         constraint pipeline.
     """
@@ -687,8 +689,10 @@ def get_constraint_resources(
         "directory_post_fix": directory_post_fix,
     }
 
-    # With rr, the outputs from --aggregate-per-variant-expected on get an "rr" path
-    # post-fix, so they sit beside the Tables without rr instead of replacing them.
+    # With rr, the outputs from --aggregate-per-variant-expected through
+    # --compute-constraint-metrics get an "rr" path post-fix, so they sit beside the
+    # Tables without rr instead of replacing them. The release Table and TSVs keep
+    # their standard names, since they are what gets released.
     metrics_post_fix = path_post_fix
     if apply_regional_rr:
         metrics_post_fix = f"{path_post_fix}.rr" if path_post_fix else "rr"
@@ -871,7 +875,7 @@ def get_constraint_resources(
         "constraint_metrics.py --prepare-release",
         output_resources={
             "release_ht": get_release_constraint_ht(
-                **common_params, path_post_fix=metrics_post_fix
+                **common_params, path_post_fix=path_post_fix
             ),
         },
         pipeline_input_steps=[compute_constraint_metrics],
@@ -888,10 +892,10 @@ def get_constraint_resources(
         "constraint_metrics.py --export-release-tsv",
         output_resources={
             "release_tsv": get_release_constraint_tsv_path(
-                **common_params, path_post_fix=metrics_post_fix
+                **common_params, path_post_fix=path_post_fix
             ),
             "lof_threshold_tsv": get_lof_threshold_tsv_path(
-                **common_params, path_post_fix=metrics_post_fix
+                **common_params, path_post_fix=path_post_fix
             ),
         },
         pipeline_input_steps=[prepare_release],
@@ -900,7 +904,7 @@ def get_constraint_resources(
         "constraint_metrics.py --export-release-downsampling-tsv",
         output_resources={
             "release_downsampling_tsv": get_release_downsampling_tsv_path(
-                **common_params, path_post_fix=metrics_post_fix
+                **common_params, path_post_fix=path_post_fix
             ),
         },
         pipeline_input_steps=[prepare_release],

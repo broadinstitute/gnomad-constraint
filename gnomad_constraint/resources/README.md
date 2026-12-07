@@ -69,7 +69,9 @@ and intermediate checkpoints use `gs://gnomad-tmp/gnomad_v{version}/constraint/.
 apply-models, metrics, and constraint-metrics release outputs. The rr imports
 (§14-15) take neither post-fix. `constraint_metrics.py --apply-regional-rr` adds
 `.rr` (after the path post-fix, if any) to its outputs from the aggregated
-per-variant expected Table (§7) on, so they sit beside the ones without rr.
+per-variant expected Table (§7) through the constraint metrics (§10), so they sit
+beside the ones without rr. The release Table (§12) and TSVs keep their standard
+names, so an rr run's release replaces one without rr.
 
 ---
 

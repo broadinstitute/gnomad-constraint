@@ -728,11 +728,14 @@ class TestGetConstraintResources:
         "aggregate_per_variant_expected",
         "aggregate_by_constraint_groups",
         "compute_constraint_metrics",
+    ]
+    """Steps whose outputs get the ``rr`` path post-fix with --apply-regional-rr."""
+    RELEASE_STEPS = [
         "prepare_release",
         "export_release_tsv",
         "export_release_downsampling_tsv",
     ]
-    """Steps whose outputs get the ``rr`` path post-fix with --apply-regional-rr."""
+    """Steps that read an rr run's metrics but keep their standard output names."""
 
     @pytest.mark.parametrize("path_post_fix", [None, "p"])
     @pytest.mark.parametrize("skip_pre_rank_metrics", [False, True])
@@ -740,12 +743,14 @@ class TestGetConstraintResources:
         self, path_post_fix: str, skip_pre_rank_metrics: bool
     ) -> None:
         """
-        Test that with --apply-regional-rr the outputs from the aggregate step on are new.
+        Test which outputs get the rr post-fix with --apply-regional-rr.
 
-        Regression test: they kept the paths of the Tables without rr, so keeping both
-        meant rerunning the per-variant expected Table, which rr doesn't change, under
-        a new post-fix. Every other output, and the per-variant expected Table the
-        aggregate step reads, keep their paths, and the later steps read the rr
+        Regression test: the outputs from the aggregate step on kept the paths of the
+        Tables without rr, so keeping both meant rerunning the per-variant expected
+        Table, which rr doesn't change, under a new post-fix. Now the outputs from the
+        aggregate step through the metrics are new, the release Table and TSVs keep
+        their standard names, as does every other output and the per-variant
+        expected Table the aggregate step reads, and the later steps read the rr
         Tables, including the pre-rank metrics --skip-pre-rank-metrics wires in.
         """
         kwargs = {
@@ -774,15 +779,18 @@ class TestGetConstraintResources:
             else:
                 assert outputs == paths(without_rr[name], "output_resources"), name
         # Every Table a later step of an rr run reads from a constraint_metrics.py step
-        # has the rr post-fix, including the pre-rank metrics that
-        # --skip-pre-rank-metrics wires in by hand; other inputs are shared.
-        for name in self.RR_STEPS[1:]:
+        # before the release has the rr post-fix, including the pre-rank metrics that
+        # --skip-pre-rank-metrics wires in by hand; other inputs, such as the release
+        # Table the TSV exports read, are shared.
+        for name in self.RR_STEPS[1:] + self.RELEASE_STEPS:
             inputs = with_rr[name].input_resources
             assert set(inputs) == set(without_rr[name].input_resources), name
             for source, resources in inputs.items():
                 rr_paths = [_path(r) for r in resources]
                 plain = [_path(r) for r in without_rr[name].input_resources[source]]
-                if source.startswith("constraint_metrics.py"):
+                if source.startswith("constraint_metrics.py") and (
+                    "--prepare-release" not in source
+                ):
                     assert all(".rr." in p for p in rr_paths), (name, source)
                     assert set(rr_paths).isdisjoint(plain), (name, source)
                 else:

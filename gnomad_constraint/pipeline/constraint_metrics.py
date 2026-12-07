@@ -399,9 +399,10 @@ if __name__ == "__main__":
             " multiplies each variant's expected counts by the rr of its 1kb window"
             " and context, from the Table expected_counts.py --compute-rr writes with"
             " the same --version, --test, --directory-post-fix, and --path-post-fix."
-            " The Tables from that step on get an rr path post-fix, so they sit beside"
-            " the ones without rr; pass it to every step of an rr run. Can't be"
-            " combined with --use-aggregated-expected."
+            " The Tables from that step through --compute-constraint-metrics get an rr"
+            " path post-fix, so they sit beside the ones without rr; the release Table"
+            " and TSVs keep their standard names. Pass it to every step of an rr run."
+            " Can't be combined with --use-aggregated-expected."
         ),
         action="store_true",
     )
