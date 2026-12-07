@@ -77,13 +77,15 @@ apply-models, metrics, and constraint-metrics release outputs. The rr imports
 (§14-15) take neither post-fix, the rr model Tables (§16-19, 21) only the
 directory post-fix, and the rr Table (§20) both.
 `constraint_metrics.py --apply-regional-rr` adds `.rr` (after the path post-fix, if
-any) to its outputs from the aggregated per-variant expected Table (§7) on, so they
-sit beside the ones without rr.
+any) to its outputs from the aggregated per-variant expected Table (§7) through the
+constraint metrics (§10), so they sit beside the ones without rr. The release Table
+(§12) and TSVs keep their standard names, so an rr run's release replaces one
+without rr.
 A `--gnocchi-rr` run adds `.gnocchi` (`RR_GNOCCHI_POST_FIX`, after the path
 post-fix, if any) to its training set, penalty tuning, models and rr Table
-(§17-20), and its `--apply-regional-rr` outputs get `.rr_gnocchi` in place of `.rr`,
-so they sit beside the default rr run's. The site features (§16) and feature screen
-(§21) are shared.
+(§17-20), and its `--apply-regional-rr` outputs, its release Table and TSVs
+included, get `.rr_gnocchi`, so they sit beside the default rr run's and the
+release. The site features (§16) and feature screen (§21) are shared.
 
 ---
 

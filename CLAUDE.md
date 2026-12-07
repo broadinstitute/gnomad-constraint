@@ -206,8 +206,10 @@ fields or globals, update its description in `release_readme/` too.
   the pipeline, and they are only defined on autosomes. Expected counts and o/e
   in the metrics and release Tables are not adj_r-corrected. The regional rr is
   separate: `constraint_metrics.py --apply-regional-rr` multiplies expected counts
-  by the rr Table from `expected_counts.py --compute-rr`, and only the outputs with
-  the `rr` path post-fix carry it.
+  by the rr Table from `expected_counts.py --compute-rr`. Its aggregated,
+  constraint-group and metrics Tables get an `rr` path post-fix; its release Table
+  and TSVs keep the standard names and record the rr settings in
+  `regional_rr_params`.
 - For v4, the genomes sites resource is still v3.1.2, because v4 genomes have no
   downsamplings.
 - `--exome-coverage-metric` (`AN_percent` by default, or `median` or `AN`) and

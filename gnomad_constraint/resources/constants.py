@@ -375,8 +375,8 @@ Path post-fix of the rr Tables of a ``--gnocchi-rr`` run.
 screen at its Bonferroni cutoff (``RR_BONFERRONI_CUTOFF``), no ridge penalty, and
 rr left unnormalized. The Tables that depend on those choices (the training set,
 penalty tuning, models, and rr Table, and the ``--apply-regional-rr`` outputs,
-whose ``rr`` post-fix becomes ``rr_gnocchi``) get this post-fix, so they sit
-beside the default run's. The site features and the feature screen are shared.
+whose ``rr`` post-fix becomes ``rr_gnocchi``, release Table and TSVs included) get
+this post-fix, so they sit beside the default run's and never replace the release. The site features and the feature screen are shared.
 """
 
 RR_BACKGROUND_FRACTION = 0.05

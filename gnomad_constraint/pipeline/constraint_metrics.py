@@ -409,9 +409,10 @@ def get_script_argument_parser() -> argparse.ArgumentParser:
             " multiplies each variant's expected counts by the rr of its 1kb window"
             " and context, from the Table expected_counts.py --compute-rr writes with"
             " the same --version, --test, --directory-post-fix, and --path-post-fix."
-            " The Tables from that step on get an rr path post-fix, so they sit beside"
-            " the ones without rr; pass it to every step of an rr run. Can't be"
-            " combined with --use-aggregated-expected."
+            " The Tables from that step through --compute-constraint-metrics get an rr"
+            " path post-fix, so they sit beside the ones without rr; the release Table"
+            " and TSVs keep their standard names. Pass it to every step of an rr run."
+            " Can't be combined with --use-aggregated-expected."
         ),
         action="store_true",
     )
@@ -421,8 +422,9 @@ def get_script_argument_parser() -> argparse.ArgumentParser:
             "With --apply-regional-rr, apply the rr of an expected_models.py"
             " --gnocchi-rr run (its rr Table has a gnocchi path post-fix,"
             " RR_GNOCCHI_POST_FIX). The Tables from --aggregate-per-variant-expected"
-            " on get an rr_gnocchi path post-fix in place of rr, so they sit beside"
-            " the default rr run's."
+            " on, the release Table and TSVs included, get an rr_gnocchi path"
+            " post-fix in place of rr, so they sit beside the default rr run's and"
+            " never replace the release."
         ),
         action="store_true",
     )
