@@ -885,6 +885,7 @@ def section_rr(d: dict) -> None:
     panel(ax1, "b", "Decile changes")
     finish(ax1, grid="x")
 
+    lims = []
     for k, run in enumerate(RR_RUNS):
         g = by_dec[run]
         meds = g.median()
@@ -902,11 +903,15 @@ def section_rr(d: dict) -> None:
             label=LABEL[run],
         )
         NUM[f"{run}_median_change_by_decile"] = meds.round(3).to_dict()
+        lims.append((cis[:, 0].min(), cis[:, 1].max()))
     ax2.axhline(0, color=AXIS, lw=1)
     ax2.set_xticks(range(10))
     ax2.set_xlabel("LOEUF decile without rr")
     ax2.set_ylabel("median LOEUF change\n(%, 95% CI)")
-    ax2.set_ylim(-1.2, 3.4)
+    # Room above the highest CI for the legend.
+    ax2.set_ylim(
+        min(-1.2, min(lo for lo, _ in lims) - 0.2), max(hi for _, hi in lims) + 1.0
+    )
     ax2.legend(loc="upper left", ncol=3)
     panel(ax2, "c", "Where rr acts")
     finish(ax2)
@@ -1265,6 +1270,7 @@ def section_shet(d: dict) -> None:
     finish(ax[0])
 
     b = base[mane(base)][KEY + ["lof.oe_ci.upper"]].merge(keep, on=KEY)
+    shet_lims = []
     for k, run in enumerate(RR_RUNS):
         r = d[run][mane(d[run])][KEY + ["lof.oe_ci.upper"]]
         m = b.merge(r, on=KEY, suffixes=("_b", "_r")).dropna(
@@ -1287,11 +1293,16 @@ def section_shet(d: dict) -> None:
             label=LABEL[run],
         )
         NUM[f"{run}_median_change_by_shet_decile"] = meds.round(3).to_dict()
+        shet_lims.append((cis[:, 0].min(), cis[:, 1].max()))
     ax[1].axhline(0, color=AXIS, lw=1)
     ax[1].set_xticks(range(10))
     ax[1].set_xlabel("s_het decile (0 = most constrained)")
     ax[1].set_ylabel("median LOEUF change vs no rr\n(%, 95% CI)")
-    ax[1].set_ylim(-0.6, 3.6)
+    # Room above the highest CI for the three-row legend.
+    ax[1].set_ylim(
+        min(-0.6, min(lo for lo, _ in shet_lims) - 0.2),
+        max(hi for _, hi in shet_lims) + 1.8,
+    )
     ax[1].legend(loc="upper left", fontsize=11, ncol=1)
     panel(ax[1], "b", "Where rr acts, by s_het")
     finish(ax[1])

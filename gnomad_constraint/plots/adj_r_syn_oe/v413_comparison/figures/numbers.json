@@ -865,21 +865,21 @@
   ]
  ],
  "rr_ridge_loeuf_rel_change": {
-  "0.01": -16.638,
-  "0.05": -10.223,
-  "0.25": -1.251,
-  "0.5": 1.811,
-  "0.75": 4.184,
-  "0.95": 6.368,
-  "0.99": 7.652
+  "0.01": -21.806,
+  "0.05": -13.117,
+  "0.25": -1.293,
+  "0.5": 2.7,
+  "0.75": 5.274,
+  "0.95": 7.816,
+  "0.99": 9.5
  },
- "rr_ridge_loeuf_abs_rel_gt5pct": 5189,
+ "rr_ridge_loeuf_abs_rel_gt5pct": 7747,
  "rr_ridge_decile_moved": [
-  3632,
+  4432,
   17818,
   [
-   19.8,
-   20.98
+   24.24,
+   25.51
   ]
  ],
  "rr_gnocchi_loeuf_rel_change": {
@@ -901,34 +901,34 @@
   ]
  ],
  "rr_ridge_sat_loeuf_rel_change": {
-  "0.01": -18.899,
-  "0.05": -12.207,
-  "0.25": -3.11,
-  "0.5": 0.397,
-  "0.75": 3.074,
-  "0.95": 5.414,
-  "0.99": 6.809
+  "0.01": -23.816,
+  "0.05": -15.014,
+  "0.25": -3.141,
+  "0.5": 1.316,
+  "0.75": 4.182,
+  "0.95": 6.713,
+  "0.99": 8.345
  },
- "rr_ridge_sat_loeuf_abs_rel_gt5pct": 4549,
+ "rr_ridge_sat_loeuf_abs_rel_gt5pct": 6485,
  "rr_ridge_sat_decile_moved": [
-  3980,
+  4769,
   17818,
   [
-   21.73,
-   22.95
+   26.12,
+   27.42
   ]
  ],
  "rr_ridge_median_change_by_decile": {
-  "0": 1.278,
-  "1": 2.017,
-  "2": 2.03,
-  "3": 1.998,
-  "4": 2.088,
-  "5": 2.46,
-  "6": 2.044,
-  "7": 1.808,
-  "8": 1.38,
-  "9": 0.407
+  "0": 2.082,
+  "1": 2.923,
+  "2": 2.979,
+  "3": 3.009,
+  "4": 3.098,
+  "5": 3.567,
+  "6": 3.178,
+  "7": 2.788,
+  "8": 2.185,
+  "9": 0.332
  },
  "rr_gnocchi_median_change_by_decile": {
   "0": 0.0,
@@ -943,16 +943,16 @@
   "9": 0.0
  },
  "rr_ridge_sat_median_change_by_decile": {
-  "0": -0.066,
-  "1": 0.683,
-  "2": 0.608,
-  "3": 0.567,
-  "4": 0.752,
-  "5": 1.094,
-  "6": 0.588,
-  "7": 0.347,
-  "8": -0.283,
-  "9": -0.8
+  "0": 0.683,
+  "1": 1.559,
+  "2": 1.595,
+  "3": 1.553,
+  "4": 1.697,
+  "5": 2.327,
+  "6": 1.642,
+  "7": 1.272,
+  "8": 0.548,
+  "9": -0.647
  },
  "top_movers": {
   "rr_ridge": [
@@ -961,9 +961,9 @@
     "chromosome_b": "chr1",
     "lof.obs_b": 17.0,
     "lof.exp_b": 10.619,
-    "lof.exp_r": 13.844,
+    "lof.exp_r": 15.24,
     "lof.oe_ci.upper_b": 2.401,
-    "lof.oe_ci.upper_r": 1.842,
+    "lof.oe_ci.upper_r": 1.673,
     "lof.oe_ci.upper_bin_decile_b": 9.0,
     "lof.oe_ci.upper_bin_decile_r": 9.0
    },
@@ -972,53 +972,53 @@
     "chromosome_b": "chr16",
     "lof.obs_b": 56.0,
     "lof.exp_b": 37.399,
-    "lof.exp_r": 51.071,
+    "lof.exp_r": 57.8,
     "lof.oe_ci.upper_b": 1.871,
-    "lof.oe_ci.upper_r": 1.37,
+    "lof.oe_ci.upper_r": 1.21,
     "lof.oe_ci.upper_bin_decile_b": 9.0,
-    "lof.oe_ci.upper_bin_decile_r": 8.0
-   },
-   {
-    "gene": "FAM174C",
-    "chromosome_b": "chr19",
-    "lof.obs_b": 19.0,
-    "lof.exp_b": 12.208,
-    "lof.exp_r": 15.594,
-    "lof.oe_ci.upper_b": 2.284,
-    "lof.oe_ci.upper_r": 1.788,
-    "lof.oe_ci.upper_bin_decile_b": 9.0,
-    "lof.oe_ci.upper_bin_decile_r": 9.0
+    "lof.oe_ci.upper_bin_decile_r": 7.0
    },
    {
     "gene": "IZUMO4",
     "chromosome_b": "chr19",
     "lof.obs_b": 51.0,
     "lof.exp_b": 36.827,
-    "lof.exp_r": 50.526,
+    "lof.exp_r": 56.747,
     "lof.oe_ci.upper_b": 1.749,
-    "lof.oe_ci.upper_r": 1.275,
+    "lof.oe_ci.upper_r": 1.135,
     "lof.oe_ci.upper_bin_decile_b": 9.0,
-    "lof.oe_ci.upper_bin_decile_r": 7.0
+    "lof.oe_ci.upper_bin_decile_r": 6.0
+   },
+   {
+    "gene": "FAM174C",
+    "chromosome_b": "chr19",
+    "lof.obs_b": 19.0,
+    "lof.exp_b": 12.208,
+    "lof.exp_r": 16.63,
+    "lof.oe_ci.upper_b": 2.284,
+    "lof.oe_ci.upper_r": 1.676,
+    "lof.oe_ci.upper_bin_decile_b": 9.0,
+    "lof.oe_ci.upper_bin_decile_r": 9.0
    },
    {
     "gene": "PUSL1",
     "chromosome_b": "chr1",
     "lof.obs_b": 51.0,
     "lof.exp_b": 30.534,
-    "lof.exp_r": 38.523,
+    "lof.exp_r": 42.241,
     "lof.oe_ci.upper_b": 2.109,
-    "lof.oe_ci.upper_r": 1.672,
+    "lof.oe_ci.upper_r": 1.525,
     "lof.oe_ci.upper_bin_decile_b": 9.0,
-    "lof.oe_ci.upper_bin_decile_r": 9.0
+    "lof.oe_ci.upper_bin_decile_r": 8.0
    },
    {
     "gene": "ATP5F1D",
     "chromosome_b": "chr19",
     "lof.obs_b": 16.0,
     "lof.exp_b": 12.953,
-    "lof.exp_r": 16.857,
+    "lof.exp_r": 18.1,
     "lof.oe_ci.upper_b": 1.876,
-    "lof.oe_ci.upper_r": 1.442,
+    "lof.oe_ci.upper_r": 1.343,
     "lof.oe_ci.upper_bin_decile_b": 9.0,
     "lof.oe_ci.upper_bin_decile_r": 8.0
    },
@@ -1027,20 +1027,9 @@
     "chromosome_b": "chr16",
     "lof.obs_b": 23.0,
     "lof.exp_b": 15.743,
-    "lof.exp_r": 19.283,
+    "lof.exp_r": 20.736,
     "lof.oe_ci.upper_b": 2.07,
-    "lof.oe_ci.upper_r": 1.69,
-    "lof.oe_ci.upper_bin_decile_b": 9.0,
-    "lof.oe_ci.upper_bin_decile_r": 9.0
-   },
-   {
-    "gene": "IL17C",
-    "chromosome_b": "chr16",
-    "lof.obs_b": 13.0,
-    "lof.exp_b": 10.934,
-    "lof.exp_r": 13.677,
-    "lof.oe_ci.upper_b": 1.89,
-    "lof.oe_ci.upper_r": 1.511,
+    "lof.oe_ci.upper_r": 1.571,
     "lof.oe_ci.upper_bin_decile_b": 9.0,
     "lof.oe_ci.upper_bin_decile_r": 8.0
    },
@@ -1049,9 +1038,9 @@
     "chromosome_b": "chr16",
     "lof.obs_b": 27.0,
     "lof.exp_b": 19.114,
-    "lof.exp_r": 23.666,
+    "lof.exp_r": 25.656,
     "lof.oe_ci.upper_b": 1.948,
-    "lof.oe_ci.upper_r": 1.573,
+    "lof.oe_ci.upper_r": 1.451,
     "lof.oe_ci.upper_bin_decile_b": 9.0,
     "lof.oe_ci.upper_bin_decile_r": 8.0
    },
@@ -1060,9 +1049,31 @@
     "chromosome_b": "chr19",
     "lof.obs_b": 18.0,
     "lof.exp_b": 11.932,
-    "lof.exp_r": 14.32,
+    "lof.exp_r": 15.306,
     "lof.oe_ci.upper_b": 2.237,
-    "lof.oe_ci.upper_r": 1.864,
+    "lof.oe_ci.upper_r": 1.744,
+    "lof.oe_ci.upper_bin_decile_b": 9.0,
+    "lof.oe_ci.upper_bin_decile_r": 9.0
+   },
+   {
+    "gene": "RP1L1",
+    "chromosome_b": "chr8",
+    "lof.obs_b": 27.0,
+    "lof.exp_b": 15.54,
+    "lof.exp_r": 19.525,
+    "lof.oe_ci.upper_b": 2.396,
+    "lof.oe_ci.upper_r": 1.907,
+    "lof.oe_ci.upper_bin_decile_b": 9.0,
+    "lof.oe_ci.upper_bin_decile_r": 9.0
+   },
+   {
+    "gene": "ANKRD65",
+    "chromosome_b": "chr1",
+    "lof.obs_b": 26.0,
+    "lof.exp_b": 17.234,
+    "lof.exp_r": 22.478,
+    "lof.oe_ci.upper_b": 2.093,
+    "lof.oe_ci.upper_r": 1.605,
     "lof.oe_ci.upper_bin_decile_b": 9.0,
     "lof.oe_ci.upper_bin_decile_r": 9.0
    },
@@ -1071,22 +1082,11 @@
     "chromosome_b": "chr19",
     "lof.obs_b": 28.0,
     "lof.exp_b": 27.598,
-    "lof.exp_r": 37.544,
+    "lof.exp_r": 41.981,
     "lof.oe_ci.upper_b": 1.391,
-    "lof.oe_ci.upper_r": 1.022,
+    "lof.oe_ci.upper_r": 0.914,
     "lof.oe_ci.upper_bin_decile_b": 8.0,
-    "lof.oe_ci.upper_bin_decile_r": 5.0
-   },
-   {
-    "gene": "RP1L1",
-    "chromosome_b": "chr8",
-    "lof.obs_b": 27.0,
-    "lof.exp_b": 15.54,
-    "lof.exp_r": 18.358,
-    "lof.oe_ci.upper_b": 2.396,
-    "lof.oe_ci.upper_r": 2.028,
-    "lof.oe_ci.upper_bin_decile_b": 9.0,
-    "lof.oe_ci.upper_bin_decile_r": 9.0
+    "lof.oe_ci.upper_bin_decile_r": 4.0
    }
   ],
   "rr_gnocchi": [
@@ -1229,20 +1229,9 @@
     "chromosome_b": "chr1",
     "lof.obs_b": 17.0,
     "lof.exp_b": 10.619,
-    "lof.exp_r": 14.044,
+    "lof.exp_r": 15.472,
     "lof.oe_ci.upper_b": 2.401,
-    "lof.oe_ci.upper_r": 1.816,
-    "lof.oe_ci.upper_bin_decile_b": 9.0,
-    "lof.oe_ci.upper_bin_decile_r": 9.0
-   },
-   {
-    "gene": "FAM174C",
-    "chromosome_b": "chr19",
-    "lof.obs_b": 19.0,
-    "lof.exp_b": 12.208,
-    "lof.exp_r": 16.182,
-    "lof.oe_ci.upper_b": 2.284,
-    "lof.oe_ci.upper_r": 1.723,
+    "lof.oe_ci.upper_r": 1.648,
     "lof.oe_ci.upper_bin_decile_b": 9.0,
     "lof.oe_ci.upper_bin_decile_r": 9.0
    },
@@ -1251,64 +1240,64 @@
     "chromosome_b": "chr16",
     "lof.obs_b": 56.0,
     "lof.exp_b": 37.399,
-    "lof.exp_r": 52.481,
+    "lof.exp_r": 59.44,
     "lof.oe_ci.upper_b": 1.871,
-    "lof.oe_ci.upper_r": 1.333,
+    "lof.oe_ci.upper_r": 1.177,
     "lof.oe_ci.upper_bin_decile_b": 9.0,
-    "lof.oe_ci.upper_bin_decile_r": 8.0
+    "lof.oe_ci.upper_bin_decile_r": 7.0
+   },
+   {
+    "gene": "FAM174C",
+    "chromosome_b": "chr19",
+    "lof.obs_b": 19.0,
+    "lof.exp_b": 12.208,
+    "lof.exp_r": 17.252,
+    "lof.oe_ci.upper_b": 2.284,
+    "lof.oe_ci.upper_r": 1.616,
+    "lof.oe_ci.upper_bin_decile_b": 9.0,
+    "lof.oe_ci.upper_bin_decile_r": 9.0
    },
    {
     "gene": "IZUMO4",
     "chromosome_b": "chr19",
     "lof.obs_b": 51.0,
     "lof.exp_b": 36.827,
-    "lof.exp_r": 51.779,
+    "lof.exp_r": 58.187,
     "lof.oe_ci.upper_b": 1.749,
-    "lof.oe_ci.upper_r": 1.244,
+    "lof.oe_ci.upper_r": 1.107,
     "lof.oe_ci.upper_bin_decile_b": 9.0,
-    "lof.oe_ci.upper_bin_decile_r": 7.0
-   },
-   {
-    "gene": "ATP5F1D",
-    "chromosome_b": "chr19",
-    "lof.obs_b": 16.0,
-    "lof.exp_b": 12.953,
-    "lof.exp_r": 17.438,
-    "lof.oe_ci.upper_b": 1.876,
-    "lof.oe_ci.upper_r": 1.394,
-    "lof.oe_ci.upper_bin_decile_b": 9.0,
-    "lof.oe_ci.upper_bin_decile_r": 8.0
+    "lof.oe_ci.upper_bin_decile_r": 6.0
    },
    {
     "gene": "PUSL1",
     "chromosome_b": "chr1",
     "lof.obs_b": 51.0,
     "lof.exp_b": 30.534,
-    "lof.exp_r": 39.411,
+    "lof.exp_r": 43.233,
     "lof.oe_ci.upper_b": 2.109,
-    "lof.oe_ci.upper_r": 1.634,
+    "lof.oe_ci.upper_r": 1.49,
     "lof.oe_ci.upper_bin_decile_b": 9.0,
-    "lof.oe_ci.upper_bin_decile_r": 9.0
+    "lof.oe_ci.upper_bin_decile_r": 8.0
+   },
+   {
+    "gene": "ATP5F1D",
+    "chromosome_b": "chr19",
+    "lof.obs_b": 16.0,
+    "lof.exp_b": 12.953,
+    "lof.exp_r": 18.72,
+    "lof.oe_ci.upper_b": 1.876,
+    "lof.oe_ci.upper_r": 1.298,
+    "lof.oe_ci.upper_bin_decile_b": 9.0,
+    "lof.oe_ci.upper_bin_decile_r": 8.0
    },
    {
     "gene": "TPGS1",
     "chromosome_b": "chr19",
     "lof.obs_b": 18.0,
     "lof.exp_b": 11.932,
-    "lof.exp_r": 14.847,
+    "lof.exp_r": 15.861,
     "lof.oe_ci.upper_b": 2.237,
-    "lof.oe_ci.upper_r": 1.798,
-    "lof.oe_ci.upper_bin_decile_b": 9.0,
-    "lof.oe_ci.upper_bin_decile_r": 9.0
-   },
-   {
-    "gene": "GPR78",
-    "chromosome_b": "chr4",
-    "lof.obs_b": 29.0,
-    "lof.exp_b": 17.84,
-    "lof.exp_r": 22.173,
-    "lof.oe_ci.upper_b": 2.216,
-    "lof.oe_ci.upper_r": 1.783,
+    "lof.oe_ci.upper_r": 1.683,
     "lof.oe_ci.upper_bin_decile_b": 9.0,
     "lof.oe_ci.upper_bin_decile_r": 9.0
    },
@@ -1317,20 +1306,9 @@
     "chromosome_b": "chr16",
     "lof.obs_b": 27.0,
     "lof.exp_b": 19.114,
-    "lof.exp_r": 24.522,
+    "lof.exp_r": 26.582,
     "lof.oe_ci.upper_b": 1.948,
-    "lof.oe_ci.upper_r": 1.518,
-    "lof.oe_ci.upper_bin_decile_b": 9.0,
-    "lof.oe_ci.upper_bin_decile_r": 8.0
-   },
-   {
-    "gene": "IL17C",
-    "chromosome_b": "chr16",
-    "lof.obs_b": 13.0,
-    "lof.exp_b": 10.934,
-    "lof.exp_r": 14.117,
-    "lof.oe_ci.upper_b": 1.89,
-    "lof.oe_ci.upper_r": 1.464,
+    "lof.oe_ci.upper_r": 1.401,
     "lof.oe_ci.upper_bin_decile_b": 9.0,
     "lof.oe_ci.upper_bin_decile_r": 8.0
    },
@@ -1339,9 +1317,31 @@
     "chromosome_b": "chr16",
     "lof.obs_b": 23.0,
     "lof.exp_b": 15.743,
-    "lof.exp_r": 19.762,
+    "lof.exp_r": 21.243,
     "lof.oe_ci.upper_b": 2.07,
-    "lof.oe_ci.upper_r": 1.649,
+    "lof.oe_ci.upper_r": 1.534,
+    "lof.oe_ci.upper_bin_decile_b": 9.0,
+    "lof.oe_ci.upper_bin_decile_r": 8.0
+   },
+   {
+    "gene": "ANKRD65",
+    "chromosome_b": "chr1",
+    "lof.obs_b": 26.0,
+    "lof.exp_b": 17.234,
+    "lof.exp_r": 23.154,
+    "lof.oe_ci.upper_b": 2.093,
+    "lof.oe_ci.upper_r": 1.558,
+    "lof.oe_ci.upper_bin_decile_b": 9.0,
+    "lof.oe_ci.upper_bin_decile_r": 9.0
+   },
+   {
+    "gene": "RP1L1",
+    "chromosome_b": "chr8",
+    "lof.obs_b": 27.0,
+    "lof.exp_b": 15.54,
+    "lof.exp_r": 19.875,
+    "lof.oe_ci.upper_b": 2.396,
+    "lof.oe_ci.upper_r": 1.874,
     "lof.oe_ci.upper_bin_decile_b": 9.0,
     "lof.oe_ci.upper_bin_decile_r": 9.0
    },
@@ -1350,9 +1350,9 @@
     "chromosome_b": "chr8",
     "lof.obs_b": 24.0,
     "lof.exp_b": 14.985,
-    "lof.exp_r": 18.232,
+    "lof.exp_r": 19.458,
     "lof.oe_ci.upper_b": 2.252,
-    "lof.oe_ci.upper_r": 1.851,
+    "lof.oe_ci.upper_r": 1.735,
     "lof.oe_ci.upper_bin_decile_b": 9.0,
     "lof.oe_ci.upper_bin_decile_r": 9.0
    }
@@ -1385,29 +1385,29 @@
  },
  "baseline_syn_total_oe": 1.01976,
  "rr_ridge_syn_oe_by_decile": {
-  "0": 1.0044,
-  "1": 1.0062,
-  "2": 1.011,
-  "3": 1.0096,
-  "4": 1.0073,
-  "5": 1.0173,
-  "6": 1.0244,
-  "7": 1.0418,
-  "8": 1.0606,
-  "9": 1.091
+  "0": 1.0048,
+  "1": 1.0056,
+  "2": 1.0088,
+  "3": 1.0088,
+  "4": 1.0105,
+  "5": 1.0163,
+  "6": 1.0281,
+  "7": 1.0434,
+  "8": 1.0608,
+  "9": 1.0858
  },
- "rr_ridge_syn_oe_by_decile_range": 0.0866,
+ "rr_ridge_syn_oe_by_decile_range": 0.0811,
  "rr_ridge_syn_oe_median_by_decile": {
-  "0": 1.0034,
-  "1": 1.0059,
-  "2": 1.0065,
-  "3": 1.008,
-  "4": 1.0076,
-  "5": 1.0133,
-  "6": 1.0146,
-  "7": 1.0275,
-  "8": 1.0432,
-  "9": 1.068
+  "0": 1.0086,
+  "1": 1.0084,
+  "2": 1.0087,
+  "3": 1.0115,
+  "4": 1.015,
+  "5": 1.015,
+  "6": 1.0204,
+  "7": 1.0316,
+  "8": 1.0474,
+  "9": 1.0703
  },
  "rr_ridge_syn_total_oe": 1.01976,
  "rr_gnocchi_syn_oe_by_decile": {
@@ -1437,29 +1437,29 @@
  },
  "rr_gnocchi_syn_total_oe": 1.00595,
  "rr_ridge_sat_syn_oe_by_decile": {
-  "0": 0.9856,
-  "1": 0.9893,
-  "2": 0.9886,
-  "3": 0.9909,
-  "4": 0.9876,
-  "5": 0.9962,
-  "6": 1.004,
-  "7": 1.0212,
-  "8": 1.0416,
-  "9": 1.0674
+  "0": 0.986,
+  "1": 0.9868,
+  "2": 0.9879,
+  "3": 0.9903,
+  "4": 0.9894,
+  "5": 0.9968,
+  "6": 1.008,
+  "7": 1.0239,
+  "8": 1.0388,
+  "9": 1.0642
  },
- "rr_ridge_sat_syn_oe_by_decile_range": 0.0818,
+ "rr_ridge_sat_syn_oe_by_decile_range": 0.0783,
  "rr_ridge_sat_syn_oe_median_by_decile": {
-  "0": 0.9854,
-  "1": 0.9876,
-  "2": 0.9873,
-  "3": 0.9888,
-  "4": 0.9887,
-  "5": 0.9915,
-  "6": 0.995,
-  "7": 1.0091,
-  "8": 1.0231,
-  "9": 1.0472
+  "0": 0.9897,
+  "1": 0.9885,
+  "2": 0.9892,
+  "3": 0.9918,
+  "4": 0.994,
+  "5": 0.995,
+  "6": 1.0015,
+  "7": 1.0131,
+  "8": 1.0251,
+  "9": 1.0495
  },
  "rr_ridge_sat_syn_total_oe": 0.99986,
  "syn_dispersion": {
@@ -1471,9 +1471,9 @@
     18341
    ],
    "rr_ridge": [
-    4.2937,
-    4.0571,
-    4.508,
+    4.3307,
+    4.0991,
+    4.5361,
     18341
    ],
    "rr_gnocchi": [
@@ -1483,9 +1483,9 @@
     18341
    ],
    "rr_ridge_sat": [
-    4.29,
-    4.0643,
-    4.5349,
+    4.3332,
+    4.1063,
+    4.5692,
     18341
    ]
   },
@@ -1497,9 +1497,9 @@
     17027
    ],
    "rr_ridge": [
-    2.8199,
-    2.6719,
-    2.9731,
+    2.8599,
+    2.7232,
+    3.0112,
     17027
    ],
    "rr_gnocchi": [
@@ -1509,18 +1509,18 @@
     17027
    ],
    "rr_ridge_sat": [
-    2.8135,
-    2.6761,
-    2.9467,
+    2.8601,
+    2.7215,
+    2.9898,
     17027
    ]
   }
  },
  "syn_dispersion_diff_vs_no_rr": {
   "rr_ridge": [
-   -0.6919,
-   -0.7941,
-   -0.6004
+   -0.652,
+   -0.7815,
+   -0.5438
   ],
   "rr_gnocchi": [
    -0.4112,
@@ -1528,9 +1528,9 @@
    -0.33
   ],
   "rr_ridge_sat": [
-   -0.6983,
-   -0.7976,
-   -0.6127
+   -0.6518,
+   -0.7744,
+   -0.5457
   ]
  },
  "genelist_Haploinsufficient": {
@@ -1563,11 +1563,11 @@
   },
   "rr_ridge_sat": {
    "n": 311,
-   "k": 211,
-   "pct": 67.85,
+   "k": 212,
+   "pct": 68.17,
    "ci": [
-    62.46,
-    72.79
+    62.8,
+    73.1
    ]
   }
  },
@@ -1583,11 +1583,11 @@
   },
   "rr_ridge": {
    "n": 694,
-   "k": 154,
-   "pct": 22.19,
+   "k": 155,
+   "pct": 22.33,
    "ci": [
-    19.26,
-    25.43
+    19.39,
+    25.58
    ]
   },
   "rr_gnocchi": {
@@ -1601,11 +1601,11 @@
   },
   "rr_ridge_sat": {
    "n": 694,
-   "k": 153,
-   "pct": 22.05,
+   "k": 155,
+   "pct": 22.33,
    "ci": [
-    19.12,
-    25.28
+    19.39,
+    25.58
    ]
   }
  },
@@ -1639,11 +1639,11 @@
   },
   "rr_ridge_sat": {
    "n": 1143,
-   "k": 86,
-   "pct": 7.52,
+   "k": 87,
+   "pct": 7.61,
    "ci": [
-    6.13,
-    9.2
+    6.21,
+    9.29
    ]
   }
  },
@@ -1659,11 +1659,11 @@
   },
   "rr_ridge": {
    "n": 120,
-   "k": 75,
-   "pct": 62.5,
+   "k": 77,
+   "pct": 64.17,
    "ci": [
-    53.58,
-    70.65
+    55.27,
+    72.18
    ]
   },
   "rr_gnocchi": {
@@ -1697,11 +1697,11 @@
   },
   "rr_ridge": {
    "n": 301,
-   "k": 42,
-   "pct": 13.95,
+   "k": 41,
+   "pct": 13.62,
    "ci": [
-    10.49,
-    18.32
+    10.2,
+    17.96
    ]
   },
   "rr_gnocchi": {
@@ -1715,11 +1715,11 @@
   },
   "rr_ridge_sat": {
    "n": 301,
-   "k": 41,
-   "pct": 13.62,
+   "k": 42,
+   "pct": 13.95,
    "ci": [
-    10.2,
-    17.96
+    10.49,
+    18.32
    ]
   }
  },
@@ -1737,12 +1737,12 @@
    "\u2265800": 12.689
   },
   "rr_ridge": {
-   "20-50": 1.075,
-   "50-100": 2.85,
-   "100-200": 2.272,
-   "200-400": 2.395,
-   "400-800": 3.7,
-   "\u2265800": 8.782
+   "20-50": 1.097,
+   "50-100": 2.827,
+   "100-200": 2.292,
+   "200-400": 2.459,
+   "400-800": 3.687,
+   "\u2265800": 9.145
   },
   "rr_gnocchi": {
    "20-50": 1.153,
@@ -1753,12 +1753,12 @@
    "\u2265800": 10.245
   },
   "rr_ridge_sat": {
-   "20-50": 1.068,
-   "50-100": 2.836,
-   "100-200": 2.262,
-   "200-400": 2.39,
-   "400-800": 3.706,
-   "\u2265800": 8.758
+   "20-50": 1.089,
+   "50-100": 2.813,
+   "100-200": 2.283,
+   "200-400": 2.458,
+   "400-800": 3.71,
+   "\u2265800": 9.187
   }
  },
  "noise_by_size_n": {
@@ -1776,9 +1776,9 @@
    "core set": 2.595
   },
   "rr_ridge": {
-   "|z| > 8 outliers": 1.459,
-   "other flagged or chrX/Y or < 20 expected": 0.602,
-   "core set": 2.233
+   "|z| > 8 outliers": 1.449,
+   "other flagged or chrX/Y or < 20 expected": 0.6,
+   "core set": 2.281
   },
   "rr_gnocchi": {
    "|z| > 8 outliers": 1.54,
@@ -1786,9 +1786,9 @@
    "core set": 2.423
   },
   "rr_ridge_sat": {
-   "|z| > 8 outliers": 1.463,
-   "other flagged or chrX/Y or < 20 expected": 0.599,
-   "core set": 2.228
+   "|z| > 8 outliers": 1.454,
+   "other flagged or chrX/Y or < 20 expected": 0.598,
+   "core set": 2.281
   }
  },
  "syn_outliers": {
@@ -1801,12 +1801,12 @@
    "total": 247
   },
   "rr_ridge": {
-   "deficit | low mapping quality": 128,
-   "deficit | no flag": 2,
+   "deficit | low mapping quality": 129,
+   "deficit | no flag": 6,
    "excess | histone genes": 24,
-   "excess | low coverage": 17,
-   "excess | no flag": 38,
-   "total": 209
+   "excess | low coverage": 18,
+   "excess | no flag": 36,
+   "total": 213
   },
   "rr_gnocchi": {
    "deficit | low mapping quality": 127,
@@ -1817,12 +1817,12 @@
    "total": 221
   },
   "rr_ridge_sat": {
-   "deficit | low mapping quality": 128,
-   "deficit | no flag": 2,
+   "deficit | low mapping quality": 130,
+   "deficit | no flag": 6,
    "excess | histone genes": 24,
    "excess | low coverage": 18,
-   "excess | no flag": 38,
-   "total": 210
+   "excess | no flag": 36,
+   "total": 214
   }
  },
  "shet_n": 16901,
@@ -1840,18 +1840,18 @@
  },
  "baseline_syn_oe_by_shet_range": 0.0275,
  "rr_ridge_syn_oe_by_shet_decile": {
-  "0": 1.0303,
-  "1": 1.0239,
-  "2": 1.02,
-  "3": 1.0243,
-  "4": 1.0199,
-  "5": 1.0265,
-  "6": 1.0222,
-  "7": 1.0278,
-  "8": 1.0361,
-  "9": 1.0453
+  "0": 1.0301,
+  "1": 1.0224,
+  "2": 1.0175,
+  "3": 1.0233,
+  "4": 1.021,
+  "5": 1.028,
+  "6": 1.0229,
+  "7": 1.0279,
+  "8": 1.0391,
+  "9": 1.0471
  },
- "rr_ridge_syn_oe_by_shet_range": 0.0254,
+ "rr_ridge_syn_oe_by_shet_range": 0.0296,
  "rr_gnocchi_syn_oe_by_shet_decile": {
   "0": 1.0126,
   "1": 1.0086,
@@ -1866,29 +1866,29 @@
  },
  "rr_gnocchi_syn_oe_by_shet_range": 0.036,
  "rr_ridge_sat_syn_oe_by_shet_decile": {
-  "0": 1.0108,
-  "1": 1.0044,
-  "2": 1.0001,
-  "3": 1.0044,
-  "4": 1.0,
-  "5": 1.0063,
-  "6": 1.0018,
-  "7": 1.0073,
-  "8": 1.0152,
-  "9": 1.0242
+  "0": 1.0106,
+  "1": 1.0029,
+  "2": 0.9977,
+  "3": 1.0034,
+  "4": 1.0012,
+  "5": 1.0078,
+  "6": 1.0024,
+  "7": 1.0074,
+  "8": 1.0182,
+  "9": 1.026
  },
- "rr_ridge_sat_syn_oe_by_shet_range": 0.0241,
+ "rr_ridge_sat_syn_oe_by_shet_range": 0.0283,
  "rr_ridge_median_change_by_shet_decile": {
-  "0": 1.607,
-  "1": 2.203,
-  "2": 1.862,
-  "3": 2.014,
-  "4": 2.083,
-  "5": 1.986,
-  "6": 2.191,
-  "7": 1.914,
-  "8": 2.283,
-  "9": 2.48
+  "0": 2.469,
+  "1": 3.067,
+  "2": 2.857,
+  "3": 2.985,
+  "4": 3.012,
+  "5": 2.914,
+  "6": 3.278,
+  "7": 2.912,
+  "8": 3.39,
+  "9": 3.676
  },
  "rr_gnocchi_median_change_by_shet_decile": {
   "0": 0.212,
@@ -1903,16 +1903,16 @@
   "9": 1.46
  },
  "rr_ridge_sat_median_change_by_shet_decile": {
-  "0": 0.312,
-  "1": 0.86,
-  "2": 0.377,
-  "3": 0.632,
-  "4": 0.736,
-  "5": 0.459,
-  "6": 0.763,
-  "7": 0.444,
-  "8": 0.904,
-  "9": 1.216
+  "0": 1.219,
+  "1": 1.743,
+  "2": 1.404,
+  "3": 1.565,
+  "4": 1.623,
+  "5": 1.474,
+  "6": 1.869,
+  "7": 1.439,
+  "8": 2.148,
+  "9": 2.442
  },
  "known_genes_missing": [
   "SHANK3"
@@ -1926,63 +1926,63 @@
   },
   "SYNGAP1": {
    "baseline": 0.125,
-   "rr_ridge": 0.127,
+   "rr_ridge": 0.128,
    "rr_gnocchi": 0.125,
-   "rr_ridge_sat": 0.125
+   "rr_ridge_sat": 0.126
   },
   "ARID1B": {
    "baseline": 0.193,
    "rr_ridge": 0.193,
    "rr_gnocchi": 0.192,
-   "rr_ridge_sat": 0.188
+   "rr_ridge_sat": 0.189
   },
   "CHD8": {
    "baseline": 0.151,
-   "rr_ridge": 0.157,
+   "rr_ridge": 0.16,
    "rr_gnocchi": 0.154,
-   "rr_ridge_sat": 0.156
+   "rr_ridge_sat": 0.159
   },
   "DYRK1A": {
    "baseline": 0.199,
-   "rr_ridge": 0.207,
+   "rr_ridge": 0.209,
    "rr_gnocchi": 0.208,
-   "rr_ridge_sat": 0.204
+   "rr_ridge_sat": 0.206
   },
   "ANKRD11": {
    "baseline": 0.132,
-   "rr_ridge": 0.117,
+   "rr_ridge": 0.112,
    "rr_gnocchi": 0.112,
-   "rr_ridge_sat": 0.116
+   "rr_ridge_sat": 0.111
   },
   "KMT2D": {
    "baseline": 0.135,
-   "rr_ridge": 0.137,
+   "rr_ridge": 0.138,
    "rr_gnocchi": 0.133,
-   "rr_ridge_sat": 0.135
+   "rr_ridge_sat": 0.136
   },
   "NSD1": {
    "baseline": 0.15,
-   "rr_ridge": 0.149,
+   "rr_ridge": 0.15,
    "rr_gnocchi": 0.148,
-   "rr_ridge_sat": 0.148
+   "rr_ridge_sat": 0.15
   },
   "PTEN": {
    "baseline": 0.603,
-   "rr_ridge": 0.639,
+   "rr_ridge": 0.644,
    "rr_gnocchi": 0.643,
-   "rr_ridge_sat": 0.639
+   "rr_ridge_sat": 0.644
   },
   "NF1": {
    "baseline": 0.439,
-   "rr_ridge": 0.458,
+   "rr_ridge": 0.461,
    "rr_gnocchi": 0.451,
-   "rr_ridge_sat": 0.455
+   "rr_ridge_sat": 0.458
   },
   "TSC2": {
    "baseline": 0.197,
-   "rr_ridge": 0.174,
+   "rr_ridge": 0.168,
    "rr_gnocchi": 0.174,
-   "rr_ridge_sat": 0.17
+   "rr_ridge_sat": 0.164
   },
   "SCN1A": {
    "baseline": 0.108,
@@ -1992,33 +1992,33 @@
   },
   "STXBP1": {
    "baseline": 0.1,
-   "rr_ridge": 0.1,
+   "rr_ridge": 0.102,
    "rr_gnocchi": 0.096,
-   "rr_ridge_sat": 0.099
+   "rr_ridge_sat": 0.1
   },
   "FOXP1": {
    "baseline": 0.236,
-   "rr_ridge": 0.246,
+   "rr_ridge": 0.249,
    "rr_gnocchi": 0.248,
-   "rr_ridge_sat": 0.243
+   "rr_ridge_sat": 0.245
   },
   "MED13L": {
    "baseline": 0.06,
-   "rr_ridge": 0.062,
+   "rr_ridge": 0.064,
    "rr_gnocchi": 0.061,
-   "rr_ridge_sat": 0.062
+   "rr_ridge_sat": 0.063
   },
   "KMT2A": {
    "baseline": 0.071,
-   "rr_ridge": 0.072,
+   "rr_ridge": 0.074,
    "rr_gnocchi": 0.071,
-   "rr_ridge_sat": 0.072
+   "rr_ridge_sat": 0.073
   },
   "EHMT1": {
    "baseline": 0.158,
-   "rr_ridge": 0.151,
+   "rr_ridge": 0.149,
    "rr_gnocchi": 0.15,
-   "rr_ridge_sat": 0.149
+   "rr_ridge_sat": 0.146
   }
  },
  "known_genes_deciles": {

@@ -80,11 +80,11 @@ VARIANTS = {
 }
 SUMMARY = DATA / "per_variant_by_substitution.tsv"
 DNM_SUMMARY = DATA / "rr_dnms_by_cg_region.tsv"
-MODELS = {"context average": None, "ridge 0.3": 0.3, "no penalty": 0.0}
+MODELS = {"context average": None, "ridge 2000": 2000.0, "no penalty": 0.0}
 """rr models refit for the training DNMs (``dnm_regions``): name and ridge penalty."""
 MODEL_STYLE = {
     "context average": (MUTED, "^", True),
-    "ridge 0.3": (INK, "s", True),
+    "ridge 2000": (INK, "s", True),
     "no penalty": (INK, "s", False),
 }
 FIG = Path("figures")
@@ -134,9 +134,36 @@ def region_of(m: pd.DataFrame) -> pd.Series:
     return out
 
 
+def keep_controls(m: pd.DataFrame, eligible: pd.Series, old: pd.Series) -> pd.Series:
+    """
+    Pick ``N_CONTROLS`` control genes, keeping those already in the gene list.
+
+    A fresh ``sample`` redraws every control when the eligible set changes even
+    slightly, which moves the control-gene numbers by sampling noise alone. So the
+    controls in the current list that are still eligible are kept, and only the rest
+    are drawn.
+
+    :param m: Gene table.
+    :param eligible: Which rows of ``m`` can be controls.
+    :param old: Which rows of ``m`` are controls in the current gene list.
+    :return: Which rows of ``m`` are the controls.
+    """
+    kept = eligible & old
+    n = N_CONTROLS - int(kept.sum())
+    if n > 0:
+        new = m[eligible & ~kept].sample(n, random_state=0).index
+        kept = kept | m.index.isin(new)
+    return kept
+
+
 def write_genes(gene_set: str) -> None:
     """Write the set's genes with their GRCh38 spans; ``target`` rows get missense too."""
     runs = ["v2", "norr", "ridge"]
+    previous = (
+        pd.read_csv(GENES[gene_set], sep="\t", keep_default_na=False)
+        if GENES[gene_set].exists()
+        else pd.DataFrame(columns=["transcript", "role", "region"])
+    )
     m = traits(load("v413_rr"))
     out = pd.DataFrame({r: m[f"z_{r}"].abs() > RUNS[r][1] for r in runs})
     none = CATS[5][0]
@@ -149,12 +176,12 @@ def write_genes(gene_set: str) -> None:
             & m.chromosome.isin([f"chr{i}" for i in range(1, 23)])
             & (m.exp_norr > 100)
         )
+        old = m.transcript.isin(previous.loc[previous.role == "control", "transcript"])
+        control = keep_controls(m, control, old)
         g = pd.concat(
             [
                 m.loc[target, cols].assign(role="target"),
-                m.loc[control, cols]
-                .sample(N_CONTROLS, random_state=0)
-                .assign(role="control"),
+                m.loc[control, cols].assign(role="control"),
             ]
         )
     else:
@@ -169,13 +196,17 @@ def write_genes(gene_set: str) -> None:
             & ~target
             & m.chromosome.isin([f"chr{i}" for i in range(1, 23)])
         )
+        old = m.transcript.isin(
+            previous.loc[previous.region == "other end, < 10 Mb", "transcript"]
+        )
+        other_end = keep_controls(m, other_end, old)
         g = pd.concat(
             [
                 m.loc[target, cols + ["region"]].assign(role="target"),
                 m.loc[regional & ~target, cols + ["region"]].assign(role="region"),
-                m.loc[other_end, cols + ["region"]]
-                .sample(N_CONTROLS, random_state=0)
-                .assign(role="region", region="other end, < 10 Mb"),
+                m.loc[other_end, cols + ["region"]].assign(
+                    role="region", region="other end, < 10 Mb"
+                ),
             ]
         )
         g["outlier"] = g.transcript.isin(m.loc[shown, "transcript"])
@@ -434,7 +465,7 @@ def dnm_regions(training: str) -> pd.DataFrame:
 
     Each context's model is refit as ``rr_replication_timing.py`` does (as gnomad_methods
     does) on one half of the chromosomes and scored on the other, with the pipeline's
-    ridge penalty (0.3), with no penalty, and with no features (the context's average
+    ridge penalty (2000), with no penalty, and with no features (the context's average
     DNM share). The three regions are all on even chromosomes, so their predictions
     come from models fit on the odd ones. Writes ``DNM_SUMMARY``.
     """

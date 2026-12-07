@@ -3,8 +3,8 @@ Test whether replication timing improves the rr models' held-out log loss.
 
 The rr model of each context is a logistic regression of where synonymous de novo
 mutations fall (label 1) against background synonymous sites (label 0) on regional
-genomic features. This refits it exactly as gnomad_methods does (features standardized
-on the training rows, objective = mean log loss + penalty / 2 * sum(coef ** 2) with the
+genomic features. This refits it as gnomad_methods does (features standardized on the
+training rows, objective = summed log loss + penalty / 2 * sum(coef ** 2) with the
 intercept unpenalized, Newton steps) and scores it the way
 ``tune_regional_mutation_rate_penalty`` does: fit on one fold of chromosomes, sum the
 log loss on the other. It compares the 13 features x 4 scales the pipeline uses with the
@@ -12,9 +12,9 @@ same plus replication timing, over the pipeline's penalty grid.
 
 Inputs (not committed):
 
-- ``--training``: the v4.1.3 ridge run's rr training rows (contig, pos, label, context,
-  fold, x), exported from ``gnomad.v4.1.3.rr_training.ht``, with ``--features`` the
-  feature names of each context in the order of ``x``;
+- ``--training``: the v4.1.3 rr training rows (contig, pos, label, context, fold, x),
+  exported from ``gnomad.v4.1.3.rr_training.ht`` by ``export_rr_inputs.py``, with
+  ``--features`` the feature names of each context in the order of ``x``;
 - ``--sites37``: the same sites lifted over to GRCh37 (contig, pos, contig37, pos37);
 - ``data/rt/``: the ENCODE UW Repli-seq bigWigs (see ``replication_timing.py``).
 
@@ -56,7 +56,10 @@ except ImportError:  # Only needed to rebuild the per-site replication timing.
 DATA = Path("data")
 FIG = Path("figures")
 LINES = ["Gm12878", "Bg02es", "Imr90"]
-PENALTIES = [0.05, 0.1, 0.2, 0.3, 0.5, 1.0]
+PENALTIES = [100.0, 200.0, 500.0, 1000.0, 2000.0, 5000.0, 10000.0]
+"""The pipeline's grid (``RR_RIDGE_PENALTIES``), on the summed log loss."""
+CHOSEN = 2000.0
+"""The penalty the pipeline's full-scale tuning chose."""
 WINDOWS = {"rt_10k": 5_000, "rt_1M": 500_000}
 FEATURE_SETS = {
     "13 features (pipeline)": [],
@@ -102,13 +105,13 @@ def fit(z: np.ndarray, y: np.ndarray, penalty: float, tol: float = 1e-10) -> np.
     def objective(b: np.ndarray) -> float:
         eta = v @ b
         loss = np.logaddexp(0, eta) - y * eta
-        return loss.mean() + np.sum(pen * b**2) / 2
+        return loss.sum() + np.sum(pen * b**2) / 2
 
     f = objective(beta)
     for _ in range(100):
         p = 1 / (1 + np.exp(-(v @ beta)))
-        grad = v.T @ (p - y) / n + pen * beta
-        hess = (v * (p * (1 - p))[:, None]).T @ v / n + np.diag(pen)
+        grad = v.T @ (p - y) + pen * beta
+        hess = (v * (p * (1 - p))[:, None]).T @ v + np.diag(pen)
         step = np.linalg.lstsq(hess, grad, rcond=None)[0]
         t = 1.0
         while True:
@@ -117,7 +120,7 @@ def fit(z: np.ndarray, y: np.ndarray, penalty: float, tol: float = 1e-10) -> np.
             if nf <= f or t < 1e-8:
                 break
             t /= 2
-        if abs(f - nf) < tol:
+        if abs(f - nf) < tol * max(1.0, abs(f)):
             beta, f = nb, nf
             break
         beta, f = nb, nf
@@ -155,7 +158,7 @@ def main(args: argparse.Namespace) -> None:
     tr = tr[~tr.x.str.contains("null") & tr.label.notna()].dropna(subset=list(WINDOWS))
     print(f"{n0 - len(tr):,} of {n0:,} rows dropped for a missing feature or timing")
     rows = []
-    tr["pred_base"] = np.nan  # Held-out prediction of the pipeline's features at 0.3.
+    tr["pred_base"] = np.nan  # Held-out prediction of the pipeline's features.
     for ctx, g in tr.groupby("context"):
         base = np.array([list(map(float, s.split(","))) for s in g.x])
         y = g.label.to_numpy(dtype=float)
@@ -165,7 +168,7 @@ def main(args: argparse.Namespace) -> None:
                 test = (g.fold == fold).to_numpy()
                 for pen in PENALTIES:
                     loss, pred = held_out(x, y, ~test, pen)
-                    if not extra and pen == 0.3:
+                    if not extra and pen == CHOSEN:
                         tr.loc[g.index[test], "pred_base"] = pred
                     rows.append(
                         {
@@ -266,18 +269,23 @@ def main(args: argparse.Namespace) -> None:
     ax[0].axhline(0, color=AXIS, lw=1)
     ax[0].set_xscale("log")
     ax[0].set_xticks(PENALTIES)
-    ax[0].set_xticklabels([f"{p:g}" for p in PENALTIES], fontsize=12)
+    ax[0].set_xticks([], minor=True)
+    ax[0].set_xticklabels(
+        [f"{p:g}" for p in PENALTIES], fontsize=12, rotation=45, ha="right"
+    )
     ax[0].set_xlabel("ridge penalty")
     ax[0].set_ylabel(
         "held-out log loss minus the pipeline's\n(same penalty; > 0 is worse)"
     )
-    ax[0].set_ylim(-4, 8)
-    ax[0].legend(loc="upper left", fontsize=12)
+    diffs = tot.drop(columns=base_name).sub(tot[base_name], axis=0)
+    # Headroom above the curves for the legend and the note.
+    ax[0].set_ylim(min(-2, diffs.min().min() - 1), 1.7 * diffs.max().max())
+    ax[0].legend(loc="upper right", fontsize=11, handlelength=1.2)
     note(
         ax[0],
-        f"{len(tr):,} sites, 32 contexts;\nthe pipeline's best is 0.3",
+        f"{len(tr):,} sites, 32 contexts;\nthe pipeline's best is {CHOSEN:g}",
         x=0.98,
-        y=0.25,
+        y=0.72,
     )
     panel(ax[0], "a", "Held-out log loss")
     finish(ax[0], grid=None)
@@ -295,7 +303,7 @@ def main(args: argparse.Namespace) -> None:
     ax[1].set_xlabel(
         "change in held-out log loss\n(each at its best penalty; < 0 is better)"
     )
-    ax[1].legend(loc="center right", fontsize=11)
+    ax[1].legend(loc="center left", fontsize=11)
     panel(ax[1], "b", "By context")
     finish(ax[1], grid=None)
 

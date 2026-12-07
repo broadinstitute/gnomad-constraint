@@ -1,21 +1,21 @@
 {
  "rr_ridge": {
   "syn": 1.0198,
-  "mis": 0.9058,
-  "lof": 0.5813,
-  "noise core": 2.82,
-  "noise all": 4.333,
-  "unflagged excess outliers": 38,
-  "outliers": 212
+  "mis": 0.9063,
+  "lof": 0.5826,
+  "noise core": 2.86,
+  "noise all": 4.37,
+  "unflagged excess outliers": 36,
+  "outliers": 216
  },
  "rr_ridge_sat": {
   "syn": 0.9999,
-  "mis": 0.8909,
-  "lof": 0.5731,
-  "noise core": 2.814,
-  "noise all": 4.329,
-  "unflagged excess outliers": 38,
-  "outliers": 213
+  "mis": 0.8914,
+  "lof": 0.5744,
+  "noise core": 2.86,
+  "noise all": 4.373,
+  "unflagged excess outliers": 36,
+  "outliers": 217
  },
  "syn_sets": {
   "all": 18406,
@@ -95,123 +95,123 @@
    "D(-mu) at 5%": -0.013
   },
   "rr_ridge": {
-   "D(-mu) at 5%": 0.161,
-   "D(+mu), most mutable 5%": 0.061
+   "D(-mu) at 5%": 0.164,
+   "D(+mu), most mutable 5%": 0.063
   },
   "rr_ridge_sat": {
-   "D(-mu) at 5%": -0.007,
-   "D(+mu), most mutable 5%": 0.021
+   "D(-mu) at 5%": -0.003,
+   "D(+mu), most mutable 5%": 0.024
   }
  },
  "by_substitution": {
   "rr_ridge": {
-   "A>T": 0.83,
-   "A>C": 0.969,
-   "C>G": 1.052,
+   "A>T": 0.828,
+   "A>C": 0.967,
+   "C>G": 1.053,
    "C>A": 0.899,
-   "A>G": 1.024,
-   "C>T": 1.032,
-   "CpG C>T": 0.974
+   "A>G": 1.021,
+   "C>T": 1.035,
+   "CpG C>T": 0.972
   },
   "rr_ridge_sat": {
-   "A>T": 0.934,
-   "A>C": 1.039,
+   "A>T": 0.932,
+   "A>C": 1.037,
    "C>G": 1.036,
    "C>A": 0.881,
-   "A>G": 1.006,
-   "C>T": 1.024,
-   "CpG C>T": 1.007
+   "A>G": 1.004,
+   "C>T": 1.026,
+   "CpG C>T": 1.004
   }
  },
  "syn_oe_by_decile": {
   "rr_ridge": [
-   1.004,
+   1.005,
    1.006,
+   1.009,
+   1.009,
    1.011,
-   1.01,
-   1.007,
-   1.017,
-   1.024,
-   1.042,
+   1.016,
+   1.028,
+   1.043,
    1.061,
-   1.091
+   1.086
   ],
   "rr_ridge_sat": [
    0.986,
-   0.987,
-   0.992,
-   0.99,
-   0.988,
-   0.997,
-   1.004,
-   1.021,
+   0.986,
+   0.989,
+   0.989,
+   0.991,
+   0.996,
+   1.008,
+   1.023,
    1.04,
-   1.068
+   1.063
   ]
  },
  "syn_oe_by_shet_decile": {
   "n": 16901,
   "rr_ridge": [
    1.03,
-   1.024,
-   1.02,
-   1.024,
-   1.02,
-   1.026,
    1.022,
+   1.018,
+   1.023,
+   1.021,
    1.028,
-   1.036,
-   1.045
+   1.023,
+   1.028,
+   1.039,
+   1.047
   ],
   "rr_ridge_sat": [
    1.011,
-   1.004,
-   1.0,
-   1.004,
-   1.0,
-   1.006,
+   1.003,
+   0.998,
+   1.003,
+   1.001,
+   1.008,
    1.002,
    1.007,
-   1.015,
-   1.024
+   1.018,
+   1.026
   ]
  },
  "loeuf_change": {
   "median by decile": [
    -1.38,
+   -1.42,
    -1.44,
-   -1.45,
-   -1.46,
+   -1.47,
    -1.49,
+   -1.47,
    -1.49,
-   -1.5,
-   -1.54,
-   -1.55,
-   -1.59
+   -1.52,
+   -1.51,
+   -1.56
   ],
-  "median": -1.48,
+  "median": -1.47,
   "5-95%": [
    -2.79,
-   -0.25
+   -0.23
   ],
-  "change decile": 614,
+  "change decile": 625,
   "ranked": 17818,
-  "drop below LOEUF 0.6": 113,
+  "drop below LOEUF 0.6": 119,
   "rise above LOEUF 0.6": 0
  },
  "by_consequence": {
   "synonymous": {
    "transcripts": 18406,
-   "median": 1.95,
+   "median": 1.94,
    "5-95%": [
     1.4,
-    2.78
+    2.79
    ],
    "total": 1.99
   },
   "missense": {
    "transcripts": 18407,
-   "median": 1.61,
+   "median": 1.6,
    "5-95%": [
     1.17,
     2.37
@@ -220,27 +220,27 @@
   },
   "pLoF": {
    "transcripts": 17818,
-   "median": 1.51,
+   "median": 1.49,
    "5-95%": [
-    0.25,
+    0.23,
     2.87
    ],
-   "total": 1.43
+   "total": 1.42
   },
   "missense \u00f7 synonymous": {
    "transcripts": 18406,
    "median": -0.33,
    "5-95%": [
     -0.9,
-    0.25
+    0.24
    ]
   },
   "pLoF \u00f7 synonymous": {
    "transcripts": 17818,
    "median": -0.49,
    "5-95%": [
-    -1.72,
-    0.87
+    -1.73,
+    0.86
    ]
   }
  }

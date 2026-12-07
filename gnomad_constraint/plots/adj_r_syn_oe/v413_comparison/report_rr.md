@@ -10,8 +10,8 @@ site's expected count:
   gnomAD exomes, using 13 genomic features at 4 scales (1 kb to 1 Mb; CpG contexts leave out
   the 5 methylation-correlated ones). Training sites are in the plateau models' coverage
   range, outside genes with a QC flag.
-- **Penalty:** a ridge penalty, tuned by fitting on odd chromosomes and scoring on even
-  ones, and vice versa.
+- **Penalty:** a ridge penalty on the summed log loss, tuned over 100-10,000 by fitting on
+  odd chromosomes and scoring on even ones, and vice versa.
 - **Normalization:** rr is divided by its expected-weighted mean over each context's exome
   synonymous Ensembl MANE Select sites, so their total expected count doesn't change.
 - **Scope:** the genomic features cover chr1-22, so chrX and chrY get rr 1.
@@ -21,11 +21,17 @@ site's expected count:
 This compares a full-scale v4.1.3 run **without rr** with two rr variants. The run without
 rr differs from v4.1.2 by #51's fixes, covered in [the fixes report](report_v413_fixes.md).
 
+**This is a snapshot with rr trained on the Satterstrom DNMs only**, as
+[#66](https://github.com/broadinstitute/gnomad-constraint/pull/66) does.
+[#71](https://github.com/broadinstitute/gnomad-constraint/pull/71) adds the other seven
+DNM cohorts the original rr analyses used, so the rr numbers here will change once it
+merges.
+
 | Run | What it is | Output |
 |---|---|---|
 | **v4.1.3, no rr** | v4.1.1's settings with every fix merged | `gs://gnomad/v4.1.3/constraint_final_fixes/` |
-| **rr, ridge 0.3** | every feature, tuned ridge penalty (0.3), normalized | `…_rr_ridge/` |
-| **rr, Gnocchi way** | Bonferroni feature screen, no ridge penalty, unnormalized (`--rr-feature-selection bonferroni --rr-penalties 0 --skip-rr-normalization`) | `…_rr_gnocchi/` |
+| **rr, ridge 2000** | every feature, tuned ridge penalty (2000), normalized | the same folder, `.rr` outputs |
+| **rr, Gnocchi way** | Bonferroni feature screen, no ridge penalty, unnormalized (`--gnocchi-rr`) | the same folder, `.rr_gnocchi` outputs |
 
 Unless stated otherwise, the numbers are over the Ensembl MANE Select transcripts, and
 "ranked" means having a LOEUF decile.
@@ -37,12 +43,12 @@ All the differences from the run without rr come from the rr factor on expected 
 | Variant | What makes it | PR / commit | Impact shown in |
 |---|---|---|---|
 | Both | DNM and genomic-feature imports | [#64](https://github.com/broadinstitute/gnomad-constraint/pull/64) (merged, [18edb24](https://github.com/broadinstitute/gnomad-constraint/commit/18edb246f16f4c6ec524f34ddd1f1d4e7320fb1b)) | inputs to rr only |
-| Both | rr models and rates per window | [gnomad_methods #863](https://github.com/broadinstitute/gnomad_methods/pull/863) | [§1 / Fig. 1, 2](#s1) |
+| Both | rr models and rates per window | [gnomad_methods #863](https://github.com/broadinstitute/gnomad_methods/pull/863) (merged, [f1e2619e](https://github.com/broadinstitute/gnomad_methods/commit/f1e2619e1a3c62abdd20118808af76b38d9bf181)) | [§1 / Fig. 1, 2](#s1) |
 | Both | rr training steps and `--compute-rr` | [#66](https://github.com/broadinstitute/gnomad-constraint/pull/66) | [§1 / Fig. 1, 2](#s1) |
 | Both | rr applied to expected counts before aggregation | [#65](https://github.com/broadinstitute/gnomad-constraint/pull/65) | [§1 / Fig. 1, 2](#s1) |
-| Ridge 0.3 | Ridge penalty and its tuning | [gnomad_methods #867](https://github.com/broadinstitute/gnomad_methods/pull/867) | [Fig. 1](#fig1), [§2](#s2) |
-| Gnocchi way | Feature screen ([gnomad_methods #867](https://github.com/broadinstitute/gnomad_methods/pull/867)); `--rr-feature-selection`, `--skip-rr-normalization` ([#66](https://github.com/broadinstitute/gnomad-constraint/pull/66)) | [#66](https://github.com/broadinstitute/gnomad-constraint/pull/66), [gnomad_methods #867](https://github.com/broadinstitute/gnomad_methods/pull/867) | [Fig. 1](#fig1), [§2](#s2) |
-| Ridge + curve | Ridge 0.3, with a saturating plateau curve in place of the straight line | one-off run (`scripts/run_ridge_sat.py`) | [Fig. 1](#fig1), [§2](#s2), [§4](#s4) |
+| Ridge 2000 | Ridge penalty and its tuning | [gnomad_methods #867](https://github.com/broadinstitute/gnomad_methods/pull/867) (merged, [b6cef59d](https://github.com/broadinstitute/gnomad_methods/commit/b6cef59daa0275ef8690457a3b5d475e8e713914)) | [Fig. 1](#fig1), [§2](#s2) |
+| Gnocchi way | Feature screen ([gnomad_methods #867](https://github.com/broadinstitute/gnomad_methods/pull/867)); `--gnocchi-rr` ([#66](https://github.com/broadinstitute/gnomad-constraint/pull/66)) | [#66](https://github.com/broadinstitute/gnomad-constraint/pull/66), [gnomad_methods #867](https://github.com/broadinstitute/gnomad_methods/pull/867) | [Fig. 1](#fig1), [§2](#s2) |
+| Ridge + curve | Ridge 2000, with a saturating plateau curve in place of the straight line | one-off run (`scripts/run_ridge_sat.py`) | [Fig. 1](#fig1), [§2](#s2), [§4](#s4) |
 
 Synonymous fit of each variant: [§2 / Fig. 3](#s2), [noise and outliers / Fig. 4](#s2-1),
 [outliers against v2.1.1 / Fig. 5, 6](#s2-2), [where the excess left after ridge sits /
@@ -52,34 +58,37 @@ Fig. 7-10](#s2-3), [s_het / Fig. 11](#s2-4), [gene lists / Fig. 12](#s2-5),
 
 ## Summary
 
-- **rr with the ridge penalty** moves LOEUF by a median +1.8% (5-95%: -10% to +6%), and
-  20% of MANE Select transcripts change decile. **The Gnocchi way** moves it more
-  (-12% to +7.5%; 25% change decile).
+- **rr with the ridge penalty** moves LOEUF by a median +2.7% (5-95%: -13% to +8%), and
+  25% of MANE Select transcripts change decile. **The Gnocchi way** moves it about as
+  much (-12% to +7.5%; 25% change decile), around a median of +0.2%.
 - **Ridge fits synonymous counts best.** On the core set (autosomal, no gene flag, ≥ 20
-  expected) the noise (mean z²) drops from 3.51 to 2.82 with ridge, against 3.10 for
-  Gnocchi. Unflagged synonymous outliers halve with ridge (76 → 38).
+  expected) the noise (mean z²) drops from 3.51 to 2.86 with ridge, against 3.10 for
+  Gnocchi. Unflagged synonymous excess outliers more than halve with ridge (76 → 36).
 - **Against v2.1.1** ([§2.2](#s2-2)), the outliers new in v4 are deficits in genes flagged
   for low mapping quality, which rr can't fix. The excesses were already there in v2.1.1,
-  and the ones ridge removes mostly drop just under the cutoff (41 of 101 unflagged
-  outliers, median z 9.0 → 5.5).
-- **What ridge leaves** ([§2.3](#s2-3)): it fixes the excess near chromosome ends on
-  average, but not in 8p, 16q24 and 2p16-22, where the excess is strongest in C>G, the
+  and most of the ones ridge removes land between |z| 4 and 8 (46 of 101 unflagged
+  outliers, median z 9.6 → 4.7).
+- **What ridge leaves** ([§2.3](#s2-3)): near chromosome ends it now adds more than the
+  excess on average (within 2 Mb, o/e 1.10 → 0.95), which turns PLEC and APC2 into
+  deficits. It falls short in 8p, 16q24 and 2p16-22, where the excess is strongest in C>G, the
   pattern of maternal de novo mutation hotspots (Jónsson et al. 2017). rr's
   maternal-cluster feature sees these regions, but the ridge penalty shrinks it, and rr's
   per-context scaling can't single out C>G. The latest-replicating genes run 8% high in
   every run, yet adding replication timing to rr doesn't improve held-out log loss:
   ~19,000 DNMs are too few to learn an effect that size.
-- **Synonymous o/e by s_het decile is nearly flat in every run** (range 0.024-0.036), so
+- **Synonymous o/e by s_het decile is nearly flat in every run** (range 0.028-0.036), so
   the climb in the top LOEUF decile mostly comes from how LOEUF sorts genes. The gene lists
-  barely move under either variant. On this evidence ridge is the one to ship.
+  barely move under either variant. On this evidence ridge is the one to ship, though its
+  overshoot at chromosome ends is worth a look first.
 - **Sanity checks:** 17 well-known haploinsufficient genes keep their deciles in every
-  run. The biggest rr movers are small genes on chr16 and chr19 at the unconstrained end.
+  run. The biggest rr movers are small genes on chr1, chr16 and chr19 at the
+  unconstrained end.
 - **Ridge with a saturating plateau curve** ([§4](#s4)) brings synonymous o/e from 1.020
   to 1.000, fits every mutation-rate bin within 4% (the straight line misses by up to
-  12%), and fixes the Genetics Gym D(−μ) issue (synonymous 0.16 → −0.01 in control
+  12%), and fixes the Genetics Gym D(−μ) issue (synonymous 0.16 → 0.00 in control
   genes; missense 0.20 → 0.04, against ~0.06 from selection). It leaves the noise,
   outliers and offsets between substitution types as they are. LOEUF falls a median
-  1.5%, and 113 transcripts drop below 0.6. The released coverage correction, which the curve
+  1.5%, and 119 transcripts drop below 0.6. The released coverage correction, which the curve
   doesn't touch, is too high at AN 85-89% (O/E 0.91) and too low below 50% (1.24-1.37).
 
 ---
@@ -102,43 +111,44 @@ bootstrap 95% CIs.*
 *Data: the same transcripts, one point each; the line is y = x.*
 
 - **Where rr acts (c):** ridge raises LOEUF most in the middle deciles (median
-  +2.0-2.5%) and least in decile 9 (+0.4%). Gnocchi's medians stay under +1%.
-- **The 0.3 penalty was chosen by the tuning**, at full scale, over the default grid
-  0.05-1.0 (lowest held-out log loss); it isn't the `RR_RIDGE_PENALTY` fallback.
-- **Ridge:** median +1.8%, 5-95% -10.2% to +6.4%. 3,632 of 17,818 ranked MANE Select
-  transcripts (20.4%, 95% CI 19.8-21.0%) change decile. The left tail is genes whose
-  expected count rose; the largest are small genes on chr16 and chr19. The normalization
-  factors are 1.000-1.020.
+  +2.8-3.6%) and least in decile 9 (+0.3%). Gnocchi's medians stay under +1%.
+- **The 2000 penalty was chosen by the tuning**, at full scale, over the default grid
+  100-10,000 (lowest held-out log loss, 68,088 against 68,096 at 1000 and 68,113 at
+  5000). It is also the `RR_RIDGE_PENALTY` fallback.
+- **Ridge:** median +2.7%, 5-95% -13.1% to +7.8%. 4,432 of 17,818 ranked MANE Select
+  transcripts (24.9%, 95% CI 24.2-25.5%) change decile. The left tail is genes whose
+  expected count rose; the largest are small genes on chr1, chr16 and chr19. The
+  normalization factors are 1.000-1.032.
 - **Gnocchi way:** 14 contexts keep 1-5 features after the Bonferroni screen. All
   14 models converge, and the other 18 contexts get rr 1. LOEUF moves the most: 5-95%
   -12.2% to +7.5%, and 4,507 (25.3%, 95% CI 24.7-25.9%) change decile. rr isn't
   normalized, so totals shift too: synonymous o/e over MANE Select goes from 1.020 to 1.006.
 - **Ridge + curve** sits about 1.5% below ridge in every decile (c), because the curve
-  raises expected counts overall: median +0.4% against no rr (5-95% -12.2% to +5.4%),
-  and 3,980 (22.3%, 95% CI 21.7-23.0%) change decile. Synonymous o/e over MANE Select is
+  raises expected counts overall: median +1.3% against no rr (5-95% -15.0% to +6.7%),
+  and 4,769 (26.8%, 95% CI 26.1-27.4%) change decile. Synonymous o/e over MANE Select is
   1.000.
 
 <details><summary>Click to expand: the numbers, and the biggest movers</summary>
 
 | LOEUF change vs no rr | 1% | 5% | 25% | 50% | 75% | 95% | 99% | \|change\| > 5% | change decile |
 |---|---|---|---|---|---|---|---|---|---|
-| ridge 0.3 | -16.6% | -10.2% | -1.3% | +1.8% | +4.2% | +6.4% | +7.7% | 5,189 | 3,632 |
+| ridge 2000 | -21.8% | -13.1% | -1.3% | +2.7% | +5.3% | +7.8% | +9.5% | 7,747 | 4,432 |
 | Gnocchi way | -19.1% | -12.2% | -3.6% | +0.2% | +3.8% | +7.5% | +9.6% | 6,603 | 4,507 |
-| ridge + curve | -18.9% | -12.2% | -3.1% | +0.4% | +3.1% | +5.4% | +6.8% | 4,549 | 3,980 |
+| ridge + curve | -23.8% | -15.0% | -3.1% | +1.3% | +4.2% | +6.7% | +8.3% | 6,485 | 4,769 |
 
 Biggest LOEUF changes (MANE Select, ≥ 10 expected pLoF):
 
 | Variant | Gene | chr | obs | exp: no rr → rr | LOEUF: no rr → rr | decile |
 |---|---|---|---|---|---|---|
-| ridge | HES4 | 1 | 17 | 10.6 → 13.8 | 2.40 → 1.84 | 9 → 9 |
-| ridge | JMJD8 | 16 | 56 | 37.4 → 51.1 | 1.87 → 1.37 | 9 → 8 |
-| ridge | IZUMO4 | 19 | 51 | 36.8 → 50.5 | 1.75 → 1.28 | 9 → 7 |
+| ridge | HES4 | 1 | 17 | 10.6 → 15.2 | 2.40 → 1.67 | 9 → 9 |
+| ridge | JMJD8 | 16 | 56 | 37.4 → 57.8 | 1.87 → 1.21 | 9 → 7 |
+| ridge | IZUMO4 | 19 | 51 | 36.8 → 56.7 | 1.75 → 1.13 | 9 → 6 |
 | Gnocchi | HES4 | 1 | 17 | 10.6 → 15.2 | 2.40 → 1.68 | 9 → 9 |
 | Gnocchi | JMJD8 | 16 | 56 | 37.4 → 54.2 | 1.87 → 1.29 | 9 → 8 |
 | Gnocchi | GPX4 | 19 | 28 | 27.6 → 43.2 | 1.39 → 0.89 | 8 → 4 |
-| ridge + curve | HES4 | 1 | 17 | 10.6 → 14.0 | 2.40 → 1.82 | 9 → 9 |
-| ridge + curve | FAM174C | 19 | 19 | 12.2 → 16.2 | 2.28 → 1.72 | 9 → 9 |
-| ridge + curve | JMJD8 | 16 | 56 | 37.4 → 52.5 | 1.87 → 1.33 | 9 → 8 |
+| ridge + curve | HES4 | 1 | 17 | 10.6 → 15.5 | 2.40 → 1.65 | 9 → 9 |
+| ridge + curve | JMJD8 | 16 | 56 | 37.4 → 59.4 | 1.87 → 1.18 | 9 → 7 |
+| ridge + curve | FAM174C | 19 | 19 | 12.2 → 17.3 | 2.28 → 1.62 | 9 → 9 |
 
 </details>
 
@@ -159,14 +169,14 @@ Poisson 95% CIs; b-d: bootstrap 95% CIs; d pairs each transcript with itself.*
 
 - **a, c. Synonymous o/e should be flat across LOEUF deciles.** Without rr it climbs at
   the unconstrained end, to 1.114 in decile 9. Ridge and Gnocchi bring that down to
-  1.091 and 1.076, cutting the range across deciles from 0.113 to 0.087 and 0.086.
+  1.086 and 1.076, cutting the range across deciles from 0.113 to 0.081 and 0.086.
   Gnocchi's whole curve sits lower because its rr isn't normalized; ridge + curve's
-  because the curve sets the total to 1.000 (1.067 in decile 9, range 0.082).
-- **b. Noise** (1 would be Poisson). Core set: 3.51 without rr, 2.82 ridge, 3.10 Gnocchi,
-  2.81 ridge + curve. All transcripts: 5.00, 4.29, 4.56, 4.29.
-- **d. Ridge's drop is clearly the largest** when each transcript is compared with itself:
-  -0.69 (95% CI -0.79 to -0.60), against -0.41 (-0.51 to -0.33) for Gnocchi. Ridge +
-  curve drops the same (-0.70, -0.80 to -0.61).
+  because the curve sets the total to 1.000 (1.064 in decile 9, range 0.078).
+- **b. Noise** (1 would be Poisson). Core set: 3.51 without rr, 2.86 ridge, 3.10 Gnocchi,
+  2.86 ridge + curve. All transcripts: 5.00, 4.33, 4.56, 4.33.
+- **d. Ridge's drop is the largest** when each transcript is compared with itself:
+  -0.65 (95% CI -0.78 to -0.54), against -0.41 (-0.51 to -0.33) for Gnocchi. Ridge +
+  curve drops the same (-0.65, -0.77 to -0.55).
 - **Caveat:** the rr background is gnomAD-absent synonymous sites, so these synonymous
   checks aren't fully independent of rr's training data. The gene lists below are.
 
@@ -182,16 +192,17 @@ b and c all 18,341 MANE Select transcripts; outliers are |z| > 8.*
 
 - **a. Noise grows with gene size**: 1.1 at 20-50 expected, 12.7 at ≥ 800 without rr. The
   error is a mutation-rate misestimate that scales with the count, not Poisson noise, so the
-  mean is driven by large genes. rr cuts it most there (12.7 → 8.8 with ridge, with or
-  without the curve).
+  mean is driven by large genes. rr cuts it most there (12.7 → 9.1 with ridge, 9.2 with
+  the curve).
 - **b. Over all transcripts, about 1.8 of the 5.0 is 247 outliers** (1.3% of transcripts)
   and 0.6 is flagged, chrX/Y or small transcripts. That is why the all-transcript noise
   (~5) is so much higher than the core set's (~3.5). The earlier rr follow-up report's 2.91
   (no rr) used a similar core set on a different synonymous count export; its ridge
-  drop (−16%) is close to this one (−20%).
-- **c. The outliers rr can fix are the unflagged excesses**: 76 without rr, 38 ridge, 51
-  Gnocchi, 38 ridge + curve. The ~128 low-mapping-quality
-  deficits, 24 histone genes and ~17 low-coverage excesses don't move.
+  drop (−16%) is close to this one (−19%).
+- **c. The outliers rr can fix are the unflagged excesses**: 76 without rr, 36 ridge, 51
+  Gnocchi, 36 ridge + curve. The ~129 low-mapping-quality
+  deficits, 24 histone genes and ~18 low-coverage excesses don't move. Ridge adds
+  unflagged deficits (1 → 6), all near chromosome ends ([§2.2](#s2-2)).
 
 <a id="s2-2"></a>
 ### 2.2 Outliers against v2.1.1, and what ridge does to them
@@ -218,29 +229,31 @@ run without rr with ridge and with ridge + curve.*
 
 ![Which runs call each gene an outlier, and why](../syn_outliers/figures/v413_rr_overlap.png)
 
-*Data: the 239 of those genes that are outliers in at least one v4.1.3 run; genes that are
+*Data: the 246 of those genes that are outliers in at least one v4.1.3 run; genes that are
 outliers in v2.1.1 only are left out. Genes without a flag, segdup, AN90 or histone group
 are split, in this order, into those in a region with maternal C>G hotspots (8p before
 20 Mb, 16q beyond 80 Mb, 2p16-22 at chr2 32-64 Mb; Fig. 10), those within 10 Mb of
 another chromosome end, those late-replicating (gene-body timing < 25, as in Fig. 8) or
 longer than 1 Mb, and none of these (named at the right of each row). Genes sit on the
-side of their v4.1.3 direction (the v4.1.3 runs always agree). The 96-gene deficit
-bar is broken: past the white slash it isn't to scale.*
+side of their v4.1.3 direction. The v4.1.3 runs agree on it for every gene but PLEC, an
+excess without rr and a deficit with ridge, which sits on its side without rr. The
+95-gene deficit bar is broken: past the white slash it isn't to scale.*
 
-- **The deficits are new in v4, and they come from mapping quality.** 96 of the 111 genes
+- **The deficits are new in v4, and they come from mapping quality.** 95 of the 110 genes
   that are outliers without rr and with ridge but not in v2.1.1 are deficits in genes flagged
-  `low_exome_mapping_quality`. Those genes sit at a median o/e of 1.05 in v2.1.1 and 0.51
-  in v4.1.3, so this isn't more power on a signal v2.1.1 already had. rr doesn't move
+  `low_exome_mapping_quality`. The 428 genes with that flag sit at a median o/e of 1.05
+  in v2.1.1 and 0.51 in v4.1.3 (these 95: 1.00 and 0.23), so this isn't more power on a signal v2.1.1 already had. rr doesn't move
   them. 7 more deficits were excesses in v2.1.1: six flagged paralogous genes
   that are outliers in every run (MUC12, POTEE, SPATA31A6, OR11H1, OR11H12, GOLGA8H;
   o/e 1.3-2.2 in v2.1.1, 0.1-0.56 in v4.1.3), and MUC4 (segdup 0.63; a v4.1.3 outlier
   only with ridge), likely calls from reads of the other copies in v2.1.1. Only WDR97
   goes the other way, a deficit in v2.1.1 and an excess in v4.1.3 (o/e 0.77 → 1.98); it
-  is flagged `low_exome_coverage`.
+  is flagged `low_exome_coverage`. MUC5B, an excess in v2.1.1, is a deficit only with
+  ridge + curve (below).
 - **The excesses were already there in v2.1.1.** v2.1.1 has 298 excess outliers at its
   own cutoff. v4.1.3's expected counts are a median 2.2× v2.1.1's, and at those counts
   v2.1.1's o/e alone gives 266 excess outliers at |z| > 8, more than v4.1.3 has (125
-  without rr, 72 with ridge, 62 with ridge + curve). 194 of v2.1.1's 303 outliers aren't
+  without rr, 66 with ridge, 59 with ridge + curve). 193 of v2.1.1's 303 outliers aren't
   outliers in any v4.1.3 run.
 - **Histone genes are an excess in every run, and low-coverage genes only in v4.** Of the
   15 excess outliers without rr and with ridge but not in v2.1.1, 11 carry the
@@ -260,34 +273,44 @@ bar is broken: past the white slash it isn't to scale.*
   without rr (43% above 1.1, against 21% of other genes), and DMD, like several of them,
   sits in a late-replicating common fragile site (FRAXC), where single-nucleotide
   mutation rates are higher; replication timing isn't one of rr's genomic features.
-- **Ridge changes almost only genes without a flag.** In Fig. 6, 61 genes that are
-  outliers without rr aren't with ridge (58 of them without a flag), and 8 are new (6
-  without a flag).
+- **Ridge changes mostly genes without a flag.** In Fig. 6, 68 genes that are
+  outliers without rr aren't with ridge (64 of them without a flag), and 13 are new (8
+  without a flag); 6 of the 13 new ones are deficits.
+- **Ridge turns some genes near chromosome ends into deficits.** PLEC and APC2, excesses
+  without rr (z 11.9 and 7.2), are deficits with ridge (z −9.6 and −8.3): ridge raises
+  their expected count by 43%, taking o/e from 1.22 and 1.18 to 0.85 and 0.83.
+  ADPRHL1 (partly covered) and MUC4 (segdup) cross into deficits too, and with the curve
+  MUC5B and MUC6. All six start or end within 2.5 Mb of a chromosome end, where ridge
+  now adds more than the excess on average (§2.3, Fig. 7c). With the earlier ridge 0.3
+  fit (before the penalty moved to the summed log loss), only MUC4 of the six was a
+  deficit outlier, and PLEC and APC2 sat at z −2.0 and −3.2.
 - **The unflagged outliers sit in maternal C>G regions or near chromosome ends
-  (green).** Of the 87 without a flag, 26 are in 8p, 16q24 or 2p16-22 (1.3% of other
-  unflagged genes are) and 48 are within 10 Mb of another chromosome end (20%). Ridge
-  removes 51 of the 87: 12 in those regions and 35 near other ends. Of the 36 it leaves,
-  14 are in those regions, where ridge adds too little (§2.3), and 13 are near other ends.
-  Only 2 more are late-replicating or long (DMD, WWOX), and 11 are none of these (ink).
-  55 of the 87 also have missense o/e > 1.2 without rr (3% of other unflagged genes), so
+  (green).** Of the 88 without a flag, 26 are in 8p, 16q24 or 2p16-22 (1.3% of other
+  unflagged genes are) and 49 are within 10 Mb of another chromosome end (20%). Only 2
+  are late-replicating or long (DMD, WWOX), and 11 are none of these (ink). Ridge
+  removes 56 of the 88: 13 in those regions and 39 near other ends. Of the 32 it leaves,
+  13 are in those regions, where ridge adds too little (§2.3), 10 are near other ends
+  (PLEC and APC2 now as deficits), 2 are DMD and WWOX, and 7 are ink genes.
+  55 of the 88 also have missense o/e > 1.2 without rr (3% of other unflagged genes), so
   the mutation rate there looks too low for every consequence, not only synonymous. 4 of
   the 11 ink genes have that missense excess (DNAH11, ADAMTS18, SNX29, GPRIN2); the other
   7 are IRF2BPL, MAZ, IRF2BP2 and BICRA, and LRIG1, MUC17 and ZFHX3, which are outliers
-  only with ridge and in v2.1.1 (z 7.3-7.8 without rr).
+  only with ridge (LRIG1 and MUC17 also with the curve) and in v2.1.1 (z 7.3-7.8
+  without rr).
 - **Ridge + curve calls almost the same genes as ridge, minus those just over 8.** Its
-  lower synonymous level (o/e 1.000 against 1.020) takes 10 excess outliers under the
-  cutoff and adds 4 deficits (62 excesses and 108 deficits, against 72 and 104). Of
-  ridge's 36 unflagged outliers it keeps 28: 13 in the C>G regions, 10 near other ends,
-  WWOX, and 4 ink genes (DNAH11, IRF2BPL, MAZ, MUC17). The 8 it drops were all just over
-  the cutoff with ridge (z 8.1-8.7 → 7.1-7.9): ARHGAP8, KCNV2, MSH6 and RECQL4, and DMD,
-  GPRIN2, LRIG1 and ZFHX3.
-- **The genes ridge removes mostly drop just under the cutoff.** Counted as in §2.1
+  lower synonymous level (o/e 1.000 against 1.020) takes 7 excess outliers under the
+  cutoff and adds 6 deficits (59 excesses and 114 deficits, against 66 and 108). Of
+  ridge's 32 unflagged outliers it keeps 27: 11 in the C>G regions, 10 near other ends,
+  and 6 ink genes (DNAH11, GPRIN2, IRF2BPL, LRIG1, MAZ, MUC17). The 5 it drops were all
+  just over the cutoff with ridge (z 8.2-8.5 → 7.4-8.0): ATP2C2 and CTU2 (16q24), DMD,
+  WWOX and ZFHX3. It adds MUC5B and MUC6 as deficits.
+- **Most of the genes ridge removes land between |z| 4 and 8.** Counted as in §2.1
   (expected rescaled to the observed total, all 18,406 MANE Select transcripts), ridge
-  takes the outliers without a gene flag from 101 to 64 (the 76 → 38 excesses in §2.1,
-  plus 24 histone genes and 1-2 deficits): 41 removed, 4 added. The 41
-  removed go from a median z of 9.0 to 5.5; 35 land between 4 and 8, and 6 below 4. Ridge
-  removes about 40% of their excess (median o/e 1.40 → 1.22). The 60 that stay, 24 of
-  them histone genes, barely move (median o/e 1.75 → 1.67).
+  takes the outliers without a gene flag from 101 to 66 (the 76 → 36 excesses in §2.1,
+  plus 24 histone genes and 1 → 6 deficits): 46 removed, 11 added. The 46
+  removed go from a median z of 9.6 to 4.7; 32 land between 4 and 8, and 14 below 4. Ridge
+  removes about 60% of their excess (median o/e 1.43 → 1.17). The 55 that stay, 24 of
+  them histone genes, barely move (median o/e 1.81 → 1.73).
 
 <details><summary>Click to expand: the same comparison for v2.1.1 and the v4.1.2 release</summary>
 
@@ -304,11 +327,11 @@ v4.1.2's counts gives 273 outliers.*
 
 Most of the unflagged excess left after ridge sits in a few places: three regions with
 maternal C>G mutation hotspots (8p, 16q24, 2p16-22; Fig. 10), near other chromosome ends,
-and, more weakly, in late-replicating DNA. Of the 31 genes without a flag that are
-outliers in v2.1.1, without rr and with ridge (Fig. 6), 14 are in those three regions, 13
-are within 10 Mb of another chromosome end, and 26 have a missense excess too, so the
+and, more weakly, in late-replicating DNA. Of the 26 genes without a flag that are
+outliers in v2.1.1, without rr and with ridge (Fig. 6), 13 are in those three regions, 9
+are within 10 Mb of another chromosome end, and 20 have a missense excess too, so the
 expected mutation rate looks too low there rather than anything specific to synonymous
-variants. 6 more unflagged genes in those rows have most of their coding sequence in
+variants. 5 more unflagged genes in those rows have most of their coding sequence in
 segmental duplications.
 
 <a id="fig7"></a>
@@ -324,14 +347,16 @@ ridge over expected without, relative to all genes.*
 - **a, b. Two regions run high in both releases:** the first 20 Mb of chr8 (8p23-p22)
   and chr16 beyond 80 Mb (16q24), 25-40% above the rest. Ridge lowers both only partly.
 - **c. Elsewhere, excess rises toward chromosome ends** (+10% within 2 Mb, the same in
-  v2.1.1), and ridge removes it on average.
-- **d. Why the two regions are left:** ridge gives genes near any end about the same lift
-  (+11% within 2 Mb, +13% on 16q24, +9% on 8p23), set by distance to the end and the
-  other features. That matches the excess elsewhere, but 16q24 needs +27% and 8p23 +36%.
-- **e, f. Per gene, ridge's lift stays within 0.99-1.18** (5th-95th percentile near the
-  ends) while the needed factor ranges far wider (Spearman 0.44): the features describe a
+  v2.1.1), and ridge more than removes it on average: o/e goes to 0.95 within 2 Mb and
+  0.97 at 2-5 Mb.
+- **d. Why the two regions are left:** ridge gives genes near any end a similar lift
+  (+15% within 2 Mb, +17% on 16q24, +13% on 8p23), set by distance to the end and the
+  other features. That is more than the excess elsewhere needs, but 16q24 needs +27% and
+  8p23 +36%.
+- **e, f. Per gene, ridge's lift stays within 0.97-1.26** (5th-95th percentile near the
+  ends) while the needed factor ranges far wider (Spearman 0.46): the features describe a
   gene's neighbourhood, and the penalty narrows the range. The other outliers near ends
-  (MED16, HSP90AA1, WFS1, KCNV2, ...) need +23-59% and get 0-19%.
+  (MED16, HSP90AA1, WFS1, KCNV2, ...) need +23-59% and get −2% to +28%.
 
 <a id="fig8"></a>
 
@@ -343,7 +368,7 @@ over GM12878, BG02ES and IMR90; 95% bootstrap intervals.*
 
 - **a. The latest-replicating genes run high:** +8% for the 277 latest (timing < 25),
   +2-3% for the next two bins, then flat, in v2.1.1 and v4.1.3 alike. Ridge doesn't
-  reduce it (+9%), with or without the curve.
+  reduce it (+8%), with or without the curve, and raises the next two bins to +3-4%.
 - **b. It explains most of the long-gene excess.** Genes over 1 Mb are nearly all late
   (median timing 26, against 67). At timing < 25, genes under 300 kb are already +7%;
   the 26 genes over 1 Mb are +14% (95% CI +6% to +27%).
@@ -361,11 +386,12 @@ scored as its penalty tuning does (fit on one half of the chromosomes, log loss 
 other); this refit matches the pipeline's own tuning losses to within 0.005%.*
 
 - **a, b. Adding timing as a feature doesn't help.** Held-out log loss rises at every
-  penalty: +1.4 with a 10 kb timing feature and +3.0 with 10 kb and 1 Mb, at the chosen
-  0.3. A single timing adjustment shared by all contexts (one offset per timing bin) does
-  no better (+13.5 over both halves).
+  penalty up to 5000: +0.8 with a 10 kb timing feature and +1.8 with 10 kb and 1 Mb, at
+  the chosen 2000. At 10,000 timing gains 0.2-0.3, but that penalty is 51 worse than 2000
+  to begin with. A single timing adjustment shared by all contexts (one offset per timing
+  bin) does no better (+12.6 over both halves).
 - **c. The DNMs lean the same way but too weakly to fit.** Against the 13 features'
-  prediction, the latest-replicating sites have 8-12% more DNMs (358 and 742 DNMs in the
+  prediction, the latest-replicating sites have 7-12% more DNMs (358 and 742 DNMs in the
   two latest bins), but the excess isn't stable between the two halves of the
   chromosomes, so neither fit can use it.
 - **So:** the late-replication excess is clear in gnomAD's synonymous counts but too
@@ -393,7 +419,7 @@ the controls it differs from ridge by at most 0.005 in every cell of a and e.*
 - **a. 8p, 16q and 2p16-22 run high in every class that isn't saturated, and most in
   C>G**, even in genes that aren't outliers: C>G is 1.80, 1.50 and 1.43, about 1.2× the
   other transversions and 1.4× the transitions. Genes near other chromosome ends are
-  barely raised (C>G 1.12). CpG C>T sites stay at 1: 99% of them are observed already.
+  barely raised (C>G 1.11). CpG C>T sites stay at 1: 99% of them are observed already.
 - **This is the maternal de novo C>G pattern.** In 1,548 Icelandic trios,
   [Jónsson et al. 2017](https://www.nature.com/articles/nature24018) found maternal de
   novo mutations 4.5 times as dense in the first 20 Mb of 8p, mostly from 12.8 times as
@@ -403,29 +429,30 @@ the controls it differs from ridge by at most 0.005 in every cell of a and e.*
   transversions 1.66-1.69). The unexplained ones in Jónsson et al.'s other regions
   (DNAH11 on 7p, MAZ on 16p, ZFHX3 on 16q22) lean the same way (C>G 1.53 against 1.31);
   the five elsewhere don't (1.46 against 1.45). Outliers near other chromosome ends are
-  raised as much in transitions as in C>G (C>T 1.45, C>G 1.47), so something else
+  raised as much in transitions as in C>G (C>T 1.44, C>G 1.46), so something else
   drives them.
 - **c, d. rr can't single out C>G.** It scales expected counts per 3-base context, so
   every substitution of a base gets the same lift: ridge raises C sites in 8p and 16q by
-  11-16% (C>G, C>A and C>T alike) and A sites by 1-5%, and 2p16-22 by at most 4%. The
+  17-22% (C>G, C>A and C>T alike) and A sites by 3-8%, and 2p16-22 by at most 8%. The
   Gnocchi way adds less (C>G +4%, +9% and 0%). Both also raise CpG C>T sites (ridge
-  +10-16%, Gnocchi up to +14%), which are already ~99% observed and can't gain variants.
-- **e. So with ridge, C>G is still 1.30-1.62 in the three regions,** and CpG C>T falls
-  to 0.88-0.92 in 8p, 16q and near other chromosome ends.
+  +10-17%, Gnocchi up to +14%), which are already ~99% observed and can't gain variants.
+- **e. So with ridge, C>G is still 1.23-1.54 in the three regions,** and CpG C>T falls
+  to 0.87-0.92 in 8p, 16q and near other chromosome ends.
 - **f. Why rr's maternal-cluster feature doesn't account for it.** The training DNMs
   confirm the faster mutation: 46%, 36% and 12% more DNMs in 8p, 16q and 2p16-22 than
   each context's average predicts. The maternal clustered-DNM features flag these
   regions (training sites there sit 2.0-3.6 SD above average), and a model fit with no
-  penalty on the other chromosomes predicts most of it (19%, 8% and 4% left). Ridge 0.3
-  leaves 35%, 20% and 10%: the penalty, tuned on genome-wide held-out loss where these
-  regions hold under 2% of the DNMs, shrinks those features' weights to about 0.01 per
+  penalty on the other chromosomes predicts most of it (18%, 8% and 4% left). Ridge 2000
+  leaves 35%, 19% and 10%: the penalty, tuned on genome-wide held-out loss where these
+  regions hold about 2% of the DNMs, shrinks those features' weights to about 0.01 per
   SD. The Gnocchi way's feature screen drops them altogether.
 - **What the other unexplained outliers look like, variant by variant:** the excess is
   spread along each gene and across every class that isn't saturated, at sites with full
   coverage and outside low-complexity and segdup sequence. In the short GC-rich genes
-  (IRF2BPL, MAZ, ZFP36L2, IRF2BP2) 56-73% of possible non-CpG transitions are observed,
-  against 33% in the controls. GPRIN2 is 1.5 times its expected in every class and along
-  the whole gene, which fits extra copies of the gene in some people (it sits among
+  (IRF2BPL, MAZ, IRF2BP2) 56-69% of possible non-CpG transitions are observed,
+  against 33% in the controls. GPRIN2 is about 1.6 times its expected with ridge in every
+  non-CpG class and along the whole gene, which fits extra copies of the gene in some
+  people (it sits among
   copy-number-variable segmental duplications on 10q11.22).
 
 <a id="s2-4"></a>
@@ -440,12 +467,12 @@ gnomAD v4 LoF s_het (Kar et al. 2026, Supplementary Table 3, posterior mean); de
 highest s_het. a: Poisson 95% CIs; b: bootstrap 95% CIs of the median.*
 
 - **a. Binned by s_het, synonymous o/e is nearly flat in every run**: range 0.028 without
-  rr, 0.025 ridge, 0.036 Gnocchi (whose level is lower, unnormalized), 0.024 ridge + curve
+  rr, 0.030 ridge, 0.036 Gnocchi (whose level is lower, unnormalized), 0.028 ridge + curve
   (lower again, total 1.000). The
   top LOEUF decile's 1.11 is mostly how LOEUF sorts genes, so the LOEUF-decile flattening
   above is weak evidence for either variant.
-- **b. Ridge raises LOEUF about evenly across s_het deciles** (median +1.6% in decile 0 to
-  +2.5% in decile 9); Gnocchi by 0.2-1.5%, ridge + curve by 0.3-1.2%.
+- **b. Ridge raises LOEUF about evenly across s_het deciles** (median +2.5% in decile 0 to
+  +3.7% in decile 9); Gnocchi by 0.2-1.5%, ridge + curve by 1.2-2.4%.
 
 <a id="s2-5"></a>
 ### 2.5 Gene lists
@@ -464,47 +491,49 @@ decile(s) where the list should sit, with 95% Wilson intervals.*
 *Data: the same genes, the share of each list in every LOEUF decile.*
 
 - **The gene lists barely move under any variant; every interval overlaps.**
-  Haploinsufficient genes in decile 0: 65.6% no rr, 67.2% ridge, 67.2% Gnocchi, 67.8%
+  Haploinsufficient genes in decile 0: 65.6% no rr, 67.2% ridge, 67.2% Gnocchi, 68.2%
   ridge + curve; 311 genes, so 1.6 points is 5 genes. Olfactory receptors in decile 9:
-  59% no rr, 62.5% ridge, 63% Gnocchi, 65% ridge + curve.
+  59% no rr, 64% ridge, 63% Gnocchi, 65% ridge + curve.
 - So rr reshuffles LOEUF within deciles more than it changes which genes look
   constrained. The case for it rests on the synonymous noise and outliers.
 
 **For discussion:** ridge fits synonymous counts best (noise and outliers), keeps every
 context's model, and stays normalized. Gnocchi drops 18 contexts' models and shifts totals.
 Ridge is the one to ship; the saturating curve (§4) is a separate fix that could ship with
-it.
+it. Worth checking first: at 2000 ridge adds more than the excess within 2 Mb of most
+chromosome ends (o/e 0.95, §2.3), and turns excesses there such as PLEC and APC2 into
+deficits (§2.2).
 
 <details><summary>Click to expand: the numbers</summary>
 
 | Synonymous o/e by LOEUF decile | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | range |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | no rr | 1.000 | 1.003 | 1.012 | 1.006 | 1.007 | 1.008 | 1.026 | 1.044 | 1.074 | 1.114 | 0.113 |
-| ridge 0.3 | 1.004 | 1.006 | 1.011 | 1.010 | 1.007 | 1.017 | 1.024 | 1.042 | 1.061 | 1.091 | 0.087 |
+| ridge 2000 | 1.005 | 1.006 | 1.009 | 1.009 | 1.010 | 1.016 | 1.028 | 1.043 | 1.061 | 1.086 | 0.081 |
 | Gnocchi way | 0.990 | 0.990 | 0.995 | 0.998 | 0.994 | 1.002 | 1.011 | 1.032 | 1.049 | 1.076 | 0.086 |
-| ridge + curve | 0.986 | 0.989 | 0.989 | 0.991 | 0.988 | 0.996 | 1.004 | 1.021 | 1.042 | 1.067 | 0.082 |
+| ridge + curve | 0.986 | 0.987 | 0.988 | 0.990 | 0.989 | 0.997 | 1.008 | 1.024 | 1.039 | 1.064 | 0.078 |
 
 | Run | noise, core (17,027) | noise, all (18,341) | unflagged excess outliers | all outliers | total synonymous o/e |
 |---|---|---|---|---|---|
 | no rr | 3.51 | 5.00 | 76 | 247 | 1.020 |
-| ridge 0.3 | 2.82 | 4.29 | 38 | 209 | 1.020 |
+| ridge 2000 | 2.86 | 4.33 | 36 | 213 | 1.020 |
 | Gnocchi way | 3.10 | 4.56 | 51 | 221 | 1.006 |
-| ridge + curve | 2.81 | 4.29 | 38 | 210 | 1.000 |
+| ridge + curve | 2.86 | 4.33 | 36 | 214 | 1.000 |
 
 | Synonymous o/e by s_het decile | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | range |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | no rr | 1.030 | 1.025 | 1.024 | 1.027 | 1.018 | 1.024 | 1.023 | 1.030 | 1.032 | 1.045 | 0.028 |
-| ridge 0.3 | 1.030 | 1.024 | 1.020 | 1.024 | 1.020 | 1.027 | 1.022 | 1.028 | 1.036 | 1.045 | 0.025 |
+| ridge 2000 | 1.030 | 1.022 | 1.018 | 1.023 | 1.021 | 1.028 | 1.023 | 1.028 | 1.039 | 1.047 | 0.030 |
 | Gnocchi way | 1.013 | 1.009 | 1.002 | 1.009 | 1.005 | 1.015 | 1.010 | 1.015 | 1.024 | 1.039 | 0.036 |
-| ridge + curve | 1.011 | 1.004 | 1.000 | 1.004 | 1.000 | 1.006 | 1.002 | 1.007 | 1.015 | 1.024 | 0.024 |
+| ridge + curve | 1.011 | 1.003 | 0.998 | 1.003 | 1.001 | 1.008 | 1.002 | 1.007 | 1.018 | 1.026 | 0.028 |
 
 | Gene list (n) | Decile(s) | no rr | ridge | Gnocchi | ridge + curve |
 |---|---|---|---|---|---|
-| Haploinsufficient (311) | 0 | 65.6% | 67.2% | 67.2% | 67.8% |
-| Autosomal dominant (694) | 0 | 22.2% | 22.2% | 21.8% | 22.0% |
-| Autosomal recessive (1,143) | 0-1 | 7.8% | 7.5% | 7.1% | 7.5% |
-| Olfactory receptors (120) | 9 | 59.2% | 62.5% | 63.3% | 65.0% |
-| Homozygous LoF tolerant (301) | 9 | 12.6% | 14.0% | 14.3% | 13.6% |
+| Haploinsufficient (311) | 0 | 65.6% | 67.2% | 67.2% | 68.2% |
+| Autosomal dominant (694) | 0 | 22.2% | 22.3% | 21.8% | 22.3% |
+| Autosomal recessive (1,143) | 0-1 | 7.8% | 7.5% | 7.1% | 7.6% |
+| Olfactory receptors (120) | 9 | 59.2% | 64.2% | 63.3% | 65.0% |
+| Homozygous LoF tolerant (301) | 9 | 12.6% | 13.6% | 14.3% | 14.0% |
 
 </details>
 
@@ -524,30 +553,30 @@ sorted by LOEUF without rr; the grey bar is the pLoF o/e 90% CI without rr.*
   (decile 2). SHANK3 has no Ensembl MANE Select row in these releases, so it's left
   out.
 - The largest rr shifts here are PTEN (0.60 → 0.64 with ridge, Gnocchi or ridge +
-  curve), TSC2 (0.20 → 0.17) and ANKRD11 (0.13 → 0.12 with ridge or ridge + curve, 0.11
-  with Gnocchi).
+  curve), TSC2 (0.20 → 0.17, 0.16 with ridge + curve) and ANKRD11 (0.13 → 0.11 in every
+  run).
 
 <details><summary>Click to expand: LOEUF per gene</summary>
 
 | Gene | no rr | ridge | Gnocchi | ridge + curve |
 |---|---|---|---|---|
 | SCN2A | 0.155 | 0.163 | 0.164 | 0.162 |
-| SYNGAP1 | 0.125 | 0.127 | 0.125 | 0.125 |
-| ARID1B | 0.193 | 0.193 | 0.192 | 0.188 |
-| CHD8 | 0.151 | 0.157 | 0.154 | 0.156 |
-| DYRK1A | 0.199 | 0.207 | 0.208 | 0.204 |
-| ANKRD11 | 0.132 | 0.117 | 0.112 | 0.116 |
-| KMT2D | 0.135 | 0.137 | 0.133 | 0.135 |
-| NSD1 | 0.150 | 0.149 | 0.148 | 0.148 |
-| PTEN | 0.603 | 0.639 | 0.643 | 0.639 |
-| NF1 | 0.439 | 0.458 | 0.451 | 0.455 |
-| TSC2 | 0.197 | 0.174 | 0.174 | 0.170 |
+| SYNGAP1 | 0.125 | 0.128 | 0.125 | 0.126 |
+| ARID1B | 0.193 | 0.193 | 0.192 | 0.189 |
+| CHD8 | 0.151 | 0.160 | 0.154 | 0.159 |
+| DYRK1A | 0.199 | 0.209 | 0.208 | 0.206 |
+| ANKRD11 | 0.132 | 0.112 | 0.112 | 0.111 |
+| KMT2D | 0.135 | 0.138 | 0.133 | 0.136 |
+| NSD1 | 0.150 | 0.150 | 0.148 | 0.150 |
+| PTEN | 0.603 | 0.644 | 0.643 | 0.644 |
+| NF1 | 0.439 | 0.461 | 0.451 | 0.458 |
+| TSC2 | 0.197 | 0.168 | 0.174 | 0.164 |
 | SCN1A | 0.108 | 0.113 | 0.114 | 0.112 |
-| STXBP1 | 0.100 | 0.100 | 0.096 | 0.099 |
-| FOXP1 | 0.236 | 0.246 | 0.248 | 0.243 |
-| MED13L | 0.060 | 0.062 | 0.061 | 0.062 |
-| KMT2A | 0.071 | 0.072 | 0.071 | 0.072 |
-| EHMT1 | 0.158 | 0.151 | 0.150 | 0.149 |
+| STXBP1 | 0.100 | 0.102 | 0.096 | 0.100 |
+| FOXP1 | 0.236 | 0.249 | 0.248 | 0.245 |
+| MED13L | 0.060 | 0.064 | 0.061 | 0.063 |
+| KMT2A | 0.071 | 0.074 | 0.071 | 0.073 |
+| EHMT1 | 0.158 | 0.149 | 0.150 | 0.146 |
 
 </details>
 
@@ -651,32 +680,32 @@ dataset only (no downsamplings or genetic ancestry groups).*
 - **b. It fixes the Genetics Gym D(−μ) issue** ([mu calibration report](../mu_calibration/report.md)):
   the least mutable 5% of synonymous sites in the control genes are 16% short of their
   expected count with the straight line (D(−μ) 0.16), and on target with the curve
-  (−0.01). At the other end the most mutable 5% go from 6% short to 2% (D(+μ) 0.06 →
+  (0.00). At the other end the most mutable 5% go from 6% short to 2% (D(+μ) 0.06 →
   0.02). Genetics Gym measures it on missense sites, where selection also plays a part:
   there the mu calibration report finds D(−μ) 0.20 with the straight lines and 0.04
   with the curves, against about 0.06 expected from selection alone (its Fig. 12), so
   the curve leaves only what biology explains. That report works without rr, but ridge
-  barely moves D(−μ) in these genes (0.156 without rr and 0.161 with it under the line,
-  −0.013 and −0.007 under the curve), so its missense numbers carry over.
+  barely moves D(−μ) in these genes (0.156 without rr and 0.164 with it under the line,
+  −0.013 and −0.003 under the curve), so its missense numbers carry over.
 - **c. What's left is between substitution types, not along the mutation rate.** The
   curve lifts the least mutable types (A>T 0.83 → 0.93, A>C 0.97 → 1.04) and CpG C>T
-  (0.97 → 1.01), but C>A stays low (0.90 → 0.88) next to C>G (1.04) at about the same
+  (0.97 → 1.00), but C>A stays low (0.90 → 0.88) next to C>G (1.04) at about the same
   rate. That offset is the same in v2.1.1 and no curve in the mutation rate alone can
   remove it; per-context levels would (mu calibration report, Section 8).
 - **d, e. It sets the overall level, not the shape.** Synonymous o/e over MANE Select
-  goes from 1.020 to 1.000 (missense 0.906 → 0.891, pLoF 0.581 → 0.573). Every LOEUF
+  goes from 1.020 to 1.000 (missense 0.906 → 0.891, pLoF 0.583 → 0.574). Every LOEUF
   decile drops by about 0.02, so the climb in the top deciles stays, and every s_het
-  decile drops by about 0.02 (1.020-1.045 → 1.000-1.024), so that profile stays too.
-  Gene-level noise is unchanged (core 2.82 → 2.81), and so are the unflagged excess
-  outliers (38 in both).
-- **f. LOEUF falls a median 1.5%** (5-95%: -2.8% to -0.3%), about evenly across
-  deciles. 614 of 17,818 ranked transcripts (3.4%) change decile, and 113 drop below
+  decile drops by about 0.02 (1.018-1.047 → 0.998-1.026), so that profile stays too.
+  Gene-level noise is unchanged (core 2.86 in both), and so are the unflagged excess
+  outliers (36 in both).
+- **f. LOEUF falls a median 1.5%** (5-95%: -2.8% to -0.2%), about evenly across
+  deciles. 625 of 17,818 ranked transcripts (3.5%) change decile, and 119 drop below
   LOEUF 0.6, the usual cutoff for a constrained gene, while none rise above it (the mu
   calibration report's Fig. 15 finds 120 without rr).
 - **g. Missense and pLoF expected counts rise a little less than synonymous:** +1.7% and
   +1.4% over all transcripts, against +2.0%, since their sites sit at different mutation
   rates along the curve. Per transcript, relative to synonymous, missense moves a median
-  −0.3% (5-95%: −0.9% to +0.3%) and pLoF −0.5% (−1.7% to +0.9%), so for most genes the
+  −0.3% (5-95%: −0.9% to +0.2%) and pLoF −0.5% (−1.7% to +0.9%), so for most genes the
   curve shifts missense and pLoF against synonymous by under 1%.
 - **So:** the curve fixes how the plateau is calibrated across mutation rates, which is
   the D(−μ) issue and which ridge doesn't touch, but it doesn't reduce the gene-level
@@ -689,7 +718,7 @@ dataset only (no downsamplings or genetic ancestry groups).*
 These figures come from the [mu calibration report](../mu_calibration/report.md), which compares the straight
 lines with the same saturating curves on the v4.1.3 training sites and per-variant
 expected counts, without rr. Ridge barely changes what they measure (D(−μ) in the
-control genes: 0.156 without rr and 0.161 with it under the line, −0.013 and −0.007 under
+control genes: 0.156 without rr and 0.164 with it under the line, −0.013 and −0.003 under
 the curve), so they describe the ridge + curve run too. "Released lines" in them means
 v4.1.3 without rr.
 
@@ -769,16 +798,20 @@ curves is each row's expected times its context's curve ÷ line ratio, without r
 
 - **Genes hardly move against each other:** O/E falls by a median 1.9% (synonymous), 1.6%
   (missense) and 1.5% (pLoF), within a narrow band. 120 genes cross LOEUF 0.6 here, close
-  to the 113 in the ridge + curve run (Fig. 17f).
+  to the 119 in the ridge + curve run (Fig. 17f).
 
 ---
 
 ## How this was made
 
 - **Runs:** `--version 4.1.3`, from `--prepare-context-ht` on, with v4.1.1's settings and
-  every open PR merged (gnomad-constraint #51, #64-#67; gnomad_methods #863, #865, #867).
-  The rr variants share the upstream Tables and differ only from `--create-rr-training-set`
-  on.
+  the PRs open at the time merged (gnomad-constraint #51, #64-#67; gnomad_methods #863,
+  #865, #867). The rr variants share the upstream Tables and differ only from
+  `--create-rr-training-set` on. On 2 Dec the rr models were refit with gnomad_methods'
+  scikit-learn fits and the penalty on the summed log loss (#863 and #867 as merged):
+  the default steps for ridge and `--gnocchi-rr` for the Gnocchi way, each followed by
+  `--apply-regional-rr` metrics. Both train on the Satterstrom DNMs only (438,204
+  training sites); the ridge + curve run was remade from the new ridge run on 7 Dec.
 - **Data:** `scripts/export_release_compare.py` (Dataproc) writes one slim table per
   release to `data/`.
 - **Analysis:** `scripts/analysis.py` (run from this folder) makes the figures in

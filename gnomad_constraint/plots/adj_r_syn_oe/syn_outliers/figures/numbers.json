@@ -133,32 +133,32 @@
     "excess none of these": 83
    },
    "v4.1.3 ridge (|z| > 8)": {
-    "deficit low_exome_mapping_quality flag": 103,
-    "deficit no flag, but exome segdup \u2265 0.5": 1,
-    "deficit low_exome_coverage flag": 0,
-    "deficit no flag, but exome AN90 < 0.5": 0,
-    "deficit histone genes": 0,
-    "deficit none of these": 0,
-    "excess low_exome_mapping_quality flag": 0,
-    "excess no flag, but exome segdup \u2265 0.5": 8,
-    "excess low_exome_coverage flag": 13,
-    "excess no flag, but exome AN90 < 0.5": 2,
-    "excess histone genes": 13,
-    "excess none of these": 36
-   },
-   "v4.1.3 ridge + curve (|z| > 8)": {
-    "deficit low_exome_mapping_quality flag": 106,
+    "deficit low_exome_mapping_quality flag": 104,
     "deficit no flag, but exome segdup \u2265 0.5": 1,
     "deficit low_exome_coverage flag": 0,
     "deficit no flag, but exome AN90 < 0.5": 1,
     "deficit histone genes": 0,
-    "deficit none of these": 0,
+    "deficit none of these": 2,
+    "excess low_exome_mapping_quality flag": 0,
+    "excess no flag, but exome segdup \u2265 0.5": 7,
+    "excess low_exome_coverage flag": 14,
+    "excess no flag, but exome AN90 < 0.5": 2,
+    "excess histone genes": 13,
+    "excess none of these": 30
+   },
+   "v4.1.3 ridge + curve (|z| > 8)": {
+    "deficit low_exome_mapping_quality flag": 108,
+    "deficit no flag, but exome segdup \u2265 0.5": 1,
+    "deficit low_exome_coverage flag": 0,
+    "deficit no flag, but exome AN90 < 0.5": 1,
+    "deficit histone genes": 0,
+    "deficit none of these": 4,
     "excess low_exome_mapping_quality flag": 0,
     "excess no flag, but exome segdup \u2265 0.5": 6,
     "excess low_exome_coverage flag": 13,
     "excess no flag, but exome AN90 < 0.5": 2,
     "excess histone genes": 13,
-    "excess none of these": 28
+    "excess none of these": 25
    }
   },
   "outliers in either v2 or norr": {
@@ -172,98 +172,104 @@
   "median_sqrt_exp_ratio norr/v2": 1.468,
   "spearman_z v2 vs norr": 0.581,
   "outliers in either v2 or ridge": {
-   "none of these": 214,
-   "low_exome_mapping_quality flag": 120,
+   "none of these": 215,
+   "low_exome_mapping_quality flag": 121,
    "no flag, but exome segdup \u2265 0.5": 47,
    "histone genes": 20,
-   "low_exome_coverage flag": 14,
-   "no flag, but exome AN90 < 0.5": 2
+   "low_exome_coverage flag": 15,
+   "no flag, but exome AN90 < 0.5": 3
   },
-  "median_sqrt_exp_ratio ridge/v2": 1.459,
-  "spearman_z v2 vs ridge": 0.525,
+  "median_sqrt_exp_ratio ridge/v2": 1.455,
+  "spearman_z v2 vs ridge": 0.48,
   "outliers in either norr or ridge": {
-   "low_exome_mapping_quality flag": 105,
-   "none of these": 87,
+   "low_exome_mapping_quality flag": 107,
+   "none of these": 88,
+   "low_exome_coverage flag": 15,
+   "no flag, but exome segdup \u2265 0.5": 13,
+   "histone genes": 13,
+   "no flag, but exome AN90 < 0.5": 6
+  },
+  "median_sqrt_exp_ratio ridge/norr": 0.989,
+  "spearman_z norr vs ridge": 0.797,
+  "outliers in either norr or sat": {
+   "low_exome_mapping_quality flag": 109,
+   "none of these": 89,
    "low_exome_coverage flag": 14,
    "no flag, but exome segdup \u2265 0.5": 13,
    "histone genes": 13,
-   "no flag, but exome AN90 < 0.5": 5
-  },
-  "median_sqrt_exp_ratio ridge/norr": 0.992,
-  "spearman_z norr vs ridge": 0.885,
-  "outliers in either norr or sat": {
-   "low_exome_mapping_quality flag": 106,
-   "none of these": 84,
-   "low_exome_coverage flag": 14,
-   "histone genes": 13,
-   "no flag, but exome segdup \u2265 0.5": 12,
    "no flag, but exome AN90 < 0.5": 6
   },
-  "median_sqrt_exp_ratio sat/norr": 1.001,
-  "spearman_z norr vs sat": 0.88,
+  "median_sqrt_exp_ratio sat/norr": 0.998,
+  "spearman_z norr vs sat": 0.792,
   "spearman_oe v2 vs norr": 0.564,
-  "spearman_oe v2 vs ridge": 0.514,
-  "spearman_oe norr vs ridge": 0.903,
-  "spearman_oe norr vs sat": 0.899
+  "spearman_oe v2 vs ridge": 0.475,
+  "spearman_oe norr vs ridge": 0.826,
+  "spearman_oe norr vs sat": 0.822
  },
  "v413_rr_overlap": {
   "norr+ridge+sat": {
-   "deficit low_exome_mapping_quality flag": 96,
+   "deficit low_exome_mapping_quality flag": 95,
    "excess low_exome_coverage flag": 11,
    "excess no flag, but exome AN90 < 0.5": 2,
    "excess no flag, but exome segdup \u2265 0.5": 1
+  },
+  "v2+norr": {
+   "excess no flag, < 10 Mb from another chromosome end": 36,
+   "excess no flag, C>G region: 8p, 16q24, 2p16-22": 9,
+   "excess no flag, but exome segdup \u2265 0.5": 5,
+   "excess none of these": 3
   },
   "v2+norr+ridge+sat": {
    "deficit low_exome_mapping_quality flag": 6,
    "excess histone genes": 13,
    "excess low_exome_coverage flag": 1,
-   "excess no flag, < 10 Mb from another chromosome end": 10,
-   "excess no flag, C>G region: 8p, 16q24, 2p16-22": 13,
-   "excess no flag, but exome segdup \u2265 0.5": 5,
-   "excess no flag, late-replicating or > 1 Mb long": 1,
-   "excess none of these": 3
-  },
-  "v2+norr": {
-   "excess no flag, < 10 Mb from another chromosome end": 32,
-   "excess no flag, C>G region: 8p, 16q24, 2p16-22": 8,
+   "excess no flag, < 10 Mb from another chromosome end": 9,
+   "excess no flag, C>G region: 8p, 16q24, 2p16-22": 11,
    "excess no flag, but exome segdup \u2265 0.5": 4,
    "excess none of these": 3
   },
   "norr": {
+   "deficit low_exome_mapping_quality flag": 1,
    "excess low_exome_coverage flag": 1,
    "excess no flag, < 10 Mb from another chromosome end": 3,
    "excess no flag, C>G region: 8p, 16q24, 2p16-22": 4,
    "excess no flag, but exome AN90 < 0.5": 3,
    "excess none of these": 1
   },
-  "v2+norr+ridge": {
-   "excess no flag, < 10 Mb from another chromosome end": 3,
-   "excess no flag, C>G region: 8p, 16q24, 2p16-22": 1,
-   "excess no flag, but exome segdup \u2265 0.5": 1
+  "ridge+sat": {
+   "deficit low_exome_mapping_quality flag": 3,
+   "deficit no flag, < 10 Mb from another chromosome end": 1,
+   "deficit no flag, but exome AN90 < 0.5": 1,
+   "excess low_exome_coverage flag": 1,
+   "excess none of these": 1
   },
-  "v2+ridge": {
+  "v2+norr+ridge": {
+   "excess no flag, C>G region: 8p, 16q24, 2p16-22": 2,
+   "excess no flag, but exome segdup \u2265 0.5": 1,
+   "excess no flag, late-replicating or > 1 Mb long": 1
+  },
+  "v2+ridge+sat": {
+   "deficit no flag, but exome segdup \u2265 0.5": 1,
    "excess no flag, but exome segdup \u2265 0.5": 1,
    "excess none of these": 2
   },
   "sat": {
-   "deficit low_exome_mapping_quality flag": 1,
-   "deficit no flag, but exome AN90 < 0.5": 1
-  },
-  "ridge+sat": {
-   "deficit low_exome_mapping_quality flag": 1,
-   "excess low_exome_coverage flag": 1
+   "deficit low_exome_mapping_quality flag": 2,
+   "deficit no flag, < 10 Mb from another chromosome end": 1
   },
   "norr+sat": {
    "deficit low_exome_mapping_quality flag": 2
   },
-  "v2+ridge+sat": {
-   "deficit no flag, but exome segdup \u2265 0.5": 1,
-   "excess none of these": 1
-  },
   "norr+ridge": {
    "excess no flag, late-replicating or > 1 Mb long": 1
   },
+  "v2+sat": {
+   "deficit no flag, < 10 Mb from another chromosome end": 1
+  },
   "ridge": {
+   "excess low_exome_coverage flag": 1
+  },
+  "v2+ridge": {
    "excess none of these": 1
   },
   "not shown: v2 only": {
@@ -272,7 +278,7 @@
    "excess histone genes": 7,
    "excess low_exome_coverage flag": 1,
    "excess low_exome_mapping_quality flag": 17,
-   "excess no flag, < 10 Mb from another chromosome end": 72,
+   "excess no flag, < 10 Mb from another chromosome end": 71,
    "excess no flag, C>G region: 8p, 16q24, 2p16-22": 20,
    "excess no flag, but exome segdup \u2265 0.5": 34,
    "excess no flag, late-replicating or > 1 Mb long": 3,
@@ -282,11 +288,15 @@
    "GOLGA8H",
    "MUC12",
    "MUC4",
+   "MUC5B",
    "OR11H1",
    "OR11H12",
    "POTEE",
    "SPATA31A6",
    "WDR97"
+  ],
+  "direction differs between the v4.1.3 runs": [
+   "PLEC"
   ],
   "without a flag": {
    "norr+ridge+sat": {
@@ -296,19 +306,19 @@
     "mis": 0,
     "n": 0
    },
-   "v2+norr+ridge+sat": {
-    "region": 13,
-    "end": 10,
-    "late": 2,
-    "mis": 22,
-    "n": 27
-   },
    "v2+norr": {
-    "region": 8,
-    "end": 32,
+    "region": 9,
+    "end": 36,
     "late": 1,
-    "mis": 21,
-    "n": 43
+    "mis": 27,
+    "n": 48
+   },
+   "v2+norr+ridge+sat": {
+    "region": 11,
+    "end": 9,
+    "late": 1,
+    "mis": 17,
+    "n": 23
    },
    "norr": {
     "region": 4,
@@ -317,14 +327,21 @@
     "mis": 6,
     "n": 8
    },
-   "v2+norr+ridge": {
-    "region": 1,
-    "end": 3,
+   "ridge+sat": {
+    "region": 0,
+    "end": 1,
     "late": 0,
-    "mis": 4,
-    "n": 4
+    "mis": 1,
+    "n": 2
    },
-   "v2+ridge": {
+   "v2+norr+ridge": {
+    "region": 2,
+    "end": 0,
+    "late": 1,
+    "mis": 3,
+    "n": 3
+   },
+   "v2+ridge+sat": {
     "region": 0,
     "end": 0,
     "late": 0,
@@ -333,17 +350,10 @@
    },
    "sat": {
     "region": 0,
-    "end": 0,
+    "end": 1,
     "late": 0,
     "mis": 0,
-    "n": 0
-   },
-   "ridge+sat": {
-    "region": 0,
-    "end": 0,
-    "late": 0,
-    "mis": 0,
-    "n": 0
+    "n": 1
    },
    "norr+sat": {
     "region": 0,
@@ -352,13 +362,6 @@
     "mis": 0,
     "n": 0
    },
-   "v2+ridge+sat": {
-    "region": 0,
-    "end": 0,
-    "late": 0,
-    "mis": 0,
-    "n": 1
-   },
    "norr+ridge": {
     "region": 0,
     "end": 0,
@@ -366,11 +369,25 @@
     "mis": 1,
     "n": 1
    },
+   "v2+sat": {
+    "region": 0,
+    "end": 1,
+    "late": 0,
+    "mis": 0,
+    "n": 1
+   },
    "ridge": {
     "region": 0,
     "end": 0,
     "late": 0,
-    "mis": 1,
+    "mis": 0,
+    "n": 0
+   },
+   "v2+ridge": {
+    "region": 0,
+    "end": 0,
+    "late": 0,
+    "mis": 0,
     "n": 1
    },
    "outliers in no run (% of 16,468)": {
@@ -378,7 +395,7 @@
     "end": 19.8,
     "late": 2.2,
     "mis": 2.7,
-    "n": 16468
+    "n": 16466
    }
   }
  }

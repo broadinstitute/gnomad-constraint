@@ -41,7 +41,7 @@ MARKER = {
 LABEL = {
     "v4.1.2": "v4.1.2 release",
     "baseline": "v4.1.3, no rr",
-    "rr_ridge": "rr, ridge 0.3",
+    "rr_ridge": "rr, ridge 2000",
     "rr_gnocchi": "rr, Gnocchi way",
     "rr_ridge_sat": "ridge + curve",
 }

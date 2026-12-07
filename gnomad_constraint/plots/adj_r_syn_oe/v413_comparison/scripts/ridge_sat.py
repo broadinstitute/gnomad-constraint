@@ -69,7 +69,7 @@ LEAST_SUMMARY = DATA / "ridge_sat_least_mutable.tsv"
 PER_VARIANT = Path("../syn_outliers/data/per_variant_breakdown.tsv.bgz")
 PER_VARIANT_GENES = Path("../syn_outliers/data/per_variant_genes.tsv")
 RUNS = {
-    "rr_ridge": ("ridge 0.3", BLUE, "o"),
+    "rr_ridge": ("ridge 2000", BLUE, "o"),
     "rr_ridge_sat": ("ridge + curve", AQUA, "D"),
 }
 """Runs compared: label, colour (the validated palette's slots 1 and 3) and marker."""
@@ -523,7 +523,9 @@ def main(release_dir: str) -> None:
     d_curve = NUM["least_mutable"]["rr_ridge_sat"]["D(-mu) at 5%"]
     note(
         ax,
-        f"D(−μ) at 5%: {d_line:.2f} → {d_curve:.2f}\n300 control genes",
+        # Adding 0.0 to the rounded value keeps a tiny negative from printing as -0.00.
+        f"D(−μ) at 5%: {round(d_line, 2) + 0.0:.2f} → {round(d_curve, 2) + 0.0:.2f}"
+        "\n300 control genes",
         x=0.98,
         y=0.96,
     )

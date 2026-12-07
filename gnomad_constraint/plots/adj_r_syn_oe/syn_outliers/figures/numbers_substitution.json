@@ -46,16 +46,16 @@
   "other chromosome ends, < 10 Mb": {
    "genes": 300,
    "oe": {
-    "C>G": 1.118,
-    "C>A": 1.044,
-    "A>T": 1.035,
-    "A>C": 1.059,
-    "C>T": 1.089,
-    "A>G": 1.054,
-    "CpG C>T": 1.009
+    "C>G": 1.113,
+    "C>A": 1.041,
+    "A>T": 1.034,
+    "A>C": 1.056,
+    "C>T": 1.087,
+    "A>G": 1.053,
+    "CpG C>T": 1.008
    },
-   "all": 1.066,
-   "C>G over other transversions": 1.069
+   "all": 1.064,
+   "C>G over other transversions": 1.067
   }
  },
  "b (expected)": {
@@ -74,18 +74,18 @@
    "C>G over other transversions": 1.199
   },
   "outliers near other ends": {
-   "genes": 48,
+   "genes": 49,
    "oe": {
-    "C>G": 1.466,
-    "C>A": 1.282,
-    "A>T": 1.348,
-    "A>C": 1.379,
-    "C>T": 1.449,
-    "A>G": 1.338,
-    "CpG C>T": 1.034
+    "C>G": 1.458,
+    "C>A": 1.276,
+    "A>T": 1.338,
+    "A>C": 1.381,
+    "C>T": 1.44,
+    "A>G": 1.335,
+    "CpG C>T": 1.035
    },
-   "all": 1.338,
-   "C>G over other transversions": 1.125
+   "all": 1.332,
+   "C>G over other transversions": 1.124
   },
   "unexplained, in 7p, 16p or 16q": {
    "genes": 3,
@@ -118,39 +118,39 @@
  },
  "c (lift_ridge)": {
   "8p, before 20 Mb": {
-   "C>G": 1.109,
-   "C>A": 1.115,
-   "A>T": 1.012,
-   "A>C": 1.014,
-   "C>T": 1.106,
-   "A>G": 1.051,
-   "CpG C>T": 1.105
+   "C>G": 1.171,
+   "C>A": 1.168,
+   "A>T": 1.031,
+   "A>C": 1.035,
+   "C>T": 1.179,
+   "A>G": 1.076,
+   "CpG C>T": 1.112
   },
   "16q, beyond 80 Mb": {
-   "C>G": 1.153,
-   "C>A": 1.158,
-   "A>T": 1.041,
-   "A>C": 1.045,
-   "C>T": 1.145,
-   "A>G": 1.048,
-   "CpG C>T": 1.157
+   "C>G": 1.215,
+   "C>A": 1.21,
+   "A>T": 1.072,
+   "A>C": 1.08,
+   "C>T": 1.217,
+   "A>G": 1.074,
+   "CpG C>T": 1.166
   },
   "2p16-22 (32-64 Mb)": {
-   "C>G": 1.032,
-   "C>A": 1.032,
-   "A>T": 1.005,
-   "A>C": 1.007,
-   "C>T": 1.042,
-   "A>G": 1.022,
-   "CpG C>T": 1.002
+   "C>G": 1.064,
+   "C>A": 1.06,
+   "A>T": 1.019,
+   "A>C": 1.025,
+   "C>T": 1.08,
+   "A>G": 1.038,
+   "CpG C>T": 1.005
   },
   "other chromosome ends, < 10 Mb": {
-   "C>G": 1.08,
-   "C>A": 1.084,
-   "A>T": 1.018,
-   "A>C": 1.019,
-   "C>T": 1.071,
-   "A>G": 1.016,
+   "C>G": 1.098,
+   "C>A": 1.1,
+   "A>T": 1.027,
+   "A>C": 1.028,
+   "C>T": 1.094,
+   "A>G": 1.023,
    "CpG C>T": 1.101
   }
  },
@@ -183,71 +183,71 @@
    "CpG C>T": 0.966
   },
   "other chromosome ends, < 10 Mb": {
-   "C>G": 1.069,
-   "C>A": 1.076,
-   "A>T": 1.029,
-   "A>C": 1.026,
-   "C>T": 1.062,
-   "A>G": 1.017,
-   "CpG C>T": 1.123
+   "C>G": 1.065,
+   "C>A": 1.071,
+   "A>T": 1.028,
+   "A>C": 1.025,
+   "C>T": 1.055,
+   "A>G": 1.016,
+   "CpG C>T": 1.119
   }
  },
  "e (exp_ridge)": {
   "8p, before 20 Mb": {
    "genes": 51,
    "oe": {
-    "C>G": 1.625,
-    "C>A": 1.389,
-    "A>T": 1.512,
-    "A>C": 1.435,
-    "C>T": 1.154,
-    "A>G": 1.145,
-    "CpG C>T": 0.921
+    "C>G": 1.539,
+    "C>A": 1.325,
+    "A>T": 1.484,
+    "A>C": 1.405,
+    "C>T": 1.082,
+    "A>G": 1.119,
+    "CpG C>T": 0.915
    },
-   "all": 1.209,
-   "C>G over other transversions": 1.142
+   "all": 1.161,
+   "C>G over other transversions": 1.12
   },
   "16q, beyond 80 Mb": {
    "genes": 75,
    "oe": {
-    "C>G": 1.298,
-    "C>A": 1.096,
-    "A>T": 1.205,
-    "A>C": 1.324,
-    "C>T": 1.089,
-    "A>G": 1.124,
-    "CpG C>T": 0.878
+    "C>G": 1.232,
+    "C>A": 1.049,
+    "A>T": 1.171,
+    "A>C": 1.281,
+    "C>T": 1.024,
+    "A>G": 1.096,
+    "CpG C>T": 0.872
    },
-   "all": 1.087,
-   "C>G over other transversions": 1.137
+   "all": 1.041,
+   "C>G over other transversions": 1.125
   },
   "2p16-22 (32-64 Mb)": {
    "genes": 115,
    "oe": {
-    "C>G": 1.389,
-    "C>A": 1.179,
-    "A>T": 1.195,
-    "A>C": 1.185,
-    "C>T": 1.045,
-    "A>G": 1.054,
-    "CpG C>T": 0.987
+    "C>G": 1.347,
+    "C>A": 1.148,
+    "A>T": 1.178,
+    "A>C": 1.165,
+    "C>T": 1.008,
+    "A>G": 1.039,
+    "CpG C>T": 0.984
    },
-   "all": 1.091,
-   "C>G over other transversions": 1.172
+   "all": 1.066,
+   "C>G over other transversions": 1.16
   },
   "other chromosome ends, < 10 Mb": {
    "genes": 300,
    "oe": {
-    "C>G": 1.035,
-    "C>A": 0.963,
-    "A>T": 1.016,
-    "A>C": 1.039,
-    "C>T": 1.016,
-    "A>G": 1.038,
-    "CpG C>T": 0.917
+    "C>G": 1.013,
+    "C>A": 0.947,
+    "A>T": 1.007,
+    "A>C": 1.027,
+    "C>T": 0.993,
+    "A>G": 1.029,
+    "CpG C>T": 0.915
    },
-   "all": 1.0,
-   "C>G over other transversions": 1.051
+   "all": 0.985,
+   "C>G over other transversions": 1.044
   }
  },
  "f (training DNMs, held out)": {
@@ -256,13 +256,13 @@
    "16q, beyond 80 Mb": 1.357,
    "2p16-22 (32-64 Mb)": 1.124
   },
-  "ridge 0.3": {
-   "8p, before 20 Mb": 1.349,
-   "16q, beyond 80 Mb": 1.195,
-   "2p16-22 (32-64 Mb)": 1.104
+  "ridge 2000": {
+   "8p, before 20 Mb": 1.348,
+   "16q, beyond 80 Mb": 1.194,
+   "2p16-22 (32-64 Mb)": 1.1
   },
   "no penalty": {
-   "8p, before 20 Mb": 1.186,
+   "8p, before 20 Mb": 1.177,
    "16q, beyond 80 Mb": 1.083,
    "2p16-22 (32-64 Mb)": 1.043
   },

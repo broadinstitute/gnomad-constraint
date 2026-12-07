@@ -316,13 +316,16 @@ def main() -> None:
             label=f"{lab} ({len(d):,})",
             rasterized=True,
         )
-    ax["f"].plot([0.8, 1.4], [0.8, 1.4], color=AXIS, lw=1)
+    # The x range follows the data: a weaker penalty lifts some genes past 1.35.
+    lo = min(0.85, near.applied.min() - 0.02)
+    hi = max(1.35, near.applied.max() + 0.02)
+    ax["f"].plot([lo, hi], [lo, hi], color=AXIS, lw=1)
     r = near.needed.corr(near.applied, method="spearman")
     NUM["spearman_needed_applied_near_ends"] = round(float(r), 3)
     NUM["applied_quantiles_near_ends"] = (
         near.applied.quantile([0.05, 0.5, 0.95]).round(3).tolist()
     )
-    ax["f"].set_xlim(0.85, 1.35)
+    ax["f"].set_xlim(lo, hi)
     ax["f"].set_ylim(0, 2.5)
     ax["f"].set_xlabel("applied by ridge (per gene)")
     ax["f"].set_ylabel("needed: o/e without rr (per gene)")

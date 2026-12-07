@@ -1,1153 +1,1345 @@
 features	penalty	context	fold	n_test	log_loss
-13 features (pipeline)	0.05	AAA	odd	7679	592.7486448932139
-13 features (pipeline)	0.1	AAA	odd	7679	592.25546280712
-13 features (pipeline)	0.2	AAA	odd	7679	591.998487898539
-13 features (pipeline)	0.3	AAA	odd	7679	591.9117816296837
-13 features (pipeline)	0.5	AAA	odd	7679	591.8418243773233
-13 features (pipeline)	1.0	AAA	odd	7679	591.7886860361853
-13 features (pipeline)	0.05	AAA	even	7194	461.5334825437117
-13 features (pipeline)	0.1	AAA	even	7194	460.7228819523219
-13 features (pipeline)	0.2	AAA	even	7194	460.2134235608744
-13 features (pipeline)	0.3	AAA	even	7194	460.04087824232124
-13 features (pipeline)	0.5	AAA	even	7194	459.91524934829226
-13 features (pipeline)	1.0	AAA	even	7194	459.8380858723359
-+ timing, 10 kb	0.05	AAA	odd	7679	592.7938496766646
-+ timing, 10 kb	0.1	AAA	odd	7679	592.2758908041652
-+ timing, 10 kb	0.2	AAA	odd	7679	592.006922048123
-+ timing, 10 kb	0.3	AAA	odd	7679	591.9166580031713
-+ timing, 10 kb	0.5	AAA	odd	7679	591.8442486224639
-+ timing, 10 kb	1.0	AAA	odd	7679	591.7896491446462
-+ timing, 10 kb	0.05	AAA	even	7194	461.59791457998284
-+ timing, 10 kb	0.1	AAA	even	7194	460.75676248949264
-+ timing, 10 kb	0.2	AAA	even	7194	460.2310354452886
-+ timing, 10 kb	0.3	AAA	even	7194	460.0528155057906
-+ timing, 10 kb	0.5	AAA	even	7194	459.9225140743871
-+ timing, 10 kb	1.0	AAA	even	7194	459.84175683925673
-+ timing, 10 kb and 1 Mb	0.05	AAA	odd	7679	592.8132924023404
-+ timing, 10 kb and 1 Mb	0.1	AAA	odd	7679	592.2849887227678
-+ timing, 10 kb and 1 Mb	0.2	AAA	odd	7679	592.0108146684724
-+ timing, 10 kb and 1 Mb	0.3	AAA	odd	7679	591.9189558200758
-+ timing, 10 kb and 1 Mb	0.5	AAA	odd	7679	591.8454206532496
-+ timing, 10 kb and 1 Mb	1.0	AAA	odd	7679	591.7901300608469
-+ timing, 10 kb and 1 Mb	0.05	AAA	even	7194	461.634773136321
-+ timing, 10 kb and 1 Mb	0.1	AAA	even	7194	460.7792430743841
-+ timing, 10 kb and 1 Mb	0.2	AAA	even	7194	460.2439787900562
-+ timing, 10 kb and 1 Mb	0.3	AAA	even	7194	460.06200927222045
-+ timing, 10 kb and 1 Mb	0.5	AAA	even	7194	459.928385302425
-+ timing, 10 kb and 1 Mb	1.0	AAA	even	7194	459.84486765713507
-13 features (pipeline)	0.05	AAC	odd	4312	528.8654233079607
-13 features (pipeline)	0.1	AAC	odd	4312	527.7462900791938
-13 features (pipeline)	0.2	AAC	odd	4312	527.0532594182547
-13 features (pipeline)	0.3	AAC	odd	4312	526.8244972211254
-13 features (pipeline)	0.5	AAC	odd	4312	526.6727086325611
-13 features (pipeline)	1.0	AAC	odd	4312	526.606264094669
-13 features (pipeline)	0.05	AAC	even	3723	455.76663624935827
-13 features (pipeline)	0.1	AAC	even	3723	455.85459565396013
-13 features (pipeline)	0.2	AAC	even	3723	456.1046781464462
-13 features (pipeline)	0.3	AAC	even	3723	456.2620468641071
-13 features (pipeline)	0.5	AAC	even	3723	456.4309973309146
-13 features (pipeline)	1.0	AAC	even	3723	456.58672545868006
-+ timing, 10 kb	0.05	AAC	odd	4312	528.9060975571758
-+ timing, 10 kb	0.1	AAC	odd	4312	527.799263767701
-+ timing, 10 kb	0.2	AAC	odd	4312	527.1003684758862
-+ timing, 10 kb	0.3	AAC	odd	4312	526.8626481938393
-+ timing, 10 kb	0.5	AAC	odd	4312	526.6984282750964
-+ timing, 10 kb	1.0	AAC	odd	4312	526.6188671014309
-+ timing, 10 kb	0.05	AAC	even	3723	455.77139992939954
-+ timing, 10 kb	0.1	AAC	even	3723	455.8554957384839
-+ timing, 10 kb	0.2	AAC	even	3723	456.10625217154006
-+ timing, 10 kb	0.3	AAC	even	3723	456.2646286151264
-+ timing, 10 kb	0.5	AAC	even	3723	456.4343735391677
-+ timing, 10 kb	1.0	AAC	even	3723	456.58990935120585
-+ timing, 10 kb and 1 Mb	0.05	AAC	odd	4312	528.9376357368434
-+ timing, 10 kb and 1 Mb	0.1	AAC	odd	4312	527.8402849193051
-+ timing, 10 kb and 1 Mb	0.2	AAC	odd	4312	527.1367466908689
-+ timing, 10 kb and 1 Mb	0.3	AAC	odd	4312	526.8914652313588
-+ timing, 10 kb and 1 Mb	0.5	AAC	odd	4312	526.7166125892297
-+ timing, 10 kb and 1 Mb	1.0	AAC	odd	4312	526.6261925050483
-+ timing, 10 kb and 1 Mb	0.05	AAC	even	3723	455.7262217150726
-+ timing, 10 kb and 1 Mb	0.1	AAC	even	3723	455.81854538049924
-+ timing, 10 kb and 1 Mb	0.2	AAC	even	3723	456.0817700155511
-+ timing, 10 kb and 1 Mb	0.3	AAC	even	3723	456.2472311725696
-+ timing, 10 kb and 1 Mb	0.5	AAC	even	3723	456.4241338896362
-+ timing, 10 kb and 1 Mb	1.0	AAC	even	3723	456.58556677971853
-13 features (pipeline)	0.05	AAG	odd	10352	951.2803186923136
-13 features (pipeline)	0.1	AAG	odd	10352	950.3317928014344
-13 features (pipeline)	0.2	AAG	odd	10352	949.9015725247825
-13 features (pipeline)	0.3	AAG	odd	10352	949.8063807585356
-13 features (pipeline)	0.5	AAG	odd	10352	949.7726262363633
-13 features (pipeline)	1.0	AAG	odd	10352	949.7887865240405
-13 features (pipeline)	0.05	AAG	even	8844	720.6745127407955
-13 features (pipeline)	0.1	AAG	even	8844	720.5335354515215
-13 features (pipeline)	0.2	AAG	even	8844	720.5777528289716
-13 features (pipeline)	0.3	AAG	even	8844	720.6395313827621
-13 features (pipeline)	0.5	AAG	even	8844	720.7216436346525
-13 features (pipeline)	1.0	AAG	even	8844	720.8128756053178
-+ timing, 10 kb	0.05	AAG	odd	10352	951.2633309956518
-+ timing, 10 kb	0.1	AAG	odd	10352	950.3161197766924
-+ timing, 10 kb	0.2	AAG	odd	10352	949.8879466375784
-+ timing, 10 kb	0.3	AAG	odd	10352	949.7944454182427
-+ timing, 10 kb	0.5	AAG	odd	10352	949.7631899190861
-+ timing, 10 kb	1.0	AAG	odd	10352	949.7826940083451
-+ timing, 10 kb	0.05	AAG	even	8844	720.6453176053673
-+ timing, 10 kb	0.1	AAG	even	8844	720.5105317636738
-+ timing, 10 kb	0.2	AAG	even	8844	720.5607711110626
-+ timing, 10 kb	0.3	AAG	even	8844	720.6256458503302
-+ timing, 10 kb	0.5	AAG	even	8844	720.7112603787791
-+ timing, 10 kb	1.0	AAG	even	8844	720.8064139406965
-+ timing, 10 kb and 1 Mb	0.05	AAG	odd	10352	951.2629343545975
-+ timing, 10 kb and 1 Mb	0.1	AAG	odd	10352	950.3161146733001
-+ timing, 10 kb and 1 Mb	0.2	AAG	odd	10352	949.8873458381894
-+ timing, 10 kb and 1 Mb	0.3	AAG	odd	10352	949.7933418122478
-+ timing, 10 kb and 1 Mb	0.5	AAG	odd	10352	949.761724291371
-+ timing, 10 kb and 1 Mb	1.0	AAG	odd	10352	949.7813387830029
-+ timing, 10 kb and 1 Mb	0.05	AAG	even	8844	720.6488392832567
-+ timing, 10 kb and 1 Mb	0.1	AAG	even	8844	720.5125120431567
-+ timing, 10 kb and 1 Mb	0.2	AAG	even	8844	720.5612844761185
-+ timing, 10 kb and 1 Mb	0.3	AAG	even	8844	720.6255159042164
-+ timing, 10 kb and 1 Mb	0.5	AAG	even	8844	720.7106565874475
-+ timing, 10 kb and 1 Mb	1.0	AAG	even	8844	720.8056948770202
-13 features (pipeline)	0.05	AAT	odd	4109	736.6168435318878
-13 features (pipeline)	0.1	AAT	odd	4109	733.6746739406365
-13 features (pipeline)	0.2	AAT	odd	4109	732.0007247647395
-13 features (pipeline)	0.3	AAT	odd	4109	731.4256441965802
-13 features (pipeline)	0.5	AAT	odd	4109	730.978595977605
-13 features (pipeline)	1.0	AAT	odd	4109	730.6651346252901
-13 features (pipeline)	0.05	AAT	even	3532	593.4178547234591
-13 features (pipeline)	0.1	AAT	even	3532	591.8324283382481
-13 features (pipeline)	0.2	AAT	even	3532	590.8185778416721
-13 features (pipeline)	0.3	AAT	even	3532	590.4265454989876
-13 features (pipeline)	0.5	AAT	even	3532	590.0937592432936
-13 features (pipeline)	1.0	AAT	even	3532	589.8441326917588
-+ timing, 10 kb	0.05	AAT	odd	4109	737.0589939025624
-+ timing, 10 kb	0.1	AAT	odd	4109	733.9251524538086
-+ timing, 10 kb	0.2	AAT	odd	4109	732.1486823930702
-+ timing, 10 kb	0.3	AAT	odd	4109	731.5354281404043
-+ timing, 10 kb	0.5	AAT	odd	4109	731.053404591474
-+ timing, 10 kb	1.0	AAT	odd	4109	730.7079809064037
-+ timing, 10 kb	0.05	AAT	even	3532	593.7070223842566
-+ timing, 10 kb	0.1	AAT	even	3532	592.0069429597979
-+ timing, 10 kb	0.2	AAT	even	3532	590.9233523455549
-+ timing, 10 kb	0.3	AAT	even	3532	590.5042699858338
-+ timing, 10 kb	0.5	AAT	even	3532	590.1468289381007
-+ timing, 10 kb	1.0	AAT	even	3532	589.874905555932
-+ timing, 10 kb and 1 Mb	0.05	AAT	odd	4109	737.1801631582724
-+ timing, 10 kb and 1 Mb	0.1	AAT	odd	4109	734.0150092770848
-+ timing, 10 kb and 1 Mb	0.2	AAT	odd	4109	732.2117629166397
-+ timing, 10 kb and 1 Mb	0.3	AAT	odd	4109	731.5858600464617
-+ timing, 10 kb and 1 Mb	0.5	AAT	odd	4109	731.0903861326506
-+ timing, 10 kb and 1 Mb	1.0	AAT	odd	4109	730.7306399799259
-+ timing, 10 kb and 1 Mb	0.05	AAT	even	3532	593.7437493924213
-+ timing, 10 kb and 1 Mb	0.1	AAT	even	3532	592.0397196560626
-+ timing, 10 kb and 1 Mb	0.2	AAT	even	3532	590.9504471672591
-+ timing, 10 kb and 1 Mb	0.3	AAT	even	3532	590.5277292121996
-+ timing, 10 kb and 1 Mb	0.5	AAT	even	3532	590.1655835983827
-+ timing, 10 kb and 1 Mb	1.0	AAT	even	3532	589.887518569343
-13 features (pipeline)	0.05	ACA	odd	6368	1202.1773203758166
-13 features (pipeline)	0.1	ACA	odd	6368	1198.4684548900118
-13 features (pipeline)	0.2	ACA	odd	6368	1196.3592295445583
-13 features (pipeline)	0.3	ACA	odd	6368	1195.6650750320637
-13 features (pipeline)	0.5	ACA	odd	6368	1195.161453929532
-13 features (pipeline)	1.0	ACA	odd	6368	1194.8676006044543
-13 features (pipeline)	0.05	ACA	even	5051	991.5269967461992
-13 features (pipeline)	0.1	ACA	even	5051	989.5945613369481
-13 features (pipeline)	0.2	ACA	even	5051	988.2506474162881
-13 features (pipeline)	0.3	ACA	even	5051	987.7051361176618
-13 features (pipeline)	0.5	ACA	even	5051	987.2283847282038
-13 features (pipeline)	1.0	ACA	even	5051	986.8717735366654
-+ timing, 10 kb	0.05	ACA	odd	6368	1202.0289420295642
-+ timing, 10 kb	0.1	ACA	odd	6368	1198.3811928170837
-+ timing, 10 kb	0.2	ACA	odd	6368	1196.3051753872537
-+ timing, 10 kb	0.3	ACA	odd	6368	1195.623497532007
-+ timing, 10 kb	0.5	ACA	odd	6368	1195.1313871144816
-+ timing, 10 kb	1.0	ACA	odd	6368	1194.8484989356625
-+ timing, 10 kb	0.05	ACA	even	5051	991.4542184600267
-+ timing, 10 kb	0.1	ACA	even	5051	989.5667610297251
-+ timing, 10 kb	0.2	ACA	even	5051	988.2491431319354
-+ timing, 10 kb	0.3	ACA	even	5051	987.7100908722628
-+ timing, 10 kb	0.5	ACA	even	5051	987.2342287597047
-+ timing, 10 kb	1.0	ACA	even	5051	986.8732311312838
-+ timing, 10 kb and 1 Mb	0.05	ACA	odd	6368	1201.9077313031216
-+ timing, 10 kb and 1 Mb	0.1	ACA	odd	6368	1198.2650895522825
-+ timing, 10 kb and 1 Mb	0.2	ACA	odd	6368	1196.2141644089218
-+ timing, 10 kb and 1 Mb	0.3	ACA	odd	6368	1195.5483437443022
-+ timing, 10 kb and 1 Mb	0.5	ACA	odd	6368	1195.0743581805198
-+ timing, 10 kb and 1 Mb	1.0	ACA	odd	6368	1194.8114624493733
-+ timing, 10 kb and 1 Mb	0.05	ACA	even	5051	991.330557741202
-+ timing, 10 kb and 1 Mb	0.1	ACA	even	5051	989.4975997137719
-+ timing, 10 kb and 1 Mb	0.2	ACA	even	5051	988.2169446249428
-+ timing, 10 kb and 1 Mb	0.3	ACA	even	5051	987.689849986958
-+ timing, 10 kb and 1 Mb	0.5	ACA	even	5051	987.2207726052047
-+ timing, 10 kb and 1 Mb	1.0	ACA	even	5051	986.8616577413948
-13 features (pipeline)	0.05	ACC	odd	3889	834.5134919291954
-13 features (pipeline)	0.1	ACC	odd	3889	834.2104386856911
-13 features (pipeline)	0.2	ACC	odd	3889	834.3203502110131
-13 features (pipeline)	0.3	ACC	odd	3889	834.4928177640263
-13 features (pipeline)	0.5	ACC	odd	3889	834.7870106778823
-13 features (pipeline)	1.0	ACC	odd	3889	835.305069004105
-13 features (pipeline)	0.05	ACC	even	2920	616.7935944754867
-13 features (pipeline)	0.1	ACC	even	2920	616.682763012112
-13 features (pipeline)	0.2	ACC	even	2920	616.9889187994834
-13 features (pipeline)	0.3	ACC	even	2920	617.3139292080239
-13 features (pipeline)	0.5	ACC	even	2920	617.8189326094981
-13 features (pipeline)	1.0	ACC	even	2920	618.5506646260376
-+ timing, 10 kb	0.05	ACC	odd	3889	834.3289875155973
-+ timing, 10 kb	0.1	ACC	odd	3889	834.0690355634747
-+ timing, 10 kb	0.2	ACC	odd	3889	834.1959067346907
-+ timing, 10 kb	0.3	ACC	odd	3889	834.3747740168817
-+ timing, 10 kb	0.5	ACC	odd	3889	834.6779683935606
-+ timing, 10 kb	1.0	ACC	odd	3889	835.213709281674
-+ timing, 10 kb	0.05	ACC	even	2920	616.6074203572939
-+ timing, 10 kb	0.1	ACC	even	2920	616.533082740176
-+ timing, 10 kb	0.2	ACC	even	2920	616.8648289775325
-+ timing, 10 kb	0.3	ACC	even	2920	617.2008225058742
-+ timing, 10 kb	0.5	ACC	even	2920	617.7182537828899
-+ timing, 10 kb	1.0	ACC	even	2920	618.469500650094
-+ timing, 10 kb and 1 Mb	0.05	ACC	odd	3889	834.267249912198
-+ timing, 10 kb and 1 Mb	0.1	ACC	odd	3889	833.9919811612069
-+ timing, 10 kb and 1 Mb	0.2	ACC	odd	3889	834.1055312446277
-+ timing, 10 kb and 1 Mb	0.3	ACC	odd	3889	834.2803123205749
-+ timing, 10 kb and 1 Mb	0.5	ACC	odd	3889	834.5834931912924
-+ timing, 10 kb and 1 Mb	1.0	ACC	odd	3889	835.1292245290997
-+ timing, 10 kb and 1 Mb	0.05	ACC	even	2920	616.558637938381
-+ timing, 10 kb and 1 Mb	0.1	ACC	even	2920	616.4690038982851
-+ timing, 10 kb and 1 Mb	0.2	ACC	even	2920	616.7924966126984
-+ timing, 10 kb and 1 Mb	0.3	ACC	even	2920	617.1254263893395
-+ timing, 10 kb and 1 Mb	0.5	ACC	even	2920	617.6415860907408
-+ timing, 10 kb and 1 Mb	1.0	ACC	even	2920	618.3994268174097
-13 features (pipeline)	0.05	ACG	odd	2257	1558.63991979656
-13 features (pipeline)	0.1	ACG	odd	2257	1557.5852894564741
-13 features (pipeline)	0.2	ACG	odd	2257	1556.8642633175268
-13 features (pipeline)	0.3	ACG	odd	2257	1556.7951224567503
-13 features (pipeline)	0.5	ACG	odd	2257	1557.186003165234
-13 features (pipeline)	1.0	ACG	odd	2257	1558.513637365737
-13 features (pipeline)	0.05	ACG	even	1867	1295.7319333749151
-13 features (pipeline)	0.1	ACG	even	1867	1293.7617953572417
-13 features (pipeline)	0.2	ACG	even	1867	1291.5635193651951
-13 features (pipeline)	0.3	ACG	even	1867	1290.3259640979804
-13 features (pipeline)	0.5	ACG	even	1867	1289.0355942282567
-13 features (pipeline)	1.0	ACG	even	1867	1288.0979788648701
-+ timing, 10 kb	0.05	ACG	odd	2257	1558.3883643338977
-+ timing, 10 kb	0.1	ACG	odd	2257	1557.6763090395416
-+ timing, 10 kb	0.2	ACG	odd	2257	1557.241985461282
-+ timing, 10 kb	0.3	ACG	odd	2257	1557.2607876468517
-+ timing, 10 kb	0.5	ACG	odd	2257	1557.667336165499
-+ timing, 10 kb	1.0	ACG	odd	2257	1558.8995147439873
-+ timing, 10 kb	0.05	ACG	even	1867	1296.011995615303
-+ timing, 10 kb	0.1	ACG	even	1867	1294.3297278917057
-+ timing, 10 kb	0.2	ACG	even	1867	1292.2851796294212
-+ timing, 10 kb	0.3	ACG	even	1867	1291.0398546935783
-+ timing, 10 kb	0.5	ACG	even	1867	1289.650272357075
-+ timing, 10 kb	1.0	ACG	even	1867	1288.503283374504
-+ timing, 10 kb and 1 Mb	0.05	ACG	odd	2257	1558.014297997699
-+ timing, 10 kb and 1 Mb	0.1	ACG	odd	2257	1557.6061279531507
-+ timing, 10 kb and 1 Mb	0.2	ACG	odd	2257	1557.327568659111
-+ timing, 10 kb and 1 Mb	0.3	ACG	odd	2257	1557.3949654306412
-+ timing, 10 kb and 1 Mb	0.5	ACG	odd	2257	1557.8296783704614
-+ timing, 10 kb and 1 Mb	1.0	ACG	odd	2257	1559.051261959044
-+ timing, 10 kb and 1 Mb	0.05	ACG	even	1867	1295.8533882916813
-+ timing, 10 kb and 1 Mb	0.1	ACG	even	1867	1294.416723387717
-+ timing, 10 kb and 1 Mb	0.2	ACG	even	1867	1292.5426589915648
-+ timing, 10 kb and 1 Mb	0.3	ACG	even	1867	1291.3486732114302
-+ timing, 10 kb and 1 Mb	0.5	ACG	even	1867	1289.960874806084
-+ timing, 10 kb and 1 Mb	1.0	ACG	even	1867	1288.7262089779506
-13 features (pipeline)	0.05	ACT	odd	5795	943.0389080359967
-13 features (pipeline)	0.1	ACT	odd	5795	942.4480258525159
-13 features (pipeline)	0.2	ACT	odd	5795	942.4947940542334
-13 features (pipeline)	0.3	ACT	odd	5795	942.7736169896532
-13 features (pipeline)	0.5	ACT	odd	5795	943.2934676741208
-13 features (pipeline)	1.0	ACT	odd	5795	944.0625416876233
-13 features (pipeline)	0.05	ACT	even	4564	848.7869137602546
-13 features (pipeline)	0.1	ACT	even	4564	847.5708745078568
-13 features (pipeline)	0.2	ACT	even	4564	847.0328820624272
-13 features (pipeline)	0.3	ACT	even	4564	847.0252049706205
-13 features (pipeline)	0.5	ACT	even	4564	847.236008833873
-13 features (pipeline)	1.0	ACT	even	4564	847.6736661146027
-+ timing, 10 kb	0.05	ACT	odd	5795	943.2736141444962
-+ timing, 10 kb	0.1	ACT	odd	5795	942.5650995230646
-+ timing, 10 kb	0.2	ACT	odd	5795	942.5366435053866
-+ timing, 10 kb	0.3	ACT	odd	5795	942.7925173227476
-+ timing, 10 kb	0.5	ACT	odd	5795	943.2992243657113
-+ timing, 10 kb	1.0	ACT	odd	5795	944.064157381281
-+ timing, 10 kb	0.05	ACT	even	4564	848.9095822475615
-+ timing, 10 kb	0.1	ACT	even	4564	847.6445689903155
-+ timing, 10 kb	0.2	ACT	even	4564	847.0769879716066
-+ timing, 10 kb	0.3	ACT	even	4564	847.0590574277297
-+ timing, 10 kb	0.5	ACT	even	4564	847.2608694248436
-+ timing, 10 kb	1.0	ACT	even	4564	847.6894309892087
-+ timing, 10 kb and 1 Mb	0.05	ACT	odd	5795	943.4945492756511
-+ timing, 10 kb and 1 Mb	0.1	ACT	odd	5795	942.6989725868057
-+ timing, 10 kb and 1 Mb	0.2	ACT	odd	5795	942.593951581924
-+ timing, 10 kb and 1 Mb	0.3	ACT	odd	5795	942.822168490535
-+ timing, 10 kb and 1 Mb	0.5	ACT	odd	5795	943.3107003512935
-+ timing, 10 kb and 1 Mb	1.0	ACT	odd	5795	944.0678676867988
-+ timing, 10 kb and 1 Mb	0.05	ACT	even	4564	849.0572427498595
-+ timing, 10 kb and 1 Mb	0.1	ACT	even	4564	847.7472992558629
-+ timing, 10 kb and 1 Mb	0.2	ACT	even	4564	847.1443573233114
-+ timing, 10 kb and 1 Mb	0.3	ACT	even	4564	847.1115810932283
-+ timing, 10 kb and 1 Mb	0.5	ACT	even	4564	847.2990702007558
-+ timing, 10 kb and 1 Mb	1.0	ACT	even	4564	847.7130367659122
-13 features (pipeline)	0.05	CAA	odd	8829	813.8422284505585
-13 features (pipeline)	0.1	CAA	odd	8829	812.9903502059628
-13 features (pipeline)	0.2	CAA	odd	8829	812.6250900571704
-13 features (pipeline)	0.3	CAA	odd	8829	812.5399983077367
-13 features (pipeline)	0.5	CAA	odd	8829	812.500038784808
-13 features (pipeline)	1.0	CAA	odd	8829	812.4972719811499
-13 features (pipeline)	0.05	CAA	even	7623	739.2403529689707
-13 features (pipeline)	0.1	CAA	even	7623	738.6058360631496
-13 features (pipeline)	0.2	CAA	even	7623	738.2459677291439
-13 features (pipeline)	0.3	CAA	even	7623	738.1374937685321
-13 features (pipeline)	0.5	CAA	even	7623	738.0707585885582
-13 features (pipeline)	1.0	CAA	even	7623	738.0454836048876
-+ timing, 10 kb	0.05	CAA	odd	8829	813.7724607931636
-+ timing, 10 kb	0.1	CAA	odd	8829	812.9392398687546
-+ timing, 10 kb	0.2	CAA	odd	8829	812.5909056203282
-+ timing, 10 kb	0.3	CAA	odd	8829	812.5136777476466
-+ timing, 10 kb	0.5	CAA	odd	8829	812.4816040745571
-+ timing, 10 kb	1.0	CAA	odd	8829	812.4864885062357
-+ timing, 10 kb	0.05	CAA	even	7623	739.1885577222574
-+ timing, 10 kb	0.1	CAA	even	7623	738.5683607800518
-+ timing, 10 kb	0.2	CAA	even	7623	738.2208258190492
-+ timing, 10 kb	0.3	CAA	even	7623	738.1173935105917
-+ timing, 10 kb	0.5	CAA	even	7623	738.0557095221031
-+ timing, 10 kb	1.0	CAA	even	7623	738.0359077608045
-+ timing, 10 kb and 1 Mb	0.05	CAA	odd	8829	813.6637467153535
-+ timing, 10 kb and 1 Mb	0.1	CAA	odd	8829	812.8567652912106
-+ timing, 10 kb and 1 Mb	0.2	CAA	odd	8829	812.5338029329309
-+ timing, 10 kb and 1 Mb	0.3	CAA	odd	8829	812.4691960186541
-+ timing, 10 kb and 1 Mb	0.5	CAA	odd	8829	812.4502064069408
-+ timing, 10 kb and 1 Mb	1.0	CAA	odd	8829	812.4680448132754
-+ timing, 10 kb and 1 Mb	0.05	CAA	even	7623	739.0937385902853
-+ timing, 10 kb and 1 Mb	0.1	CAA	even	7623	738.4993997487793
-+ timing, 10 kb and 1 Mb	0.2	CAA	even	7623	738.1741905804731
-+ timing, 10 kb and 1 Mb	0.3	CAA	even	7623	738.0808460443677
-+ timing, 10 kb and 1 Mb	0.5	CAA	even	7623	738.0293711502513
-+ timing, 10 kb and 1 Mb	1.0	CAA	even	7623	738.0199242619583
-13 features (pipeline)	0.05	CAC	odd	7670	932.4727124206867
-13 features (pipeline)	0.1	CAC	odd	7670	932.7374568143161
-13 features (pipeline)	0.2	CAC	odd	7670	933.0645145682375
-13 features (pipeline)	0.3	CAC	odd	7670	933.2300214907677
-13 features (pipeline)	0.5	CAC	odd	7670	933.3869650003094
-13 features (pipeline)	1.0	CAC	odd	7670	933.51184627168
-13 features (pipeline)	0.05	CAC	even	5907	824.9986012135004
-13 features (pipeline)	0.1	CAC	even	5907	824.3160215846361
-13 features (pipeline)	0.2	CAC	even	5907	823.6437121416172
-13 features (pipeline)	0.3	CAC	even	5907	823.2651926526055
-13 features (pipeline)	0.5	CAC	even	5907	822.854538857822
-13 features (pipeline)	1.0	CAC	even	5907	822.4685869386183
-+ timing, 10 kb	0.05	CAC	odd	7670	932.9926251523635
-+ timing, 10 kb	0.1	CAC	odd	7670	933.0368998901264
-+ timing, 10 kb	0.2	CAC	odd	7670	933.2435742611199
-+ timing, 10 kb	0.3	CAC	odd	7670	933.363676141312
-+ timing, 10 kb	0.5	CAC	odd	7670	933.478638525148
-+ timing, 10 kb	1.0	CAC	odd	7670	933.5647792057719
-+ timing, 10 kb	0.05	CAC	even	5907	825.3724674617133
-+ timing, 10 kb	0.1	CAC	even	5907	824.5900684783062
-+ timing, 10 kb	0.2	CAC	even	5907	823.8448027495598
-+ timing, 10 kb	0.3	CAC	even	5907	823.4286701857914
-+ timing, 10 kb	0.5	CAC	even	5907	822.9743906358977
-+ timing, 10 kb	1.0	CAC	even	5907	822.5400699666546
-+ timing, 10 kb and 1 Mb	0.05	CAC	odd	7670	933.3296796187531
-+ timing, 10 kb and 1 Mb	0.1	CAC	odd	7670	933.2598122436737
-+ timing, 10 kb and 1 Mb	0.2	CAC	odd	7670	933.3900429235902
-+ timing, 10 kb and 1 Mb	0.3	CAC	odd	7670	933.4776493174868
-+ timing, 10 kb and 1 Mb	0.5	CAC	odd	7670	933.5600069684666
-+ timing, 10 kb and 1 Mb	1.0	CAC	odd	7670	933.613450803466
-+ timing, 10 kb and 1 Mb	0.05	CAC	even	5907	825.6664834422829
-+ timing, 10 kb and 1 Mb	0.1	CAC	even	5907	824.8330016530563
-+ timing, 10 kb and 1 Mb	0.2	CAC	even	5907	824.0378482316436
-+ timing, 10 kb and 1 Mb	0.3	CAC	even	5907	823.5909638424478
-+ timing, 10 kb and 1 Mb	0.5	CAC	even	5907	823.0972394429448
-+ timing, 10 kb and 1 Mb	1.0	CAC	even	5907	822.6154975133327
-13 features (pipeline)	0.05	CAG	odd	17113	2055.4802953116236
-13 features (pipeline)	0.1	CAG	odd	17113	2055.4184002562592
-13 features (pipeline)	0.2	CAG	odd	17113	2055.7028321467933
-13 features (pipeline)	0.3	CAG	odd	17113	2055.9292714786266
-13 features (pipeline)	0.5	CAG	odd	17113	2056.203796350511
-13 features (pipeline)	1.0	CAG	odd	17113	2056.4935744504364
-13 features (pipeline)	0.05	CAG	even	13771	1572.6318395224675
-13 features (pipeline)	0.1	CAG	even	13771	1572.2927978397422
-13 features (pipeline)	0.2	CAG	even	13771	1572.2833909655305
-13 features (pipeline)	0.3	CAG	even	13771	1572.3386114446514
-13 features (pipeline)	0.5	CAG	even	13771	1572.4317116025
-13 features (pipeline)	1.0	CAG	even	13771	1572.567843677519
-+ timing, 10 kb	0.05	CAG	odd	17113	2055.3964752776906
-+ timing, 10 kb	0.1	CAG	odd	17113	2055.310720253937
-+ timing, 10 kb	0.2	CAG	odd	17113	2055.597986890518
-+ timing, 10 kb	0.3	CAG	odd	17113	2055.8359222045115
-+ timing, 10 kb	0.5	CAG	odd	17113	2056.130022374854
-+ timing, 10 kb	1.0	CAG	odd	17113	2056.446422197334
-+ timing, 10 kb	0.05	CAG	even	13771	1572.5482371957378
-+ timing, 10 kb	0.1	CAG	even	13771	1572.2191520901742
-+ timing, 10 kb	0.2	CAG	even	13771	1572.220578300991
-+ timing, 10 kb	0.3	CAG	even	13771	1572.282177672507
-+ timing, 10 kb	0.5	CAG	even	13771	1572.384118280143
-+ timing, 10 kb	1.0	CAG	even	13771	1572.533652485906
-+ timing, 10 kb and 1 Mb	0.05	CAG	odd	17113	2055.4813863760005
-+ timing, 10 kb and 1 Mb	0.1	CAG	odd	17113	2055.25583024712
-+ timing, 10 kb and 1 Mb	0.2	CAG	odd	17113	2055.4898721602663
-+ timing, 10 kb and 1 Mb	0.3	CAG	odd	17113	2055.7257970207734
-+ timing, 10 kb and 1 Mb	0.5	CAG	odd	17113	2056.034610044532
-+ timing, 10 kb and 1 Mb	1.0	CAG	odd	17113	2056.3814178684065
-+ timing, 10 kb and 1 Mb	0.05	CAG	even	13771	1572.5093543987687
-+ timing, 10 kb and 1 Mb	0.1	CAG	even	13771	1572.1369573257875
-+ timing, 10 kb and 1 Mb	0.2	CAG	even	13771	1572.1318006915003
-+ timing, 10 kb and 1 Mb	0.3	CAG	even	13771	1572.1990070791717
-+ timing, 10 kb and 1 Mb	0.5	CAG	even	13771	1572.3133416754733
-+ timing, 10 kb and 1 Mb	1.0	CAG	even	13771	1572.4834984612626
-13 features (pipeline)	0.05	CAT	odd	6782	1339.2934331668148
-13 features (pipeline)	0.1	CAT	odd	6782	1336.5192678843823
-13 features (pipeline)	0.2	CAT	odd	6782	1335.0877783939027
-13 features (pipeline)	0.3	CAT	odd	6782	1334.6629806923256
-13 features (pipeline)	0.5	CAT	odd	6782	1334.3927120451647
-13 features (pipeline)	1.0	CAT	odd	6782	1334.279904576549
-13 features (pipeline)	0.05	CAT	even	5676	1097.7221387483592
-13 features (pipeline)	0.1	CAT	even	5676	1095.8262375840277
-13 features (pipeline)	0.2	CAT	even	5676	1094.8919900548851
-13 features (pipeline)	0.3	CAT	even	5676	1094.6605857179284
-13 features (pipeline)	0.5	CAT	even	5676	1094.5688227416472
-13 features (pipeline)	1.0	CAT	even	5676	1094.6124786309613
-+ timing, 10 kb	0.05	CAT	odd	6782	1339.400345545644
-+ timing, 10 kb	0.1	CAT	odd	6782	1336.5582587701076
-+ timing, 10 kb	0.2	CAT	odd	6782	1335.0951110125352
-+ timing, 10 kb	0.3	CAT	odd	6782	1334.6620216845963
-+ timing, 10 kb	0.5	CAT	odd	6782	1334.3872149303415
-+ timing, 10 kb	1.0	CAT	odd	6782	1334.2735952643422
-+ timing, 10 kb	0.05	CAT	even	5676	1097.9621141204748
-+ timing, 10 kb	0.1	CAT	even	5676	1095.931401288114
-+ timing, 10 kb	0.2	CAT	even	5676	1094.929685852242
-+ timing, 10 kb	0.3	CAT	even	5676	1094.6786778163028
-+ timing, 10 kb	0.5	CAT	even	5676	1094.573866081952
-+ timing, 10 kb	1.0	CAT	even	5676	1094.61086197619
-+ timing, 10 kb and 1 Mb	0.05	CAT	odd	6782	1339.5722572594157
-+ timing, 10 kb and 1 Mb	0.1	CAT	odd	6782	1336.6408272133663
-+ timing, 10 kb and 1 Mb	0.2	CAT	odd	6782	1335.1271085845888
-+ timing, 10 kb and 1 Mb	0.3	CAT	odd	6782	1334.6775699827506
-+ timing, 10 kb and 1 Mb	0.5	CAT	odd	6782	1334.3910981147517
-+ timing, 10 kb and 1 Mb	1.0	CAT	odd	6782	1334.2713325330972
-+ timing, 10 kb and 1 Mb	0.05	CAT	even	5676	1098.3009953028875
-+ timing, 10 kb and 1 Mb	0.1	CAT	even	5676	1096.1198612409785
-+ timing, 10 kb and 1 Mb	0.2	CAT	even	5676	1095.018004275824
-+ timing, 10 kb and 1 Mb	0.3	CAT	even	5676	1094.7313440989046
-+ timing, 10 kb and 1 Mb	0.5	CAT	even	5676	1094.5989757745726
-+ timing, 10 kb and 1 Mb	1.0	CAT	even	5676	1094.6180596349386
-13 features (pipeline)	0.05	CCA	odd	16151	2249.6967871251336
-13 features (pipeline)	0.1	CCA	odd	16151	2248.224642045567
-13 features (pipeline)	0.2	CCA	odd	16151	2247.9964744443323
-13 features (pipeline)	0.3	CCA	odd	16151	2248.2206264478164
-13 features (pipeline)	0.5	CCA	odd	16151	2248.670692535729
-13 features (pipeline)	1.0	CCA	odd	16151	2249.324084579878
-13 features (pipeline)	0.05	CCA	even	12585	1791.4273700874646
-13 features (pipeline)	0.1	CCA	even	12585	1790.6980306717232
-13 features (pipeline)	0.2	CCA	even	12585	1790.8605670260235
-13 features (pipeline)	0.3	CCA	even	12585	1791.2267212656425
-13 features (pipeline)	0.5	CCA	even	12585	1791.796277996963
-13 features (pipeline)	1.0	CCA	even	12585	1792.5193563734078
-+ timing, 10 kb	0.05	CCA	odd	16151	2250.0734522242137
-+ timing, 10 kb	0.1	CCA	odd	16151	2248.4324779252747
-+ timing, 10 kb	0.2	CCA	odd	16151	2248.1125839284805
-+ timing, 10 kb	0.3	CCA	odd	16151	2248.3030225641896
-+ timing, 10 kb	0.5	CCA	odd	16151	2248.722903303374
-+ timing, 10 kb	1.0	CCA	odd	16151	2249.350395761994
-+ timing, 10 kb	0.05	CCA	even	12585	1791.6553908923709
-+ timing, 10 kb	0.1	CCA	even	12585	1790.8258545405645
-+ timing, 10 kb	0.2	CCA	even	12585	1790.9273695808565
-+ timing, 10 kb	0.3	CCA	even	12585	1791.271397316496
-+ timing, 10 kb	0.5	CCA	even	12585	1791.8229295885817
-+ timing, 10 kb	1.0	CCA	even	12585	1792.532504119482
-+ timing, 10 kb and 1 Mb	0.05	CCA	odd	16151	2250.343420889273
-+ timing, 10 kb and 1 Mb	0.1	CCA	odd	16151	2248.602243517308
-+ timing, 10 kb and 1 Mb	0.2	CCA	odd	16151	2248.2163616477574
-+ timing, 10 kb and 1 Mb	0.3	CCA	odd	16151	2248.3795929365797
-+ timing, 10 kb and 1 Mb	0.5	CCA	odd	16151	2248.773226249962
-+ timing, 10 kb and 1 Mb	1.0	CCA	odd	16151	2249.3765459549268
-+ timing, 10 kb and 1 Mb	0.05	CCA	even	12585	1791.8148296569714
-+ timing, 10 kb and 1 Mb	0.1	CCA	even	12585	1790.9268106368322
-+ timing, 10 kb and 1 Mb	0.2	CCA	even	12585	1790.9839511778328
-+ timing, 10 kb and 1 Mb	0.3	CCA	even	12585	1791.3101449105075
-+ timing, 10 kb and 1 Mb	0.5	CCA	even	12585	1791.846476769359
-+ timing, 10 kb and 1 Mb	1.0	CCA	even	12585	1792.5442816967661
-13 features (pipeline)	0.05	CCC	odd	9422	1693.9927914773568
-13 features (pipeline)	0.1	CCC	odd	9422	1691.6938101610417
-13 features (pipeline)	0.2	CCC	odd	9422	1690.4094849166158
-13 features (pipeline)	0.3	CCC	odd	9422	1690.062897708636
-13 features (pipeline)	0.5	CCC	odd	9422	1689.9314695414914
-13 features (pipeline)	1.0	CCC	odd	9422	1690.057413314084
-13 features (pipeline)	0.05	CCC	even	6821	1306.8835256260506
-13 features (pipeline)	0.1	CCC	even	6821	1304.4507059705998
-13 features (pipeline)	0.2	CCC	even	6821	1302.5914486536387
-13 features (pipeline)	0.3	CCC	even	6821	1301.8929108414782
-13 features (pipeline)	0.5	CCC	even	6821	1301.40175687164
-13 features (pipeline)	1.0	CCC	even	6821	1301.209602014997
-+ timing, 10 kb	0.05	CCC	odd	9422	1693.9790605112157
-+ timing, 10 kb	0.1	CCC	odd	9422	1691.6860626722691
-+ timing, 10 kb	0.2	CCC	odd	9422	1690.4047627220089
-+ timing, 10 kb	0.3	CCC	odd	9422	1690.059049676152
-+ timing, 10 kb	0.5	CCC	odd	9422	1689.9282010832012
-+ timing, 10 kb	1.0	CCC	odd	9422	1690.0545748559784
-+ timing, 10 kb	0.05	CCC	even	6821	1306.864463773898
-+ timing, 10 kb	0.1	CCC	even	6821	1304.4458829879773
-+ timing, 10 kb	0.2	CCC	even	6821	1302.5928924876825
-+ timing, 10 kb	0.3	CCC	even	6821	1301.8960210253113
-+ timing, 10 kb	0.5	CCC	even	6821	1301.40518659415
-+ timing, 10 kb	1.0	CCC	even	6821	1301.2114841041036
-+ timing, 10 kb and 1 Mb	0.05	CCC	odd	9422	1693.9774260969743
-+ timing, 10 kb and 1 Mb	0.1	CCC	odd	9422	1691.686268727869
-+ timing, 10 kb and 1 Mb	0.2	CCC	odd	9422	1690.4058865323027
-+ timing, 10 kb and 1 Mb	0.3	CCC	odd	9422	1690.060402660279
-+ timing, 10 kb and 1 Mb	0.5	CCC	odd	9422	1689.929509649334
-+ timing, 10 kb and 1 Mb	1.0	CCC	odd	9422	1690.055315472644
-+ timing, 10 kb and 1 Mb	0.05	CCC	even	6821	1306.8762005501626
-+ timing, 10 kb and 1 Mb	0.1	CCC	even	6821	1304.4490382720205
-+ timing, 10 kb and 1 Mb	0.2	CCC	even	6821	1302.5923910211259
-+ timing, 10 kb and 1 Mb	0.3	CCC	even	6821	1301.8958243824031
-+ timing, 10 kb and 1 Mb	0.5	CCC	even	6821	1301.4061024878538
-+ timing, 10 kb and 1 Mb	1.0	CCC	even	6821	1301.2128218606797
-13 features (pipeline)	0.05	CCG	odd	7287	3737.2819555993833
-13 features (pipeline)	0.1	CCG	odd	7287	3735.807140732326
-13 features (pipeline)	0.2	CCG	odd	7287	3734.845151722726
-13 features (pipeline)	0.3	CCG	odd	7287	3734.655726983643
-13 features (pipeline)	0.5	CCG	odd	7287	3734.875770210781
-13 features (pipeline)	1.0	CCG	odd	7287	3735.9943322958447
-13 features (pipeline)	0.05	CCG	even	5564	2868.7819202490036
-13 features (pipeline)	0.1	CCG	even	5564	2868.839146856077
-13 features (pipeline)	0.2	CCG	even	5564	2869.074688279001
-13 features (pipeline)	0.3	CCG	even	5564	2869.362399018022
-13 features (pipeline)	0.5	CCG	even	5564	2869.9366137582897
-13 features (pipeline)	1.0	CCG	even	5564	2871.1480593827937
-+ timing, 10 kb	0.05	CCG	odd	7287	3736.7762596995935
-+ timing, 10 kb	0.1	CCG	odd	7287	3735.542102831926
-+ timing, 10 kb	0.2	CCG	odd	7287	3734.7924230801996
-+ timing, 10 kb	0.3	CCG	odd	7287	3734.6742646866005
-+ timing, 10 kb	0.5	CCG	odd	7287	3734.928900480152
-+ timing, 10 kb	1.0	CCG	odd	7287	3736.0400601518413
-+ timing, 10 kb	0.05	CCG	even	5564	2868.4516441563146
-+ timing, 10 kb	0.1	CCG	even	5564	2868.6666859903103
-+ timing, 10 kb	0.2	CCG	even	5564	2869.0175290758516
-+ timing, 10 kb	0.3	CCG	even	5564	2869.3430847662144
-+ timing, 10 kb	0.5	CCG	even	5564	2869.9393202840365
-+ timing, 10 kb	1.0	CCG	even	5564	2871.155620433485
-+ timing, 10 kb and 1 Mb	0.05	CCG	odd	7287	3736.777121126974
-+ timing, 10 kb and 1 Mb	0.1	CCG	odd	7287	3735.5524596118353
-+ timing, 10 kb and 1 Mb	0.2	CCG	odd	7287	3734.828672946172
-+ timing, 10 kb and 1 Mb	0.3	CCG	odd	7287	3734.7228301546124
-+ timing, 10 kb and 1 Mb	0.5	CCG	odd	7287	3734.9795720802285
-+ timing, 10 kb and 1 Mb	1.0	CCG	odd	7287	3736.0739886702195
-+ timing, 10 kb and 1 Mb	0.05	CCG	even	5564	2868.4506809742943
-+ timing, 10 kb and 1 Mb	0.1	CCG	even	5564	2868.6674095948338
-+ timing, 10 kb and 1 Mb	0.2	CCG	even	5564	2869.017840837307
-+ timing, 10 kb and 1 Mb	0.3	CCG	even	5564	2869.3422022870172
-+ timing, 10 kb and 1 Mb	0.5	CCG	even	5564	2869.935528375085
-+ timing, 10 kb and 1 Mb	1.0	CCG	even	5564	2871.1477429926185
-13 features (pipeline)	0.05	CCT	odd	13246	2190.648379713612
-13 features (pipeline)	0.1	CCT	odd	13246	2190.474728715678
-13 features (pipeline)	0.2	CCT	odd	13246	2192.3161135974315
-13 features (pipeline)	0.3	CCT	odd	13246	2194.0140600166283
-13 features (pipeline)	0.5	CCT	odd	13246	2196.2812248601585
-13 features (pipeline)	1.0	CCT	odd	13246	2198.8841734934476
-13 features (pipeline)	0.05	CCT	even	9648	1597.5103011281403
-13 features (pipeline)	0.1	CCT	even	9648	1597.94241622236
-13 features (pipeline)	0.2	CCT	even	9648	1599.5879390705918
-13 features (pipeline)	0.3	CCT	even	9648	1600.9516476709878
-13 features (pipeline)	0.5	CCT	even	9648	1602.7409456974583
-13 features (pipeline)	1.0	CCT	even	9648	1604.7854212023908
-+ timing, 10 kb	0.05	CCT	odd	13246	2190.814506602367
-+ timing, 10 kb	0.1	CCT	odd	13246	2190.5475853449907
-+ timing, 10 kb	0.2	CCT	odd	13246	2192.343465406356
-+ timing, 10 kb	0.3	CCT	odd	13246	2194.026607958645
-+ timing, 10 kb	0.5	CCT	odd	13246	2196.283804671217
-+ timing, 10 kb	1.0	CCT	odd	13246	2198.8827362836646
-+ timing, 10 kb	0.05	CCT	even	9648	1597.5259989537171
-+ timing, 10 kb	0.1	CCT	even	9648	1597.9442684871233
-+ timing, 10 kb	0.2	CCT	even	9648	1599.5834551886278
-+ timing, 10 kb	0.3	CCT	even	9648	1600.946200893201
-+ timing, 10 kb	0.5	CCT	even	9648	1602.7361525914057
-+ timing, 10 kb	1.0	CCT	even	9648	1604.7825625848923
-+ timing, 10 kb and 1 Mb	0.05	CCT	odd	13246	2190.9857699694967
-+ timing, 10 kb and 1 Mb	0.1	CCT	odd	13246	2190.6595781541464
-+ timing, 10 kb and 1 Mb	0.2	CCT	odd	13246	2192.405156050549
-+ timing, 10 kb and 1 Mb	0.3	CCT	odd	13246	2194.0653823739367
-+ timing, 10 kb and 1 Mb	0.5	CCT	odd	13246	2196.3028385333705
-+ timing, 10 kb and 1 Mb	1.0	CCT	odd	13246	2198.888956017001
-+ timing, 10 kb and 1 Mb	0.05	CCT	even	9648	1597.5563190008752
-+ timing, 10 kb and 1 Mb	0.1	CCT	even	9648	1597.9632071839542
-+ timing, 10 kb and 1 Mb	0.2	CCT	even	9648	1599.5927312302597
-+ timing, 10 kb and 1 Mb	0.3	CCT	even	9648	1600.9516521037244
-+ timing, 10 kb and 1 Mb	0.5	CCT	even	9648	1602.738827486565
-+ timing, 10 kb and 1 Mb	1.0	CCT	even	9648	1604.7837702389852
-13 features (pipeline)	0.05	GAA	odd	6246	411.40582330128217
-13 features (pipeline)	0.1	GAA	odd	6246	410.75867173008726
-13 features (pipeline)	0.2	GAA	odd	6246	410.4079741024105
-13 features (pipeline)	0.3	GAA	odd	6246	410.36459152169925
-13 features (pipeline)	0.5	GAA	odd	6246	410.4322919658646
-13 features (pipeline)	1.0	GAA	odd	6246	410.6049019783254
-13 features (pipeline)	0.05	GAA	even	5343	322.7871113346695
-13 features (pipeline)	0.1	GAA	even	5343	323.17973457393657
-13 features (pipeline)	0.2	GAA	even	5343	323.67609113432525
-13 features (pipeline)	0.3	GAA	even	5343	323.9435203491853
-13 features (pipeline)	0.5	GAA	even	5343	324.2224086977497
-13 features (pipeline)	1.0	GAA	even	5343	324.4864184791395
-+ timing, 10 kb	0.05	GAA	odd	6246	411.4205392228161
-+ timing, 10 kb	0.1	GAA	odd	6246	410.79388769614667
-+ timing, 10 kb	0.2	GAA	odd	6246	410.43572438121464
-+ timing, 10 kb	0.3	GAA	odd	6246	410.3832999596069
-+ timing, 10 kb	0.5	GAA	odd	6246	410.44137191716135
-+ timing, 10 kb	1.0	GAA	odd	6246	410.60710370872
-+ timing, 10 kb	0.05	GAA	even	5343	322.7397266980346
-+ timing, 10 kb	0.1	GAA	even	5343	323.1623966277383
-+ timing, 10 kb	0.2	GAA	even	5343	323.67025400573345
-+ timing, 10 kb	0.3	GAA	even	5343	323.94036525917016
-+ timing, 10 kb	0.5	GAA	even	5343	324.2208364260342
-+ timing, 10 kb	1.0	GAA	even	5343	324.4857098543411
-+ timing, 10 kb and 1 Mb	0.05	GAA	odd	6246	411.4354688863439
-+ timing, 10 kb and 1 Mb	0.1	GAA	odd	6246	410.8221830432925
-+ timing, 10 kb and 1 Mb	0.2	GAA	odd	6246	410.4566038218028
-+ timing, 10 kb and 1 Mb	0.3	GAA	odd	6246	410.3959324565433
-+ timing, 10 kb and 1 Mb	0.5	GAA	odd	6246	410.44555409749205
-+ timing, 10 kb and 1 Mb	1.0	GAA	odd	6246	410.6060314708277
-+ timing, 10 kb and 1 Mb	0.05	GAA	even	5343	322.68576546045074
-+ timing, 10 kb and 1 Mb	0.1	GAA	even	5343	323.1333860661984
-+ timing, 10 kb and 1 Mb	0.2	GAA	even	5343	323.6551355567798
-+ timing, 10 kb and 1 Mb	0.3	GAA	even	5343	323.9299069972833
-+ timing, 10 kb and 1 Mb	0.5	GAA	even	5343	324.21418216128075
-+ timing, 10 kb and 1 Mb	1.0	GAA	even	5343	324.4821147604202
-13 features (pipeline)	0.05	GAC	odd	3377	280.04308830507966
-13 features (pipeline)	0.1	GAC	odd	3377	278.70168876195044
-13 features (pipeline)	0.2	GAC	odd	3377	277.9360202471963
-13 features (pipeline)	0.3	GAC	odd	3377	277.67146807888173
-13 features (pipeline)	0.5	GAC	odd	3377	277.46274803523715
-13 features (pipeline)	1.0	GAC	odd	3377	277.31234377816145
-13 features (pipeline)	0.05	GAC	even	2720	242.94676246420522
-13 features (pipeline)	0.1	GAC	even	2720	242.37405783469802
-13 features (pipeline)	0.2	GAC	even	2720	242.025028526561
-13 features (pipeline)	0.3	GAC	even	2720	241.89257235105225
-13 features (pipeline)	0.5	GAC	even	2720	241.77828061137234
-13 features (pipeline)	1.0	GAC	even	2720	241.68650963258239
-+ timing, 10 kb	0.05	GAC	odd	3377	279.90277234205115
-+ timing, 10 kb	0.1	GAC	odd	3377	278.61137504467604
-+ timing, 10 kb	0.2	GAC	odd	3377	277.876864881433
-+ timing, 10 kb	0.3	GAC	odd	3377	277.62567647187245
-+ timing, 10 kb	0.5	GAC	odd	3377	277.43062108796465
-+ timing, 10 kb	1.0	GAC	odd	3377	277.293758148649
-+ timing, 10 kb	0.05	GAC	even	2720	242.74434827887563
-+ timing, 10 kb	0.1	GAC	even	2720	242.25352134713842
-+ timing, 10 kb	0.2	GAC	even	2720	241.95750438686989
-+ timing, 10 kb	0.3	GAC	even	2720	241.84543849094098
-+ timing, 10 kb	0.5	GAC	even	2720	241.74878482155088
-+ timing, 10 kb	1.0	GAC	even	2720	241.67121368290552
-+ timing, 10 kb and 1 Mb	0.05	GAC	odd	3377	279.86674201122116
-+ timing, 10 kb and 1 Mb	0.1	GAC	odd	3377	278.5703599742673
-+ timing, 10 kb and 1 Mb	0.2	GAC	odd	3377	277.8382918726332
-+ timing, 10 kb and 1 Mb	0.3	GAC	odd	3377	277.59139771809646
-+ timing, 10 kb and 1 Mb	0.5	GAC	odd	3377	277.4035741512463
-+ timing, 10 kb and 1 Mb	1.0	GAC	odd	3377	277.2765857013411
-+ timing, 10 kb and 1 Mb	0.05	GAC	even	2720	242.60051272630614
-+ timing, 10 kb and 1 Mb	0.1	GAC	even	2720	242.15682674494622
-+ timing, 10 kb and 1 Mb	0.2	GAC	even	2720	241.89911559903862
-+ timing, 10 kb and 1 Mb	0.3	GAC	even	2720	241.80346119438758
-+ timing, 10 kb and 1 Mb	0.5	GAC	even	2720	241.72180604189052
-+ timing, 10 kb and 1 Mb	1.0	GAC	even	2720	241.65689932605088
-13 features (pipeline)	0.05	GAG	odd	9230	761.0002514107657
-13 features (pipeline)	0.1	GAG	odd	9230	760.0374858932487
-13 features (pipeline)	0.2	GAG	odd	9230	759.3753822547188
-13 features (pipeline)	0.3	GAG	odd	9230	759.1248807971962
-13 features (pipeline)	0.5	GAG	odd	9230	758.9224282804437
-13 features (pipeline)	1.0	GAG	odd	9230	758.7807563818483
-13 features (pipeline)	0.05	GAG	even	7467	591.7196668805302
-13 features (pipeline)	0.1	GAG	even	7467	590.937737821238
-13 features (pipeline)	0.2	GAG	even	7467	590.5000238433597
-13 features (pipeline)	0.3	GAG	even	7467	590.345144866989
-13 features (pipeline)	0.5	GAG	even	7467	590.2176520366253
-13 features (pipeline)	1.0	GAG	even	7467	590.1199461887463
-+ timing, 10 kb	0.05	GAG	odd	9230	761.0513558988356
-+ timing, 10 kb	0.1	GAG	odd	9230	760.0697849737733
-+ timing, 10 kb	0.2	GAG	odd	9230	759.3953270587999
-+ timing, 10 kb	0.3	GAG	odd	9230	759.1393467558112
-+ timing, 10 kb	0.5	GAG	odd	9230	758.9316021649348
-+ timing, 10 kb	1.0	GAG	odd	9230	758.7853735916317
-+ timing, 10 kb	0.05	GAG	even	7467	591.7602624194631
-+ timing, 10 kb	0.1	GAG	even	7467	590.9638541911321
-+ timing, 10 kb	0.2	GAG	even	7467	590.5158973942064
-+ timing, 10 kb	0.3	GAG	even	7467	590.3567816879712
-+ timing, 10 kb	0.5	GAG	even	7467	590.2253492386662
-+ timing, 10 kb	1.0	GAG	even	7467	590.1241666260535
-+ timing, 10 kb and 1 Mb	0.05	GAG	odd	9230	761.0014711014901
-+ timing, 10 kb and 1 Mb	0.1	GAG	odd	9230	760.045572083981
-+ timing, 10 kb and 1 Mb	0.2	GAG	odd	9230	759.3862705420257
-+ timing, 10 kb and 1 Mb	0.3	GAG	odd	9230	759.135096899028
-+ timing, 10 kb and 1 Mb	0.5	GAG	odd	9230	758.9304325696653
-+ timing, 10 kb and 1 Mb	1.0	GAG	odd	9230	758.7855188398064
-+ timing, 10 kb and 1 Mb	0.05	GAG	even	7467	591.7391767627064
-+ timing, 10 kb and 1 Mb	0.1	GAG	even	7467	590.9550084625466
-+ timing, 10 kb and 1 Mb	0.2	GAG	even	7467	590.5137972194358
-+ timing, 10 kb and 1 Mb	0.3	GAG	even	7467	590.3566796502164
-+ timing, 10 kb and 1 Mb	0.5	GAG	even	7467	590.2263322548463
-+ timing, 10 kb and 1 Mb	1.0	GAG	even	7467	590.1252693885938
-13 features (pipeline)	0.05	GAT	odd	3290	304.19686858975024
-13 features (pipeline)	0.1	GAT	odd	3290	302.86873792471886
-13 features (pipeline)	0.2	GAT	odd	3290	302.0336525548746
-13 features (pipeline)	0.3	GAT	odd	3290	301.7166733295152
-13 features (pipeline)	0.5	GAT	odd	3290	301.4448341842665
-13 features (pipeline)	1.0	GAT	odd	3290	301.2272292583086
-13 features (pipeline)	0.05	GAT	even	2789	301.5337465536279
-13 features (pipeline)	0.1	GAT	even	2789	300.56196632088813
-13 features (pipeline)	0.2	GAT	even	2789	299.7568394249979
-13 features (pipeline)	0.3	GAT	even	2789	299.3899645450899
-13 features (pipeline)	0.5	GAT	even	2789	299.04497297012915
-13 features (pipeline)	1.0	GAT	even	2789	298.7558334624954
-+ timing, 10 kb	0.05	GAT	odd	3290	304.1546638473365
-+ timing, 10 kb	0.1	GAT	odd	3290	302.8311796521739
-+ timing, 10 kb	0.2	GAT	odd	3290	302.003270742754
-+ timing, 10 kb	0.3	GAT	odd	3290	301.6911987061972
-+ timing, 10 kb	0.5	GAT	odd	3290	301.42572038660205
-+ timing, 10 kb	1.0	GAT	odd	3290	301.2155964382187
-+ timing, 10 kb	0.05	GAT	even	2789	301.561269113946
-+ timing, 10 kb	0.1	GAT	even	2789	300.5691800045265
-+ timing, 10 kb	0.2	GAT	even	2789	299.75621443785644
-+ timing, 10 kb	0.3	GAT	even	2789	299.38682232029004
-+ timing, 10 kb	0.5	GAT	even	2789	299.0401418727928
-+ timing, 10 kb	1.0	GAT	even	2789	298.75099435997976
-+ timing, 10 kb and 1 Mb	0.05	GAT	odd	3290	304.14866530578695
-+ timing, 10 kb and 1 Mb	0.1	GAT	odd	3290	302.8119837138893
-+ timing, 10 kb and 1 Mb	0.2	GAT	odd	3290	301.97686229196177
-+ timing, 10 kb and 1 Mb	0.3	GAT	odd	3290	301.6647631808983
-+ timing, 10 kb and 1 Mb	0.5	GAT	odd	3290	301.4028382124101
-+ timing, 10 kb and 1 Mb	1.0	GAT	odd	3290	301.2000533641765
-+ timing, 10 kb and 1 Mb	0.05	GAT	even	2789	301.5012335819104
-+ timing, 10 kb and 1 Mb	0.1	GAT	even	2789	300.5218171803715
-+ timing, 10 kb and 1 Mb	0.2	GAT	even	2789	299.7212733214883
-+ timing, 10 kb and 1 Mb	0.3	GAT	even	2789	299.3579484222709
-+ timing, 10 kb and 1 Mb	0.5	GAT	even	2789	299.017884732617
-+ timing, 10 kb and 1 Mb	1.0	GAT	even	2789	298.73636297622306
-13 features (pipeline)	0.05	GCA	odd	9747	1420.314401396082
-13 features (pipeline)	0.1	GCA	odd	9747	1418.0500668331763
-13 features (pipeline)	0.2	GCA	odd	9747	1415.808484081853
-13 features (pipeline)	0.3	GCA	odd	9747	1414.571223396967
-13 features (pipeline)	0.5	GCA	odd	9747	1413.201885091894
-13 features (pipeline)	1.0	GCA	odd	9747	1411.8381196203636
-13 features (pipeline)	0.05	GCA	even	7164	1135.9265388560134
-13 features (pipeline)	0.1	GCA	even	7164	1135.0751833961199
-13 features (pipeline)	0.2	GCA	even	7164	1134.3246307085792
-13 features (pipeline)	0.3	GCA	even	7164	1133.9181865281278
-13 features (pipeline)	0.5	GCA	even	7164	1133.4611402761252
-13 features (pipeline)	1.0	GCA	even	7164	1132.9771375179994
-+ timing, 10 kb	0.05	GCA	odd	9747	1420.33601893457
-+ timing, 10 kb	0.1	GCA	odd	9747	1418.0464197453
-+ timing, 10 kb	0.2	GCA	odd	9747	1415.7931457678142
-+ timing, 10 kb	0.3	GCA	odd	9747	1414.5548770747168
-+ timing, 10 kb	0.5	GCA	odd	9747	1413.1890015734455
-+ timing, 10 kb	1.0	GCA	odd	9747	1411.8319661327203
-+ timing, 10 kb	0.05	GCA	even	7164	1135.9071974932472
-+ timing, 10 kb	0.1	GCA	even	7164	1135.0590234546567
-+ timing, 10 kb	0.2	GCA	even	7164	1134.312996967122
-+ timing, 10 kb	0.3	GCA	even	7164	1133.9091876522766
-+ timing, 10 kb	0.5	GCA	even	7164	1133.4550398430856
-+ timing, 10 kb	1.0	GCA	even	7164	1132.973855168575
-+ timing, 10 kb and 1 Mb	0.05	GCA	odd	9747	1420.3170077649988
-+ timing, 10 kb and 1 Mb	0.1	GCA	odd	9747	1418.0241494794511
-+ timing, 10 kb and 1 Mb	0.2	GCA	odd	9747	1415.7729890707778
-+ timing, 10 kb and 1 Mb	0.3	GCA	odd	9747	1414.5384889738302
-+ timing, 10 kb and 1 Mb	0.5	GCA	odd	9747	1413.1789724523205
-+ timing, 10 kb and 1 Mb	1.0	GCA	odd	9747	1411.8291752841865
-+ timing, 10 kb and 1 Mb	0.05	GCA	even	7164	1135.8654182843406
-+ timing, 10 kb and 1 Mb	0.1	GCA	even	7164	1135.0246035177265
-+ timing, 10 kb and 1 Mb	0.2	GCA	even	7164	1134.2894536823749
-+ timing, 10 kb and 1 Mb	0.3	GCA	even	7164	1133.8918374441685
-+ timing, 10 kb and 1 Mb	0.5	GCA	even	7164	1133.4440474981782
-+ timing, 10 kb and 1 Mb	1.0	GCA	even	7164	1132.9684105021488
-13 features (pipeline)	0.05	GCC	odd	6666	1115.0528381536128
-13 features (pipeline)	0.1	GCC	odd	6666	1113.9039062901247
-13 features (pipeline)	0.2	GCC	odd	6666	1113.4501432947302
-13 features (pipeline)	0.3	GCC	odd	6666	1113.4524671498402
-13 features (pipeline)	0.5	GCC	odd	6666	1113.6352761235971
-13 features (pipeline)	1.0	GCC	odd	6666	1114.0117071819434
-13 features (pipeline)	0.05	GCC	even	4792	901.3716734513018
-13 features (pipeline)	0.1	GCC	even	4792	901.9846849642284
-13 features (pipeline)	0.2	GCC	even	4792	902.703912794733
-13 features (pipeline)	0.3	GCC	even	4792	903.0897692132668
-13 features (pipeline)	0.5	GCC	even	4792	903.5103174874232
-13 features (pipeline)	1.0	GCC	even	4792	903.9528722545601
-+ timing, 10 kb	0.05	GCC	odd	6666	1115.686354819749
-+ timing, 10 kb	0.1	GCC	odd	6666	1114.2498112119986
-+ timing, 10 kb	0.2	GCC	odd	6666	1113.6286774940672
-+ timing, 10 kb	0.3	GCC	odd	6666	1113.5710079179055
-+ timing, 10 kb	0.5	GCC	odd	6666	1113.705238228787
-+ timing, 10 kb	1.0	GCC	odd	6666	1114.045888070463
-+ timing, 10 kb	0.05	GCC	even	4792	901.9108003208776
-+ timing, 10 kb	0.1	GCC	even	4792	902.231629240421
-+ timing, 10 kb	0.2	GCC	even	4792	902.8021869763405
-+ timing, 10 kb	0.3	GCC	even	4792	903.1439420890393
-+ timing, 10 kb	0.5	GCC	even	4792	903.5351753763828
-+ timing, 10 kb	1.0	GCC	even	4792	903.9617151768207
-+ timing, 10 kb and 1 Mb	0.05	GCC	odd	6666	1115.779417372277
-+ timing, 10 kb and 1 Mb	0.1	GCC	odd	6666	1114.3057242335578
-+ timing, 10 kb and 1 Mb	0.2	GCC	odd	6666	1113.6625165444893
-+ timing, 10 kb and 1 Mb	0.3	GCC	odd	6666	1113.5961055718408
-+ timing, 10 kb and 1 Mb	0.5	GCC	odd	6666	1113.7221301631175
-+ timing, 10 kb and 1 Mb	1.0	GCC	odd	6666	1114.055197506219
-+ timing, 10 kb and 1 Mb	0.05	GCC	even	4792	901.8769517931161
-+ timing, 10 kb and 1 Mb	0.1	GCC	even	4792	902.2088450702604
-+ timing, 10 kb and 1 Mb	0.2	GCC	even	4792	902.7850095285974
-+ timing, 10 kb and 1 Mb	0.3	GCC	even	4792	903.1299043236324
-+ timing, 10 kb and 1 Mb	0.5	GCC	even	4792	903.524931200931
-+ timing, 10 kb and 1 Mb	1.0	GCC	even	4792	903.9555219539102
-13 features (pipeline)	0.05	GCG	odd	4502	2351.970232651174
-13 features (pipeline)	0.1	GCG	odd	4502	2345.2143144515294
-13 features (pipeline)	0.2	GCG	odd	4502	2340.599567230563
-13 features (pipeline)	0.3	GCG	odd	4502	2339.1712332302595
-13 features (pipeline)	0.5	GCG	odd	4502	2338.6917954029796
-13 features (pipeline)	1.0	GCG	odd	4502	2339.845371116331
-13 features (pipeline)	0.05	GCG	even	3331	1710.152355712333
-13 features (pipeline)	0.1	GCG	even	3331	1709.6620041489791
-13 features (pipeline)	0.2	GCG	even	3331	1709.564310201507
-13 features (pipeline)	0.3	GCG	even	3331	1709.7813905018975
-13 features (pipeline)	0.5	GCG	even	3331	1710.3308860515076
-13 features (pipeline)	1.0	GCG	even	3331	1711.447130377178
-+ timing, 10 kb	0.05	GCG	odd	4502	2350.4353758547622
-+ timing, 10 kb	0.1	GCG	odd	4502	2344.1097724587903
-+ timing, 10 kb	0.2	GCG	odd	4502	2339.8334287066755
-+ timing, 10 kb	0.3	GCG	odd	4502	2338.538582983523
-+ timing, 10 kb	0.5	GCG	odd	4502	2338.174518777466
-+ timing, 10 kb	1.0	GCG	odd	4502	2339.4533730874746
-+ timing, 10 kb	0.05	GCG	even	3331	1709.7582839024822
-+ timing, 10 kb	0.1	GCG	even	3331	1709.1309643073755
-+ timing, 10 kb	0.2	GCG	even	3331	1708.9973012388941
-+ timing, 10 kb	0.3	GCG	even	3331	1709.2369595294244
-+ timing, 10 kb	0.5	GCG	even	3331	1709.8507474083906
-+ timing, 10 kb	1.0	GCG	even	3331	1711.0924601325228
-+ timing, 10 kb and 1 Mb	0.05	GCG	odd	4502	2350.6690128139
-+ timing, 10 kb and 1 Mb	0.1	GCG	odd	4502	2344.25457133088
-+ timing, 10 kb and 1 Mb	0.2	GCG	odd	4502	2339.8881532359424
-+ timing, 10 kb and 1 Mb	0.3	GCG	odd	4502	2338.557505174751
-+ timing, 10 kb and 1 Mb	0.5	GCG	odd	4502	2338.15900571191
-+ timing, 10 kb and 1 Mb	1.0	GCG	odd	4502	2339.4031793249374
-+ timing, 10 kb and 1 Mb	0.05	GCG	even	3331	1710.4052455594015
-+ timing, 10 kb and 1 Mb	0.1	GCG	even	3331	1709.7052488716768
-+ timing, 10 kb and 1 Mb	0.2	GCG	even	3331	1709.3860378528661
-+ timing, 10 kb and 1 Mb	0.3	GCG	even	3331	1709.503274031065
-+ timing, 10 kb and 1 Mb	0.5	GCG	even	3331	1709.9820899915783
-+ timing, 10 kb and 1 Mb	1.0	GCG	even	3331	1711.107457197782
-13 features (pipeline)	0.05	GCT	odd	10010	1597.1795874276208
-13 features (pipeline)	0.1	GCT	odd	10010	1594.713054606147
-13 features (pipeline)	0.2	GCT	odd	10010	1593.405995018802
-13 features (pipeline)	0.3	GCT	odd	10010	1593.2261487625933
-13 features (pipeline)	0.5	GCT	odd	10010	1593.4175328857048
-13 features (pipeline)	1.0	GCT	odd	10010	1593.9596196875395
-13 features (pipeline)	0.05	GCT	even	7490	1096.1130141857352
-13 features (pipeline)	0.1	GCT	even	7490	1096.541024673292
-13 features (pipeline)	0.2	GCT	even	7490	1097.438628529388
-13 features (pipeline)	0.3	GCT	even	7490	1098.0451065011673
-13 features (pipeline)	0.5	GCT	even	7490	1098.7658900627912
-13 features (pipeline)	1.0	GCT	even	7490	1099.5342404074063
-+ timing, 10 kb	0.05	GCT	odd	10010	1597.1819577410135
-+ timing, 10 kb	0.1	GCT	odd	10010	1594.7229970441956
-+ timing, 10 kb	0.2	GCT	odd	10010	1593.4097775572004
-+ timing, 10 kb	0.3	GCT	odd	10010	1593.2224118743213
-+ timing, 10 kb	0.5	GCT	odd	10010	1593.4063911859732
-+ timing, 10 kb	1.0	GCT	odd	10010	1593.9462018954596
-+ timing, 10 kb	0.05	GCT	even	7490	1096.106415729856
-+ timing, 10 kb	0.1	GCT	even	7490	1096.5288153716378
-+ timing, 10 kb	0.2	GCT	even	7490	1097.4203295571501
-+ timing, 10 kb	0.3	GCT	even	7490	1098.024748614894
-+ timing, 10 kb	0.5	GCT	even	7490	1098.7456635221647
-+ timing, 10 kb	1.0	GCT	even	7490	1099.5181591347002
-+ timing, 10 kb and 1 Mb	0.05	GCT	odd	10010	1597.2062157788455
-+ timing, 10 kb and 1 Mb	0.1	GCT	odd	10010	1594.761810996179
-+ timing, 10 kb and 1 Mb	0.2	GCT	odd	10010	1593.4387361285887
-+ timing, 10 kb and 1 Mb	0.3	GCT	odd	10010	1593.2381557434862
-+ timing, 10 kb and 1 Mb	0.5	GCT	odd	10010	1593.4070868838216
-+ timing, 10 kb and 1 Mb	1.0	GCT	odd	10010	1593.9373464611608
-+ timing, 10 kb and 1 Mb	0.05	GCT	even	7490	1096.0963169639062
-+ timing, 10 kb and 1 Mb	0.1	GCT	even	7490	1096.5140171903768
-+ timing, 10 kb and 1 Mb	0.2	GCT	even	7490	1097.3996937612712
-+ timing, 10 kb and 1 Mb	0.3	GCT	even	7490	1098.0019029563045
-+ timing, 10 kb and 1 Mb	0.5	GCT	even	7490	1098.7227676228183
-+ timing, 10 kb and 1 Mb	1.0	GCT	even	7490	1099.4996204468775
-13 features (pipeline)	0.05	TAA	odd	4620	400.9345054486898
-13 features (pipeline)	0.1	TAA	odd	4620	399.1019644210918
-13 features (pipeline)	0.2	TAA	odd	4620	397.79639758214205
-13 features (pipeline)	0.3	TAA	odd	4620	397.23257100098033
-13 features (pipeline)	0.5	TAA	odd	4620	396.70388554918816
-13 features (pipeline)	1.0	TAA	odd	4620	396.24666995770895
-13 features (pipeline)	0.05	TAA	even	4149	351.0887849650576
-13 features (pipeline)	0.1	TAA	even	4149	349.6210205394618
-13 features (pipeline)	0.2	TAA	even	4149	348.61139217361534
-13 features (pipeline)	0.3	TAA	even	4149	348.18289346336553
-13 features (pipeline)	0.5	TAA	even	4149	347.78107029392305
-13 features (pipeline)	1.0	TAA	even	4149	347.43098971680126
-+ timing, 10 kb	0.05	TAA	odd	4620	400.93691545682265
-+ timing, 10 kb	0.1	TAA	odd	4620	399.1292327110624
-+ timing, 10 kb	0.2	TAA	odd	4620	397.8286003169844
-+ timing, 10 kb	0.3	TAA	odd	4620	397.26141288299505
-+ timing, 10 kb	0.5	TAA	odd	4620	396.7259321043911
-+ timing, 10 kb	1.0	TAA	odd	4620	396.2598745317043
-+ timing, 10 kb	0.05	TAA	even	4149	351.0698956424484
-+ timing, 10 kb	0.1	TAA	even	4149	349.6284404189811
-+ timing, 10 kb	0.2	TAA	even	4149	348.6295824614955
-+ timing, 10 kb	0.3	TAA	even	4149	348.20146269994734
-+ timing, 10 kb	0.5	TAA	even	4149	347.79674772353667
-+ timing, 10 kb	1.0	TAA	even	4149	347.44115421580364
-+ timing, 10 kb and 1 Mb	0.05	TAA	odd	4620	400.8579611379778
-+ timing, 10 kb and 1 Mb	0.1	TAA	odd	4620	399.1041869002334
-+ timing, 10 kb and 1 Mb	0.2	TAA	odd	4620	397.830156743956
-+ timing, 10 kb and 1 Mb	0.3	TAA	odd	4620	397.26824390410997
-+ timing, 10 kb and 1 Mb	0.5	TAA	odd	4620	396.7336142195787
-+ timing, 10 kb and 1 Mb	1.0	TAA	odd	4620	396.26518809477614
-+ timing, 10 kb and 1 Mb	0.05	TAA	even	4149	350.9437234146633
-+ timing, 10 kb and 1 Mb	0.1	TAA	even	4149	349.56031448115164
-+ timing, 10 kb and 1 Mb	0.2	TAA	even	4149	348.6029579987193
-+ timing, 10 kb and 1 Mb	0.3	TAA	even	4149	348.188933004368
-+ timing, 10 kb and 1 Mb	0.5	TAA	even	4149	347.79360782902086
-+ timing, 10 kb and 1 Mb	1.0	TAA	even	4149	347.442157367669
-13 features (pipeline)	0.05	TAC	odd	2989	343.92831732864545
-13 features (pipeline)	0.1	TAC	odd	2989	340.92202721603985
-13 features (pipeline)	0.2	TAC	odd	2989	338.67707981995284
-13 features (pipeline)	0.3	TAC	odd	2989	337.75519521838174
-13 features (pipeline)	0.5	TAC	odd	2989	336.9513800727567
-13 features (pipeline)	1.0	TAC	odd	2989	336.32391733313216
-13 features (pipeline)	0.05	TAC	even	2499	291.8819994938284
-13 features (pipeline)	0.1	TAC	even	2499	289.7719652739181
-13 features (pipeline)	0.2	TAC	even	2499	288.38458388493586
-13 features (pipeline)	0.3	TAC	even	2499	287.8556266114657
-13 features (pipeline)	0.5	TAC	even	2499	287.4137257812365
-13 features (pipeline)	1.0	TAC	even	2499	287.0787399512923
-+ timing, 10 kb	0.05	TAC	odd	2989	344.0528662324955
-+ timing, 10 kb	0.1	TAC	odd	2989	340.957131869142
-+ timing, 10 kb	0.2	TAC	odd	2989	338.6841058506924
-+ timing, 10 kb	0.3	TAC	odd	2989	337.7572373272846
-+ timing, 10 kb	0.5	TAC	odd	2989	336.9511248020226
-+ timing, 10 kb	1.0	TAC	odd	2989	336.32285813604017
-+ timing, 10 kb	0.05	TAC	even	2499	291.94497277680256
-+ timing, 10 kb	0.1	TAC	even	2499	289.79989735064515
-+ timing, 10 kb	0.2	TAC	even	2499	288.39164942171465
-+ timing, 10 kb	0.3	TAC	even	2499	287.85698008310976
-+ timing, 10 kb	0.5	TAC	even	2499	287.41219611055067
-+ timing, 10 kb	1.0	TAC	even	2499	287.076836830493
-+ timing, 10 kb and 1 Mb	0.05	TAC	odd	2989	343.9768740222539
-+ timing, 10 kb and 1 Mb	0.1	TAC	odd	2989	340.92038493365976
-+ timing, 10 kb and 1 Mb	0.2	TAC	odd	2989	338.6662036233589
-+ timing, 10 kb and 1 Mb	0.3	TAC	odd	2989	337.7447295549377
-+ timing, 10 kb and 1 Mb	0.5	TAC	odd	2989	336.9421495628146
-+ timing, 10 kb and 1 Mb	1.0	TAC	odd	2989	336.3164768250114
-+ timing, 10 kb and 1 Mb	0.05	TAC	even	2499	291.8858692002301
-+ timing, 10 kb and 1 Mb	0.1	TAC	even	2499	289.7579196795154
-+ timing, 10 kb and 1 Mb	0.2	TAC	even	2499	288.36020829146196
-+ timing, 10 kb and 1 Mb	0.3	TAC	even	2499	287.83158084413753
-+ timing, 10 kb and 1 Mb	0.5	TAC	even	2499	287.3940250679811
-+ timing, 10 kb and 1 Mb	1.0	TAC	even	2499	287.0664027159113
-13 features (pipeline)	0.05	TAG	odd	5362	476.1269374209533
-13 features (pipeline)	0.1	TAG	odd	5362	475.11358678520594
-13 features (pipeline)	0.2	TAG	odd	5362	474.39343096821216
-13 features (pipeline)	0.3	TAG	odd	5362	474.1038722405706
-13 features (pipeline)	0.5	TAG	odd	5362	473.84995906718586
-13 features (pipeline)	1.0	TAG	odd	5362	473.6456143812806
-13 features (pipeline)	0.05	TAG	even	4702	437.0010378751546
-13 features (pipeline)	0.1	TAG	even	4702	435.6704994229823
-13 features (pipeline)	0.2	TAG	even	4702	434.67420661057423
-13 features (pipeline)	0.3	TAG	even	4702	434.2745932861785
-13 features (pipeline)	0.5	TAG	even	4702	433.93487340700244
-13 features (pipeline)	1.0	TAG	even	4702	433.6769611426146
-+ timing, 10 kb	0.05	TAG	odd	5362	476.278315625766
-+ timing, 10 kb	0.1	TAG	odd	5362	475.2108809496548
-+ timing, 10 kb	0.2	TAG	odd	5362	474.45167279515107
-+ timing, 10 kb	0.3	TAG	odd	5362	474.14495571104294
-+ timing, 10 kb	0.5	TAG	odd	5362	473.87529877818446
-+ timing, 10 kb	1.0	TAG	odd	5362	473.6581688163145
-+ timing, 10 kb	0.05	TAG	even	4702	437.08944123800813
-+ timing, 10 kb	0.1	TAG	even	4702	435.7312750900628
-+ timing, 10 kb	0.2	TAG	even	4702	434.7140439345673
-+ timing, 10 kb	0.3	TAG	even	4702	434.30442135065255
-+ timing, 10 kb	0.5	TAG	even	4702	433.9547253347472
-+ timing, 10 kb	1.0	TAG	even	4702	433.68775817449966
-+ timing, 10 kb and 1 Mb	0.05	TAG	odd	5362	476.40012275838774
-+ timing, 10 kb and 1 Mb	0.1	TAG	odd	5362	475.29239215454
-+ timing, 10 kb and 1 Mb	0.2	TAG	odd	5362	474.50057079931213
-+ timing, 10 kb and 1 Mb	0.3	TAG	odd	5362	474.17909587479244
-+ timing, 10 kb and 1 Mb	0.5	TAG	odd	5362	473.8958682020854
-+ timing, 10 kb and 1 Mb	1.0	TAG	odd	5362	473.66792811460334
-+ timing, 10 kb and 1 Mb	0.05	TAG	even	4702	437.1114187536725
-+ timing, 10 kb and 1 Mb	0.1	TAG	even	4702	435.7590520617709
-+ timing, 10 kb and 1 Mb	0.2	TAG	even	4702	434.73861631537613
-+ timing, 10 kb and 1 Mb	0.3	TAG	even	4702	434.3247443916131
-+ timing, 10 kb and 1 Mb	0.5	TAG	even	4702	433.9693701636785
-+ timing, 10 kb and 1 Mb	1.0	TAG	even	4702	433.696212087506
-13 features (pipeline)	0.05	TAT	odd	3108	547.9999939958548
-13 features (pipeline)	0.1	TAT	odd	3108	545.5213824708492
-13 features (pipeline)	0.2	TAT	odd	3108	544.101026199475
-13 features (pipeline)	0.3	TAT	odd	3108	543.6375688760347
-13 features (pipeline)	0.5	TAT	odd	3108	543.3193077512883
-13 features (pipeline)	1.0	TAT	odd	3108	543.1536838942642
-13 features (pipeline)	0.05	TAT	even	2754	494.9817251139765
-13 features (pipeline)	0.1	TAT	even	2754	494.13258432594597
-13 features (pipeline)	0.2	TAT	even	2754	493.5620065456317
-13 features (pipeline)	0.3	TAT	even	2754	493.366914351789
-13 features (pipeline)	0.5	TAT	even	2754	493.2583723493412
-13 features (pipeline)	1.0	TAT	even	2754	493.25987374292384
-+ timing, 10 kb	0.05	TAT	odd	3108	548.492974700389
-+ timing, 10 kb	0.1	TAT	odd	3108	545.7660262740255
-+ timing, 10 kb	0.2	TAT	odd	3108	544.211160705691
-+ timing, 10 kb	0.3	TAT	odd	3108	543.705177539111
-+ timing, 10 kb	0.5	TAT	odd	3108	543.3559925793373
-+ timing, 10 kb	1.0	TAT	odd	3108	543.1702663819642
-+ timing, 10 kb	0.05	TAT	even	2754	495.2627788804653
-+ timing, 10 kb	0.1	TAT	even	2754	494.266650388862
-+ timing, 10 kb	0.2	TAT	even	2754	493.62874493371476
-+ timing, 10 kb	0.3	TAT	even	2754	493.4123251623424
-+ timing, 10 kb	0.5	TAT	even	2754	493.28672282999315
-+ timing, 10 kb	1.0	TAT	even	2754	493.2748433515144
-+ timing, 10 kb and 1 Mb	0.05	TAT	odd	3108	549.2298972996764
-+ timing, 10 kb and 1 Mb	0.1	TAT	odd	3108	546.1681510764336
-+ timing, 10 kb and 1 Mb	0.2	TAT	odd	3108	544.4028013244169
-+ timing, 10 kb and 1 Mb	0.3	TAT	odd	3108	543.8250791371779
-+ timing, 10 kb and 1 Mb	0.5	TAT	odd	3108	543.4219098105775
-+ timing, 10 kb and 1 Mb	1.0	TAT	odd	3108	543.2002394766157
-+ timing, 10 kb and 1 Mb	0.05	TAT	even	2754	495.6995994139219
-+ timing, 10 kb and 1 Mb	0.1	TAT	even	2754	494.51354865084096
-+ timing, 10 kb and 1 Mb	0.2	TAT	even	2754	493.75863797252043
-+ timing, 10 kb and 1 Mb	0.3	TAT	even	2754	493.5002015055439
-+ timing, 10 kb and 1 Mb	0.5	TAT	even	2754	493.3402869899994
-+ timing, 10 kb and 1 Mb	1.0	TAT	even	2754	493.3023118179823
-13 features (pipeline)	0.05	TCA	odd	11055	1392.4729562299585
-13 features (pipeline)	0.1	TCA	odd	11055	1391.0635602776924
-13 features (pipeline)	0.2	TCA	odd	11055	1390.2696421975318
-13 features (pipeline)	0.3	TCA	odd	11055	1390.0319333756524
-13 features (pipeline)	0.5	TCA	odd	11055	1389.8992546557658
-13 features (pipeline)	1.0	TCA	odd	11055	1389.8985469297243
-13 features (pipeline)	0.05	TCA	even	8449	1143.1854096631587
-13 features (pipeline)	0.1	TCA	even	8449	1143.3189904023939
-13 features (pipeline)	0.2	TCA	even	8449	1143.682125512621
-13 features (pipeline)	0.3	TCA	even	8449	1143.9246935702608
-13 features (pipeline)	0.5	TCA	even	8449	1144.2072332651233
-13 features (pipeline)	1.0	TCA	even	8449	1144.5044253286862
-+ timing, 10 kb	0.05	TCA	odd	11055	1392.456368843013
-+ timing, 10 kb	0.1	TCA	odd	11055	1391.0559661510736
-+ timing, 10 kb	0.2	TCA	odd	11055	1390.2686934593737
-+ timing, 10 kb	0.3	TCA	odd	11055	1390.0334512818056
-+ timing, 10 kb	0.5	TCA	odd	11055	1389.902133719561
-+ timing, 10 kb	1.0	TCA	odd	11055	1389.9009855760155
-+ timing, 10 kb	0.05	TCA	even	8449	1143.157093201435
-+ timing, 10 kb	0.1	TCA	even	8449	1143.3047282265647
-+ timing, 10 kb	0.2	TCA	even	8449	1143.6773604617883
-+ timing, 10 kb	0.3	TCA	even	8449	1143.9228028668713
-+ timing, 10 kb	0.5	TCA	even	8449	1144.2068837583197
-+ timing, 10 kb	1.0	TCA	even	8449	1144.5044267310286
-+ timing, 10 kb and 1 Mb	0.05	TCA	odd	11055	1392.4577972214488
-+ timing, 10 kb and 1 Mb	0.1	TCA	odd	11055	1391.0565718746354
-+ timing, 10 kb and 1 Mb	0.2	TCA	odd	11055	1390.2707702198868
-+ timing, 10 kb and 1 Mb	0.3	TCA	odd	11055	1390.0365022661867
-+ timing, 10 kb and 1 Mb	0.5	TCA	odd	11055	1389.9056321368407
-+ timing, 10 kb and 1 Mb	1.0	TCA	odd	11055	1389.90361614257
-+ timing, 10 kb and 1 Mb	0.05	TCA	even	8449	1143.1504406659471
-+ timing, 10 kb and 1 Mb	0.1	TCA	even	8449	1143.3002214801993
-+ timing, 10 kb and 1 Mb	0.2	TCA	even	8449	1143.676240064986
-+ timing, 10 kb and 1 Mb	0.3	TCA	even	8449	1143.92283464486
-+ timing, 10 kb and 1 Mb	0.5	TCA	even	8449	1144.2073313259457
-+ timing, 10 kb and 1 Mb	1.0	TCA	even	8449	1144.5046083836774
-13 features (pipeline)	0.05	TCC	odd	7729	1246.5367887511165
-13 features (pipeline)	0.1	TCC	odd	7729	1243.343317063235
-13 features (pipeline)	0.2	TCC	odd	7729	1242.4836717146438
-13 features (pipeline)	0.3	TCC	odd	7729	1242.7352098545334
-13 features (pipeline)	0.5	TCC	odd	7729	1243.450047069807
-13 features (pipeline)	1.0	TCC	odd	7729	1244.543975366844
-13 features (pipeline)	0.05	TCC	even	5705	886.2696113673576
-13 features (pipeline)	0.1	TCC	even	5705	886.0192943737193
-13 features (pipeline)	0.2	TCC	even	5705	886.5277961186907
-13 features (pipeline)	0.3	TCC	even	5705	887.0062749602978
-13 features (pipeline)	0.5	TCC	even	5705	887.6543754456311
-13 features (pipeline)	1.0	TCC	even	5705	888.4506763856034
-+ timing, 10 kb	0.05	TCC	odd	7729	1246.6084025696573
-+ timing, 10 kb	0.1	TCC	odd	7729	1243.400127769722
-+ timing, 10 kb	0.2	TCC	odd	7729	1242.5314399549056
-+ timing, 10 kb	0.3	TCC	odd	7729	1242.7772456509265
-+ timing, 10 kb	0.5	TCC	odd	7729	1243.4838992699729
-+ timing, 10 kb	1.0	TCC	odd	7729	1244.5665856216333
-+ timing, 10 kb	0.05	TCC	even	5705	886.383869155511
-+ timing, 10 kb	0.1	TCC	even	5705	886.0900365658275
-+ timing, 10 kb	0.2	TCC	even	5705	886.579027731769
-+ timing, 10 kb	0.3	TCC	even	5705	887.0494908183473
-+ timing, 10 kb	0.5	TCC	even	5705	887.6878070795003
-+ timing, 10 kb	1.0	TCC	even	5705	888.4713324924065
-+ timing, 10 kb and 1 Mb	0.05	TCC	odd	7729	1246.6087548389676
-+ timing, 10 kb and 1 Mb	0.1	TCC	odd	7729	1243.4017752674447
-+ timing, 10 kb and 1 Mb	0.2	TCC	odd	7729	1242.5378550754908
-+ timing, 10 kb and 1 Mb	0.3	TCC	odd	7729	1242.7858154401436
-+ timing, 10 kb and 1 Mb	0.5	TCC	odd	7729	1243.493514207628
-+ timing, 10 kb and 1 Mb	1.0	TCC	odd	7729	1244.574899859541
-+ timing, 10 kb and 1 Mb	0.05	TCC	even	5705	886.3844069559672
-+ timing, 10 kb and 1 Mb	0.1	TCC	even	5705	886.0878021816718
-+ timing, 10 kb and 1 Mb	0.2	TCC	even	5705	886.5785681369479
-+ timing, 10 kb and 1 Mb	0.3	TCC	even	5705	887.0518856065878
-+ timing, 10 kb and 1 Mb	0.5	TCC	even	5705	887.6930798928728
-+ timing, 10 kb and 1 Mb	1.0	TCC	even	5705	888.4769618631622
-13 features (pipeline)	0.05	TCG	odd	3041	1607.462975546773
-13 features (pipeline)	0.1	TCG	odd	3041	1604.4714013154794
-13 features (pipeline)	0.2	TCG	odd	3041	1602.5194121186473
-13 features (pipeline)	0.3	TCG	odd	3041	1602.0498305313986
-13 features (pipeline)	0.5	TCG	odd	3041	1602.2625484114742
-13 features (pipeline)	1.0	TCG	odd	3041	1603.8983125860732
-13 features (pipeline)	0.05	TCG	even	2384	1267.8660725682366
-13 features (pipeline)	0.1	TCG	even	2384	1267.1716741968771
-13 features (pipeline)	0.2	TCG	even	2384	1266.923003201361
-13 features (pipeline)	0.3	TCG	even	2384	1267.1371858754185
-13 features (pipeline)	0.5	TCG	even	2384	1267.853465354055
-13 features (pipeline)	1.0	TCG	even	2384	1269.567777844896
-+ timing, 10 kb	0.05	TCG	odd	3041	1608.276321345771
-+ timing, 10 kb	0.1	TCG	odd	3041	1605.3817708344538
-+ timing, 10 kb	0.2	TCG	odd	3041	1603.353520486365
-+ timing, 10 kb	0.3	TCG	odd	3041	1602.7606714747117
-+ timing, 10 kb	0.5	TCG	odd	3041	1602.7776072240185
-+ timing, 10 kb	1.0	TCG	odd	3041	1604.1691362195788
-+ timing, 10 kb	0.05	TCG	even	2384	1268.3571441166132
-+ timing, 10 kb	0.1	TCG	even	2384	1267.5083068335457
-+ timing, 10 kb	0.2	TCG	even	2384	1267.1138996597506
-+ timing, 10 kb	0.3	TCG	even	2384	1267.2611363519418
-+ timing, 10 kb	0.5	TCG	even	2384	1267.9170442154516
-+ timing, 10 kb	1.0	TCG	even	2384	1269.5868015442193
-+ timing, 10 kb and 1 Mb	0.05	TCG	odd	3041	1608.6733552182322
-+ timing, 10 kb and 1 Mb	0.1	TCG	odd	3041	1605.9429845456798
-+ timing, 10 kb and 1 Mb	0.2	TCG	odd	3041	1603.984575787661
-+ timing, 10 kb and 1 Mb	0.3	TCG	odd	3041	1603.3583062748526
-+ timing, 10 kb and 1 Mb	0.5	TCG	odd	3041	1603.2618470932534
-+ timing, 10 kb and 1 Mb	1.0	TCG	odd	3041	1604.4508776855544
-+ timing, 10 kb and 1 Mb	0.05	TCG	even	2384	1268.3315326328454
-+ timing, 10 kb and 1 Mb	0.1	TCG	even	2384	1267.5174166624279
-+ timing, 10 kb and 1 Mb	0.2	TCG	even	2384	1267.1237984343243
-+ timing, 10 kb and 1 Mb	0.3	TCG	even	2384	1267.2615720538727
-+ timing, 10 kb and 1 Mb	0.5	TCG	even	2384	1267.9043587580609
-+ timing, 10 kb and 1 Mb	1.0	TCG	even	2384	1269.564570090868
-13 features (pipeline)	0.05	TCT	odd	11455	1441.1337791116168
-13 features (pipeline)	0.1	TCT	odd	11455	1440.3402388407621
-13 features (pipeline)	0.2	TCT	odd	11455	1441.2883411690045
-13 features (pipeline)	0.3	TCT	odd	11455	1442.3041423039674
-13 features (pipeline)	0.5	TCT	odd	11455	1443.6796780506395
-13 features (pipeline)	1.0	TCT	odd	11455	1445.264621484339
-13 features (pipeline)	0.05	TCT	even	8847	1200.2092227728886
-13 features (pipeline)	0.1	TCT	even	8847	1199.2318565691035
-13 features (pipeline)	0.2	TCT	even	8847	1199.1127326499036
-13 features (pipeline)	0.3	TCT	even	8847	1199.376388529523
-13 features (pipeline)	0.5	TCT	even	8847	1199.9053321830406
-13 features (pipeline)	1.0	TCT	even	8847	1200.691733360883
-+ timing, 10 kb	0.05	TCT	odd	11455	1441.153144689547
-+ timing, 10 kb	0.1	TCT	odd	11455	1440.346888042533
-+ timing, 10 kb	0.2	TCT	odd	11455	1441.2884917782076
-+ timing, 10 kb	0.3	TCT	odd	11455	1442.303191973668
-+ timing, 10 kb	0.5	TCT	odd	11455	1443.678777421931
-+ timing, 10 kb	1.0	TCT	odd	11455	1445.2643728375558
-+ timing, 10 kb	0.05	TCT	even	8847	1200.2492412060374
-+ timing, 10 kb	0.1	TCT	even	8847	1199.2318466184051
-+ timing, 10 kb	0.2	TCT	even	8847	1199.1040969350283
-+ timing, 10 kb	0.3	TCT	even	8847	1199.3702695745008
-+ timing, 10 kb	0.5	TCT	even	8847	1199.9035278575461
-+ timing, 10 kb	1.0	TCT	even	8847	1200.6928392347716
-+ timing, 10 kb and 1 Mb	0.05	TCT	odd	11455	1441.0990492100473
-+ timing, 10 kb and 1 Mb	0.1	TCT	odd	11455	1440.31158918946
-+ timing, 10 kb and 1 Mb	0.2	TCT	odd	11455	1441.2659490604692
-+ timing, 10 kb and 1 Mb	0.3	TCT	odd	11455	1442.28696640224
-+ timing, 10 kb and 1 Mb	0.5	TCT	odd	11455	1443.6692518619045
-+ timing, 10 kb and 1 Mb	1.0	TCT	odd	11455	1445.2607296580431
-+ timing, 10 kb and 1 Mb	0.05	TCT	even	8847	1200.1946430806302
-+ timing, 10 kb and 1 Mb	0.1	TCT	even	8847	1199.1842348151326
-+ timing, 10 kb and 1 Mb	0.2	TCT	even	8847	1199.0738954551755
-+ timing, 10 kb and 1 Mb	0.3	TCT	even	8847	1199.3520437295615
-+ timing, 10 kb and 1 Mb	0.5	TCT	even	8847	1199.8971960549222
-+ timing, 10 kb and 1 Mb	1.0	TCT	even	8847	1200.694018995651
+13 features (pipeline)	100.0	AAA	odd	7679	594.7579919584725
+13 features (pipeline)	200.0	AAA	odd	7679	593.459790576742
+13 features (pipeline)	500.0	AAA	odd	7679	592.4759647376877
+13 features (pipeline)	1000.0	AAA	odd	7679	592.1118402707115
+13 features (pipeline)	2000.0	AAA	odd	7679	591.9255413432443
+13 features (pipeline)	5000.0	AAA	odd	7679	591.8121024523609
+13 features (pipeline)	10000.0	AAA	odd	7679	591.7736065521568
+13 features (pipeline)	100.0	AAA	even	7194	464.1117616080686
+13 features (pipeline)	200.0	AAA	even	7194	462.5773529701294
+13 features (pipeline)	500.0	AAA	even	7194	461.18995889233224
+13 features (pipeline)	1000.0	AAA	even	7194	460.4933993470065
+13 features (pipeline)	2000.0	AAA	even	7194	460.0922558425193
+13 features (pipeline)	5000.0	AAA	even	7194	459.8769235859684
+13 features (pipeline)	10000.0	AAA	even	7194	459.8235199739215
++ timing, 10 kb	100.0	AAA	odd	7679	594.9280511533507
++ timing, 10 kb	200.0	AAA	odd	7679	593.54370522999
++ timing, 10 kb	500.0	AAA	odd	7679	592.5073032464671
++ timing, 10 kb	1000.0	AAA	odd	7679	592.1253993180576
++ timing, 10 kb	2000.0	AAA	odd	7679	591.9309512494467
++ timing, 10 kb	5000.0	AAA	odd	7679	591.8136564802699
++ timing, 10 kb	10000.0	AAA	odd	7679	591.7742404075639
++ timing, 10 kb	100.0	AAA	even	7194	464.30375851145766
++ timing, 10 kb	200.0	AAA	even	7194	462.69165371942603
++ timing, 10 kb	500.0	AAA	even	7194	461.24049031899966
++ timing, 10 kb	1000.0	AAA	even	7194	460.51983977866684
++ timing, 10 kb	2000.0	AAA	even	7194	460.10593439863186
++ timing, 10 kb	5000.0	AAA	even	7194	459.882529974402
++ timing, 10 kb	10000.0	AAA	even	7194	459.82634547817986
++ timing, 10 kb and 1 Mb	100.0	AAA	odd	7679	594.9917224528857
++ timing, 10 kb and 1 Mb	200.0	AAA	odd	7679	593.5785112212659
++ timing, 10 kb and 1 Mb	500.0	AAA	odd	7679	592.5210066137726
++ timing, 10 kb and 1 Mb	1000.0	AAA	odd	7679	592.1315409827819
++ timing, 10 kb and 1 Mb	2000.0	AAA	odd	7679	591.9334906012148
++ timing, 10 kb and 1 Mb	5000.0	AAA	odd	7679	591.8144198283326
++ timing, 10 kb and 1 Mb	10000.0	AAA	odd	7679	591.7745611784635
++ timing, 10 kb and 1 Mb	100.0	AAA	even	7194	464.3628438091255
++ timing, 10 kb and 1 Mb	200.0	AAA	even	7194	462.7440034289855
++ timing, 10 kb and 1 Mb	500.0	AAA	even	7194	461.2713133490356
++ timing, 10 kb and 1 Mb	1000.0	AAA	even	7194	460.53815209780845
++ timing, 10 kb and 1 Mb	2000.0	AAA	even	7194	460.1163079898382
++ timing, 10 kb and 1 Mb	5000.0	AAA	even	7194	459.88715440632825
++ timing, 10 kb and 1 Mb	10000.0	AAA	even	7194	459.82877143957455
+13 features (pipeline)	100.0	AAC	odd	4312	530.2996873880455
+13 features (pipeline)	200.0	AAC	odd	4312	528.728318675974
+13 features (pipeline)	500.0	AAC	odd	4312	527.401198750229
+13 features (pipeline)	1000.0	AAC	odd	4312	526.8757271894165
+13 features (pipeline)	2000.0	AAC	odd	4312	526.6601885542226
+13 features (pipeline)	5000.0	AAC	odd	4312	526.6013826146598
+13 features (pipeline)	10000.0	AAC	odd	4312	526.6082530717597
+13 features (pipeline)	100.0	AAC	even	3723	456.105222583949
+13 features (pipeline)	200.0	AAC	even	3723	455.774830890197
+13 features (pipeline)	500.0	AAC	even	3723	455.9003110062779
+13 features (pipeline)	1000.0	AAC	even	3723	456.16332381000245
+13 features (pipeline)	2000.0	AAC	even	3723	456.40897158937105
+13 features (pipeline)	5000.0	AAC	even	3723	456.6100050126204
+13 features (pipeline)	10000.0	AAC	even	3723	456.68528613714625
++ timing, 10 kb	100.0	AAC	odd	4312	530.3169986826083
++ timing, 10 kb	200.0	AAC	odd	4312	528.7710936993607
++ timing, 10 kb	500.0	AAC	odd	4312	527.4536599440695
++ timing, 10 kb	1000.0	AAC	odd	4312	526.9165246647455
++ timing, 10 kb	2000.0	AAC	odd	4312	526.6842781230447
++ timing, 10 kb	5000.0	AAC	odd	4312	526.6103117931232
++ timing, 10 kb	10000.0	AAC	odd	4312	526.6120739358335
++ timing, 10 kb	100.0	AAC	even	3723	456.119935662289
++ timing, 10 kb	200.0	AAC	even	3723	455.78037070953746
++ timing, 10 kb	500.0	AAC	even	3723	455.90108965117406
++ timing, 10 kb	1000.0	AAC	even	3723	456.1652724823155
++ timing, 10 kb	2000.0	AAC	even	3723	456.41228315328556
++ timing, 10 kb	5000.0	AAC	even	3723	456.613015791481
++ timing, 10 kb	10000.0	AAC	even	3723	456.68731471335434
++ timing, 10 kb and 1 Mb	100.0	AAC	odd	4312	530.3321072668107
++ timing, 10 kb and 1 Mb	200.0	AAC	odd	4312	528.8041870008344
++ timing, 10 kb and 1 Mb	500.0	AAC	odd	4312	527.4943728050421
++ timing, 10 kb and 1 Mb	1000.0	AAC	odd	4312	526.9475948014306
++ timing, 10 kb and 1 Mb	2000.0	AAC	odd	4312	526.7010771072615
++ timing, 10 kb and 1 Mb	5000.0	AAC	odd	4312	526.614835249616
++ timing, 10 kb and 1 Mb	10000.0	AAC	odd	4312	526.6132115493449
++ timing, 10 kb and 1 Mb	100.0	AAC	even	3723	456.07481036756275
++ timing, 10 kb and 1 Mb	200.0	AAC	even	3723	455.73474585868775
++ timing, 10 kb and 1 Mb	500.0	AAC	even	3723	455.86662900855214
++ timing, 10 kb and 1 Mb	1000.0	AAC	even	3723	456.14347545631864
++ timing, 10 kb and 1 Mb	2000.0	AAC	even	3723	456.4011428947242
++ timing, 10 kb and 1 Mb	5000.0	AAC	even	3723	456.6094485270563
++ timing, 10 kb and 1 Mb	10000.0	AAC	even	3723	456.6859235517861
+13 features (pipeline)	100.0	AAG	odd	10352	955.5982388297426
+13 features (pipeline)	200.0	AAG	odd	10352	953.1683682385541
+13 features (pipeline)	500.0	AAG	odd	10352	951.0672267726183
+13 features (pipeline)	1000.0	AAG	odd	10352	950.2231811150256
+13 features (pipeline)	2000.0	AAG	odd	10352	949.8637284243376
+13 features (pipeline)	5000.0	AAG	odd	10352	949.7724962243647
+13 features (pipeline)	10000.0	AAG	odd	10352	949.7938549991347
+13 features (pipeline)	100.0	AAG	even	8844	722.3129256286529
+13 features (pipeline)	200.0	AAG	even	8844	721.3711155499892
+13 features (pipeline)	500.0	AAG	even	8844	720.6886653577924
+13 features (pipeline)	1000.0	AAG	even	8844	720.5350808867945
+13 features (pipeline)	2000.0	AAG	even	8844	720.5731612048503
+13 features (pipeline)	5000.0	AAG	even	8844	720.7163285779714
+13 features (pipeline)	10000.0	AAG	even	8844	720.8090885535835
++ timing, 10 kb	100.0	AAG	odd	10352	955.5742395534123
++ timing, 10 kb	200.0	AAG	odd	10352	953.1494632171463
++ timing, 10 kb	500.0	AAG	odd	10352	951.0504468110846
++ timing, 10 kb	1000.0	AAG	odd	10352	950.2078010950434
++ timing, 10 kb	2000.0	AAG	odd	10352	949.8505769256601
++ timing, 10 kb	5000.0	AAG	odd	10352	949.7636807590666
++ timing, 10 kb	10000.0	AAG	odd	10352	949.7882857362574
++ timing, 10 kb	100.0	AAG	even	8844	722.2959461377809
++ timing, 10 kb	200.0	AAG	even	8844	721.3413103110051
++ timing, 10 kb	500.0	AAG	even	8844	720.6592144114747
++ timing, 10 kb	1000.0	AAG	even	8844	720.5117551136583
++ timing, 10 kb	2000.0	AAG	even	8844	720.5559014800967
++ timing, 10 kb	5000.0	AAG	even	8844	720.7057227371574
++ timing, 10 kb	10000.0	AAG	even	8844	720.8024577476506
++ timing, 10 kb and 1 Mb	100.0	AAG	odd	10352	955.5698438457116
++ timing, 10 kb and 1 Mb	200.0	AAG	odd	10352	953.1479228622755
++ timing, 10 kb and 1 Mb	500.0	AAG	odd	10352	951.0501752508226
++ timing, 10 kb and 1 Mb	1000.0	AAG	odd	10352	950.2077580511641
++ timing, 10 kb and 1 Mb	2000.0	AAG	odd	10352	949.8498161950977
++ timing, 10 kb and 1 Mb	5000.0	AAG	odd	10352	949.7621900528284
++ timing, 10 kb and 1 Mb	10000.0	AAG	odd	10352	949.7869961639254
++ timing, 10 kb and 1 Mb	100.0	AAG	even	8844	722.3039390646536
++ timing, 10 kb and 1 Mb	200.0	AAG	even	8844	721.3465770899991
++ timing, 10 kb and 1 Mb	500.0	AAG	even	8844	720.6628076213617
++ timing, 10 kb and 1 Mb	1000.0	AAG	even	8844	720.5138142437588
++ timing, 10 kb and 1 Mb	2000.0	AAG	even	8844	720.5564792032133
++ timing, 10 kb and 1 Mb	5000.0	AAG	even	8844	720.7051390440905
++ timing, 10 kb and 1 Mb	10000.0	AAG	even	8844	720.8017344235676
+13 features (pipeline)	100.0	AAT	odd	4109	740.3619380416827
+13 features (pipeline)	200.0	AAT	odd	4109	735.9718362105307
+13 features (pipeline)	500.0	AAT	odd	4109	732.707114968398
+13 features (pipeline)	1000.0	AAT	odd	4109	731.4937712297086
+13 features (pipeline)	2000.0	AAT	odd	4109	730.9030362727425
+13 features (pipeline)	5000.0	AAT	odd	4109	730.5784375913481
+13 features (pipeline)	10000.0	AAT	odd	4109	730.4776013895843
+13 features (pipeline)	100.0	AAT	even	3532	595.7746642161007
+13 features (pipeline)	200.0	AAT	even	3532	593.4928861251086
+13 features (pipeline)	500.0	AAT	even	3532	591.494713210634
+13 features (pipeline)	1000.0	AAT	even	3532	590.6128212767846
+13 features (pipeline)	2000.0	AAT	even	3532	590.1075344716221
+13 features (pipeline)	5000.0	AAT	even	3532	589.8013880252271
+13 features (pipeline)	10000.0	AAT	even	3532	589.7074731354583
++ timing, 10 kb	100.0	AAT	odd	4109	741.0752400435421
++ timing, 10 kb	200.0	AAT	odd	4109	736.370052203721
++ timing, 10 kb	500.0	AAT	odd	4109	732.8986218767479
++ timing, 10 kb	1000.0	AAT	odd	4109	731.6083406077058
++ timing, 10 kb	2000.0	AAT	odd	4109	730.9709690864789
++ timing, 10 kb	5000.0	AAT	odd	4109	730.6102224495445
++ timing, 10 kb	10000.0	AAT	odd	4109	730.4945625154735
++ timing, 10 kb	100.0	AAT	even	3532	596.2445631971727
++ timing, 10 kb	200.0	AAT	even	3532	593.7876419708086
++ timing, 10 kb	500.0	AAT	even	3532	591.6457403137626
++ timing, 10 kb	1000.0	AAT	even	3532	590.7035095299146
++ timing, 10 kb	2000.0	AAT	even	3532	590.1616965212511
++ timing, 10 kb	5000.0	AAT	even	3532	589.8275392399478
++ timing, 10 kb	10000.0	AAT	even	3532	589.7217425286512
++ timing, 10 kb and 1 Mb	100.0	AAT	odd	4109	741.2145575076045
++ timing, 10 kb and 1 Mb	200.0	AAT	odd	4109	736.4857332561153
++ timing, 10 kb and 1 Mb	500.0	AAT	odd	4109	732.9741817765765
++ timing, 10 kb and 1 Mb	1000.0	AAT	odd	4109	731.6604620689199
++ timing, 10 kb and 1 Mb	2000.0	AAT	odd	4109	731.0050483383764
++ timing, 10 kb and 1 Mb	5000.0	AAT	odd	4109	730.6274089084254
++ timing, 10 kb and 1 Mb	10000.0	AAT	odd	4109	730.5039919972634
++ timing, 10 kb and 1 Mb	100.0	AAT	even	3532	596.2802843003058
++ timing, 10 kb and 1 Mb	200.0	AAT	even	3532	593.8244516728887
++ timing, 10 kb and 1 Mb	500.0	AAT	even	3532	591.6770078255761
++ timing, 10 kb and 1 Mb	1000.0	AAT	even	3532	590.7288630718085
++ timing, 10 kb and 1 Mb	2000.0	AAT	even	3532	590.1806989165761
++ timing, 10 kb and 1 Mb	5000.0	AAT	even	3532	589.838580041709
++ timing, 10 kb and 1 Mb	10000.0	AAT	even	3532	589.7282123476436
+13 features (pipeline)	100.0	ACA	odd	6368	1209.951128520298
+13 features (pipeline)	200.0	ACA	odd	6368	1203.8403535612676
+13 features (pipeline)	500.0	ACA	odd	6368	1198.5101395231536
+13 features (pipeline)	1000.0	ACA	odd	6368	1196.3809212507826
+13 features (pipeline)	2000.0	ACA	odd	6368	1195.3503721003553
+13 features (pipeline)	5000.0	ACA	odd	6368	1194.8699268360504
+13 features (pipeline)	10000.0	ACA	odd	6368	1194.7819662802297
+13 features (pipeline)	100.0	ACA	even	5051	995.8899522719548
+13 features (pipeline)	200.0	ACA	even	5051	993.141523568033
+13 features (pipeline)	500.0	ACA	even	5051	990.2000766691066
+13 features (pipeline)	1000.0	ACA	even	5051	988.6568439511202
+13 features (pipeline)	2000.0	ACA	even	5051	987.6533415312233
+13 features (pipeline)	5000.0	ACA	even	5051	986.9653825209712
+13 features (pipeline)	10000.0	ACA	even	5051	986.7608993333372
++ timing, 10 kb	100.0	ACA	odd	6368	1209.6431537634298
++ timing, 10 kb	200.0	ACA	odd	6368	1203.661587218316
++ timing, 10 kb	500.0	ACA	odd	6368	1198.4222292241775
++ timing, 10 kb	1000.0	ACA	odd	6368	1196.3265041660184
++ timing, 10 kb	2000.0	ACA	odd	6368	1195.3155126129786
++ timing, 10 kb	5000.0	ACA	odd	6368	1194.8506924432936
++ timing, 10 kb	10000.0	ACA	odd	6368	1194.7703229229828
++ timing, 10 kb	100.0	ACA	even	5051	995.7124129406088
++ timing, 10 kb	200.0	ACA	even	5051	993.0298296956075
++ timing, 10 kb	500.0	ACA	even	5051	990.158563068339
++ timing, 10 kb	1000.0	ACA	even	5051	988.6484130530736
++ timing, 10 kb	2000.0	ACA	even	5051	987.6586605902518
++ timing, 10 kb	5000.0	ACA	even	5051	986.9685378953986
++ timing, 10 kb	10000.0	ACA	even	5051	986.7598727252741
++ timing, 10 kb and 1 Mb	100.0	ACA	odd	6368	1209.591015285676
++ timing, 10 kb and 1 Mb	200.0	ACA	odd	6368	1203.548242700608
++ timing, 10 kb and 1 Mb	500.0	ACA	odd	6368	1198.3058415408022
++ timing, 10 kb and 1 Mb	1000.0	ACA	odd	6368	1196.23509001311
++ timing, 10 kb and 1 Mb	2000.0	ACA	odd	6368	1195.2505371816753
++ timing, 10 kb and 1 Mb	5000.0	ACA	odd	6368	1194.8134025105815
++ timing, 10 kb and 1 Mb	10000.0	ACA	odd	6368	1194.7477436332429
++ timing, 10 kb and 1 Mb	100.0	ACA	even	5051	995.4985737910231
++ timing, 10 kb and 1 Mb	200.0	ACA	even	5051	992.8660187808428
++ timing, 10 kb and 1 Mb	500.0	ACA	even	5051	990.0719273476494
++ timing, 10 kb and 1 Mb	1000.0	ACA	even	5051	988.6057011928733
++ timing, 10 kb and 1 Mb	2000.0	ACA	even	5051	987.6393608057227
++ timing, 10 kb and 1 Mb	5000.0	ACA	even	5051	986.9566761553388
++ timing, 10 kb and 1 Mb	10000.0	ACA	even	5051	986.7490337072124
+13 features (pipeline)	100.0	ACC	odd	3889	834.9436291768109
+13 features (pipeline)	200.0	ACC	odd	3889	834.3085232452038
+13 features (pipeline)	500.0	ACC	odd	3889	834.2717633553345
+13 features (pipeline)	1000.0	ACC	odd	3889	834.5612945301677
+13 features (pipeline)	2000.0	ACC	odd	3889	835.0073054876109
+13 features (pipeline)	5000.0	ACC	odd	3889	835.7542506591977
+13 features (pipeline)	10000.0	ACC	odd	3889	836.2743450885043
+13 features (pipeline)	100.0	ACC	even	2920	617.364123263699
+13 features (pipeline)	200.0	ACC	even	2920	616.7797753420676
+13 features (pipeline)	500.0	ACC	even	2920	616.7512183845045
+13 features (pipeline)	1000.0	ACC	even	2920	617.1802458356638
+13 features (pipeline)	2000.0	ACC	even	2920	617.8485569783486
+13 features (pipeline)	5000.0	ACC	even	2920	618.7982864206961
+13 features (pipeline)	10000.0	ACC	even	2920	619.3683401972758
++ timing, 10 kb	100.0	ACC	odd	3889	834.7159942805903
++ timing, 10 kb	200.0	ACC	odd	3889	834.1484502867779
++ timing, 10 kb	500.0	ACC	odd	3889	834.1445729873319
++ timing, 10 kb	1000.0	ACC	odd	3889	834.4453766597442
++ timing, 10 kb	2000.0	ACC	odd	3889	834.9053607666438
++ timing, 10 kb	5000.0	ACC	odd	3889	835.6812113080794
++ timing, 10 kb	10000.0	ACC	odd	3889	836.2260030412584
++ timing, 10 kb	100.0	ACC	even	2920	617.1351197791832
++ timing, 10 kb	200.0	ACC	even	2920	616.595281167723
++ timing, 10 kb	500.0	ACC	even	2920	616.6120327559169
++ timing, 10 kb	1000.0	ACC	even	2920	617.063194055762
++ timing, 10 kb	2000.0	ACC	even	2920	617.7485811204602
++ timing, 10 kb	5000.0	ACC	even	2920	618.7253795557156
++ timing, 10 kb	10000.0	ACC	even	2920	619.3189441509146
++ timing, 10 kb and 1 Mb	100.0	ACC	odd	3889	834.6610576047958
++ timing, 10 kb and 1 Mb	200.0	ACC	odd	3889	834.0800256614475
++ timing, 10 kb and 1 Mb	500.0	ACC	odd	3889	834.0566051615015
++ timing, 10 kb and 1 Mb	1000.0	ACC	odd	3889	834.3503376732443
++ timing, 10 kb and 1 Mb	2000.0	ACC	odd	3889	834.8139739440724
++ timing, 10 kb and 1 Mb	5000.0	ACC	odd	3889	835.6115272670927
++ timing, 10 kb and 1 Mb	10000.0	ACC	odd	3889	836.1787113649111
++ timing, 10 kb and 1 Mb	100.0	ACC	even	2920	617.1104137003568
++ timing, 10 kb and 1 Mb	200.0	ACC	even	2920	616.5456803009938
++ timing, 10 kb and 1 Mb	500.0	ACC	even	2920	616.5444188186208
++ timing, 10 kb and 1 Mb	1000.0	ACC	even	2920	616.9888104873758
++ timing, 10 kb and 1 Mb	2000.0	ACC	even	2920	617.6719698806401
++ timing, 10 kb and 1 Mb	5000.0	ACC	even	2920	618.6603673916875
++ timing, 10 kb and 1 Mb	10000.0	ACC	even	2920	619.2720829216743
+13 features (pipeline)	100.0	ACG	odd	2257	1558.5340966998076
+13 features (pipeline)	200.0	ACG	odd	2257	1557.4902257898827
+13 features (pipeline)	500.0	ACG	odd	2257	1556.7820412511628
+13 features (pipeline)	1000.0	ACG	odd	2257	1557.2797208086095
+13 features (pipeline)	2000.0	ACG	odd	2257	1558.6846735458228
+13 features (pipeline)	5000.0	ACG	odd	2257	1561.2482010648382
+13 features (pipeline)	10000.0	ACG	odd	2257	1563.0546341150184
+13 features (pipeline)	100.0	ACG	even	1867	1296.0407877251848
+13 features (pipeline)	200.0	ACG	even	1867	1294.1284863312565
+13 features (pipeline)	500.0	ACG	even	1867	1291.241298039417
+13 features (pipeline)	1000.0	ACG	even	1867	1289.3029044059913
+13 features (pipeline)	2000.0	ACG	even	1867	1288.1832528946366
+13 features (pipeline)	5000.0	ACG	even	1867	1288.2996715697902
+13 features (pipeline)	10000.0	ACG	even	1867	1289.1701679421737
++ timing, 10 kb	100.0	ACG	odd	2257	1558.3145285121946
++ timing, 10 kb	200.0	ACG	odd	2257	1557.6148818729994
++ timing, 10 kb	500.0	ACG	odd	2257	1557.2300969835933
++ timing, 10 kb	1000.0	ACG	odd	2257	1557.7562361728574
++ timing, 10 kb	2000.0	ACG	odd	2257	1559.0574808471401
++ timing, 10 kb	5000.0	ACG	odd	2257	1561.4514371586054
++ timing, 10 kb	10000.0	ACG	odd	2257	1563.1684244253097
++ timing, 10 kb	100.0	ACG	even	1867	1296.2676813364442
++ timing, 10 kb	200.0	ACG	even	1867	1294.651946788379
++ timing, 10 kb	500.0	ACG	even	1867	1291.9679396583854
++ timing, 10 kb	1000.0	ACG	even	1867	1289.9479959396128
++ timing, 10 kb	2000.0	ACG	even	1867	1288.6261003592608
++ timing, 10 kb	5000.0	ACG	even	1867	1288.4974432344325
++ timing, 10 kb	10000.0	ACG	even	1867	1289.263365470957
++ timing, 10 kb and 1 Mb	100.0	ACG	odd	2257	1557.9792711272885
++ timing, 10 kb and 1 Mb	200.0	ACG	odd	2257	1557.565536717343
++ timing, 10 kb and 1 Mb	500.0	ACG	odd	2257	1557.353181073177
++ timing, 10 kb and 1 Mb	1000.0	ACG	odd	2257	1557.919815352503
++ timing, 10 kb and 1 Mb	2000.0	ACG	odd	2257	1559.205894015046
++ timing, 10 kb and 1 Mb	5000.0	ACG	odd	2257	1561.5416916463332
++ timing, 10 kb and 1 Mb	10000.0	ACG	odd	2257	1563.2204918159937
++ timing, 10 kb and 1 Mb	100.0	ACG	even	1867	1296.0590236841822
++ timing, 10 kb and 1 Mb	200.0	ACG	even	1867	1294.7010389879233
++ timing, 10 kb and 1 Mb	500.0	ACG	even	1867	1292.2422959997948
++ timing, 10 kb and 1 Mb	1000.0	ACG	even	1867	1290.2644369160516
++ timing, 10 kb and 1 Mb	2000.0	ACG	even	1867	1288.8687814430805
++ timing, 10 kb and 1 Mb	5000.0	ACG	even	1867	1288.5940359873143
++ timing, 10 kb and 1 Mb	10000.0	ACG	even	1867	1289.2945657499854
+13 features (pipeline)	100.0	ACT	odd	5795	944.648006228298
+13 features (pipeline)	200.0	ACT	odd	5795	943.2291979531133
+13 features (pipeline)	500.0	ACT	odd	5795	942.4193838154362
+13 features (pipeline)	1000.0	ACT	odd	5795	942.5434417807087
+13 features (pipeline)	2000.0	ACT	odd	5795	943.1482426788208
+13 features (pipeline)	5000.0	ACT	odd	5795	944.1557395839245
+13 features (pipeline)	10000.0	ACT	odd	5795	944.7468369310818
+13 features (pipeline)	100.0	ACT	even	4564	851.6986131628937
+13 features (pipeline)	200.0	ACT	even	4564	849.6722090844053
+13 features (pipeline)	500.0	ACT	even	4564	847.7763712386165
+13 features (pipeline)	1000.0	ACT	even	4564	847.088388854128
+13 features (pipeline)	2000.0	ACT	even	4564	847.0638381236217
+13 features (pipeline)	5000.0	ACT	even	4564	847.5786880705884
+13 features (pipeline)	10000.0	ACT	even	4564	847.9919510226077
++ timing, 10 kb	100.0	ACT	odd	5795	945.0207196478982
++ timing, 10 kb	200.0	ACT	odd	5795	943.488560228819
++ timing, 10 kb	500.0	ACT	odd	5795	942.5237934650049
++ timing, 10 kb	1000.0	ACT	odd	5795	942.5789085007003
++ timing, 10 kb	2000.0	ACT	odd	5795	943.1561577955664
++ timing, 10 kb	5000.0	ACT	odd	5795	944.1572458241146
++ timing, 10 kb	10000.0	ACT	odd	5795	944.7480578582013
++ timing, 10 kb	100.0	ACT	even	4564	851.9119774606164
++ timing, 10 kb	200.0	ACT	even	4564	849.8273158266352
++ timing, 10 kb	500.0	ACT	even	4564	847.8588691943087
++ timing, 10 kb	1000.0	ACT	even	4564	847.1373202804494
++ timing, 10 kb	2000.0	ACT	even	4564	847.0949083269959
++ timing, 10 kb	5000.0	ACT	even	4564	847.5961864033019
++ timing, 10 kb	10000.0	ACT	even	4564	848.0022643811666
++ timing, 10 kb and 1 Mb	100.0	ACT	odd	5795	945.2733375998955
++ timing, 10 kb and 1 Mb	200.0	ACT	odd	5795	943.7223099300818
++ timing, 10 kb and 1 Mb	500.0	ACT	odd	5795	942.645962240314
++ timing, 10 kb and 1 Mb	1000.0	ACT	odd	5795	942.6288179169691
++ timing, 10 kb and 1 Mb	2000.0	ACT	odd	5795	943.1708988123985
++ timing, 10 kb and 1 Mb	5000.0	ACT	odd	5795	944.1605853133062
++ timing, 10 kb and 1 Mb	10000.0	ACT	odd	5795	944.7499923636822
++ timing, 10 kb and 1 Mb	100.0	ACT	even	4564	852.102210159464
++ timing, 10 kb and 1 Mb	200.0	ACT	even	4564	849.9975509751944
++ timing, 10 kb and 1 Mb	500.0	ACT	even	4564	847.9707033534139
++ timing, 10 kb and 1 Mb	1000.0	ACT	even	4564	847.2111079337255
++ timing, 10 kb and 1 Mb	2000.0	ACT	even	4564	847.1431012676453
++ timing, 10 kb and 1 Mb	5000.0	ACT	even	4564	847.6225195377419
++ timing, 10 kb and 1 Mb	10000.0	ACT	even	4564	848.0174972064284
+13 features (pipeline)	100.0	CAA	odd	8829	817.3680233571002
+13 features (pipeline)	200.0	CAA	odd	8829	815.2435493395565
+13 features (pipeline)	500.0	CAA	odd	8829	813.4349936093151
+13 features (pipeline)	1000.0	CAA	odd	8829	812.8034699906624
+13 features (pipeline)	2000.0	CAA	odd	8829	812.5612120935621
+13 features (pipeline)	5000.0	CAA	odd	8829	812.4949870762541
+13 features (pipeline)	10000.0	CAA	odd	8829	812.5016532505543
+13 features (pipeline)	100.0	CAA	even	7623	741.9768855559939
+13 features (pipeline)	200.0	CAA	even	7623	740.3756420380757
+13 features (pipeline)	500.0	CAA	even	7623	739.1044124481165
+13 features (pipeline)	1000.0	CAA	even	7623	738.5221875971594
+13 features (pipeline)	2000.0	CAA	even	7623	738.2059770378178
+13 features (pipeline)	5000.0	CAA	even	7623	738.0623261631627
+13 features (pipeline)	10000.0	CAA	even	7623	738.0447294089277
++ timing, 10 kb	100.0	CAA	odd	8829	817.2956376347418
++ timing, 10 kb	200.0	CAA	odd	8829	815.1632750197737
++ timing, 10 kb	500.0	CAA	odd	8829	813.3722833409124
++ timing, 10 kb	1000.0	CAA	odd	8829	812.7594689250537
++ timing, 10 kb	2000.0	CAA	odd	8829	812.5324587037977
++ timing, 10 kb	5000.0	CAA	odd	8829	812.4799325083857
++ timing, 10 kb	10000.0	CAA	odd	8829	812.4930538670798
++ timing, 10 kb	100.0	CAA	even	7623	742.0110189905787
++ timing, 10 kb	200.0	CAA	even	7623	740.3366891545386
++ timing, 10 kb	500.0	CAA	even	7623	739.0546884735681
++ timing, 10 kb	1000.0	CAA	even	7623	738.4873117823254
++ timing, 10 kb	2000.0	CAA	even	7623	738.1825186701626
++ timing, 10 kb	5000.0	CAA	even	7623	738.0483661272341
++ timing, 10 kb	10000.0	CAA	even	7623	738.0359821553825
++ timing, 10 kb and 1 Mb	100.0	CAA	odd	8829	817.1470632884233
++ timing, 10 kb and 1 Mb	200.0	CAA	odd	8829	815.033968252271
++ timing, 10 kb and 1 Mb	500.0	CAA	odd	8829	813.2735418715322
++ timing, 10 kb and 1 Mb	1000.0	CAA	odd	8829	812.6873539902564
++ timing, 10 kb and 1 Mb	2000.0	CAA	odd	8829	812.4840205792651
++ timing, 10 kb and 1 Mb	5000.0	CAA	odd	8829	812.4542352236546
++ timing, 10 kb and 1 Mb	10000.0	CAA	odd	8829	812.478334701902
++ timing, 10 kb and 1 Mb	100.0	CAA	even	7623	741.9135016467499
++ timing, 10 kb and 1 Mb	200.0	CAA	even	7623	740.2268026073957
++ timing, 10 kb and 1 Mb	500.0	CAA	even	7623	738.9642942570921
++ timing, 10 kb and 1 Mb	1000.0	CAA	even	7623	738.422827294018
++ timing, 10 kb and 1 Mb	2000.0	CAA	even	7623	738.1391982463196
++ timing, 10 kb and 1 Mb	5000.0	CAA	even	7623	738.0241649825244
++ timing, 10 kb and 1 Mb	10000.0	CAA	even	7623	738.0214797260289
+13 features (pipeline)	100.0	CAC	odd	7670	932.8662625967775
+13 features (pipeline)	200.0	CAC	odd	7670	932.4422448894102
+13 features (pipeline)	500.0	CAC	odd	7670	932.6612043333052
+13 features (pipeline)	1000.0	CAC	odd	7670	932.9884409839411
+13 features (pipeline)	2000.0	CAC	odd	7670	933.2726801508827
+13 features (pipeline)	5000.0	CAC	odd	7670	933.4894991990265
+13 features (pipeline)	10000.0	CAC	odd	7670	933.5599520868694
+13 features (pipeline)	100.0	CAC	even	5907	827.3019341015026
+13 features (pipeline)	200.0	CAC	even	5907	825.830996418812
+13 features (pipeline)	500.0	CAC	even	5907	824.7289335749527
+13 features (pipeline)	1000.0	CAC	even	5907	824.0598163037362
+13 features (pipeline)	2000.0	CAC	even	5907	823.3924829741479
+13 features (pipeline)	5000.0	CAC	even	5907	822.6826851051765
+13 features (pipeline)	10000.0	CAC	even	5907	822.3711062002221
++ timing, 10 kb	100.0	CAC	odd	7670	934.0900996087717
++ timing, 10 kb	200.0	CAC	odd	7670	933.1563877338992
++ timing, 10 kb	500.0	CAC	odd	7670	933.0020111594367
++ timing, 10 kb	1000.0	CAC	odd	7670	933.1905202289581
++ timing, 10 kb	2000.0	CAC	odd	7670	933.3950908123913
++ timing, 10 kb	5000.0	CAC	odd	7670	933.5501915178529
++ timing, 10 kb	10000.0	CAC	odd	7670	933.5936647830977
++ timing, 10 kb	100.0	CAC	even	5907	828.0013488948653
++ timing, 10 kb	200.0	CAC	even	5907	826.3411613906273
++ timing, 10 kb	500.0	CAC	even	5907	825.0599309546828
++ timing, 10 kb	1000.0	CAC	even	5907	824.303999572315
++ timing, 10 kb	2000.0	CAC	even	5907	823.5686968908267
++ timing, 10 kb	5000.0	CAC	even	5907	822.7822511542466
++ timing, 10 kb	10000.0	CAC	even	5907	822.4283378634057
++ timing, 10 kb and 1 Mb	100.0	CAC	odd	7670	934.6264312002018
++ timing, 10 kb and 1 Mb	200.0	CAC	odd	7670	933.5709689186187
++ timing, 10 kb and 1 Mb	500.0	CAC	odd	7670	933.2486723448286
++ timing, 10 kb and 1 Mb	1000.0	CAC	odd	7670	933.3525766800681
++ timing, 10 kb and 1 Mb	2000.0	CAC	odd	7670	933.5005977492098
++ timing, 10 kb and 1 Mb	5000.0	CAC	odd	7670	933.6056209840584
++ timing, 10 kb and 1 Mb	10000.0	CAC	odd	7670	933.6251590502253
++ timing, 10 kb and 1 Mb	100.0	CAC	even	5907	828.3659861720411
++ timing, 10 kb and 1 Mb	200.0	CAC	even	5907	826.6814086457603
++ timing, 10 kb and 1 Mb	500.0	CAC	even	5907	825.3340317961579
++ timing, 10 kb and 1 Mb	1000.0	CAC	even	5907	824.5280290768695
++ timing, 10 kb and 1 Mb	2000.0	CAC	even	5907	823.7417734996969
++ timing, 10 kb and 1 Mb	5000.0	CAC	even	5907	822.8856246130379
++ timing, 10 kb and 1 Mb	10000.0	CAC	even	5907	822.4891922831996
+13 features (pipeline)	100.0	CAG	odd	17113	2058.6814484943743
+13 features (pipeline)	200.0	CAG	odd	17113	2057.046003095212
+13 features (pipeline)	500.0	CAG	odd	17113	2055.69122753954
+13 features (pipeline)	1000.0	CAG	odd	17113	2055.388526270131
+13 features (pipeline)	2000.0	CAG	odd	17113	2055.5450152473286
+13 features (pipeline)	5000.0	CAG	odd	17113	2056.0358036473544
+13 features (pipeline)	10000.0	CAG	odd	17113	2056.373749260879
+13 features (pipeline)	100.0	CAG	even	13771	1577.1584759828093
+13 features (pipeline)	200.0	CAG	even	13771	1575.29225531534
+13 features (pipeline)	500.0	CAG	even	13771	1573.29855598129
+13 features (pipeline)	1000.0	CAG	even	13771	1572.5113884332482
+13 features (pipeline)	2000.0	CAG	even	13771	1572.2720187606826
+13 features (pipeline)	5000.0	CAG	even	13771	1572.3343387672671
+13 features (pipeline)	10000.0	CAG	even	13771	1572.4624590830886
++ timing, 10 kb	100.0	CAG	odd	17113	2058.696455560638
++ timing, 10 kb	200.0	CAG	odd	17113	2057.039421690087
++ timing, 10 kb	500.0	CAG	odd	17113	2055.6260984658707
++ timing, 10 kb	1000.0	CAG	odd	17113	2055.2885854263577
++ timing, 10 kb	2000.0	CAG	odd	17113	2055.435740051521
++ timing, 10 kb	5000.0	CAG	odd	17113	2055.9493807510444
++ timing, 10 kb	10000.0	CAG	odd	17113	2056.3148480171903
++ timing, 10 kb	100.0	CAG	even	13771	1577.124303182974
++ timing, 10 kb	200.0	CAG	even	13771	1575.2278393944257
++ timing, 10 kb	500.0	CAG	even	13771	1573.2128315801735
++ timing, 10 kb	1000.0	CAG	even	13771	1572.429656984756
++ timing, 10 kb	2000.0	CAG	even	13771	1572.200848518012
++ timing, 10 kb	5000.0	CAG	even	13771	1572.2774768331833
++ timing, 10 kb	10000.0	CAG	even	13771	1572.417787177164
++ timing, 10 kb and 1 Mb	100.0	CAG	odd	17113	2059.527295370057
++ timing, 10 kb and 1 Mb	200.0	CAG	odd	17113	2057.569888048065
++ timing, 10 kb and 1 Mb	500.0	CAG	odd	17113	2055.8067763878985
++ timing, 10 kb and 1 Mb	1000.0	CAG	odd	17113	2055.2864703584637
++ timing, 10 kb and 1 Mb	2000.0	CAG	odd	17113	2055.3429150531156
++ timing, 10 kb and 1 Mb	5000.0	CAG	odd	17113	2055.843133848437
++ timing, 10 kb and 1 Mb	10000.0	CAG	odd	17113	2056.235557784832
++ timing, 10 kb and 1 Mb	100.0	CAG	even	13771	1577.6028860972708
++ timing, 10 kb and 1 Mb	200.0	CAG	even	13771	1575.475830444835
++ timing, 10 kb and 1 Mb	500.0	CAG	even	13771	1573.246662118935
++ timing, 10 kb and 1 Mb	1000.0	CAG	even	13771	1572.3766556185412
++ timing, 10 kb and 1 Mb	2000.0	CAG	even	13771	1572.1147455873906
++ timing, 10 kb and 1 Mb	5000.0	CAG	even	13771	1572.1938006834175
++ timing, 10 kb and 1 Mb	10000.0	CAG	even	13771	1572.3514828516531
+13 features (pipeline)	100.0	CAT	odd	6782	1346.735320950313
+13 features (pipeline)	200.0	CAT	odd	6782	1341.351973849472
+13 features (pipeline)	500.0	CAT	odd	6782	1336.9105643945272
+13 features (pipeline)	1000.0	CAT	odd	6782	1335.2736846206521
+13 features (pipeline)	2000.0	CAT	odd	6782	1334.5521548777592
+13 features (pipeline)	5000.0	CAT	odd	6782	1334.2879061296921
+13 features (pipeline)	10000.0	CAT	odd	6782	1334.2770595429092
+13 features (pipeline)	100.0	CAT	even	5676	1103.7994835680167
+13 features (pipeline)	200.0	CAT	even	5676	1099.9372479867102
+13 features (pipeline)	500.0	CAT	even	5676	1096.5252606528834
+13 features (pipeline)	1000.0	CAT	even	5676	1095.204169635471
+13 features (pipeline)	2000.0	CAT	even	5676	1094.6669480384776
+13 features (pipeline)	5000.0	CAT	even	5676	1094.5809058138375
+13 features (pipeline)	10000.0	CAT	even	5676	1094.6614610418096
++ timing, 10 kb	100.0	CAT	odd	6782	1347.0295519715073
++ timing, 10 kb	200.0	CAT	odd	6782	1341.5111955260031
++ timing, 10 kb	500.0	CAT	odd	6782	1336.9587803845493
++ timing, 10 kb	1000.0	CAT	odd	6782	1335.2848676456588
++ timing, 10 kb	2000.0	CAT	odd	6782	1334.549212733661
++ timing, 10 kb	5000.0	CAT	odd	6782	1334.2814843637361
++ timing, 10 kb	10000.0	CAT	odd	6782	1334.271906329659
++ timing, 10 kb	100.0	CAT	even	5676	1104.4343431824414
++ timing, 10 kb	200.0	CAT	even	5676	1100.3317061084226
++ timing, 10 kb	500.0	CAT	even	5676	1096.6800348963707
++ timing, 10 kb	1000.0	CAT	even	5676	1095.2650185445277
++ timing, 10 kb	2000.0	CAT	even	5676	1094.6856693506718
++ timing, 10 kb	5000.0	CAT	even	5676	1094.5811795199359
++ timing, 10 kb	10000.0	CAT	even	5676	1094.6588690834594
++ timing, 10 kb and 1 Mb	100.0	CAT	odd	6782	1347.3988373212835
++ timing, 10 kb and 1 Mb	200.0	CAT	odd	6782	1341.7439979359406
++ timing, 10 kb and 1 Mb	500.0	CAT	odd	6782	1337.0545140719546
++ timing, 10 kb and 1 Mb	1000.0	CAT	odd	6782	1335.32374153986
++ timing, 10 kb and 1 Mb	2000.0	CAT	odd	6782	1334.5601757953418
++ timing, 10 kb and 1 Mb	5000.0	CAT	odd	6782	1334.2798023531418
++ timing, 10 kb and 1 Mb	10000.0	CAT	odd	6782	1334.2687302641777
++ timing, 10 kb and 1 Mb	100.0	CAT	even	5676	1105.0592619362278
++ timing, 10 kb and 1 Mb	200.0	CAT	even	5676	1100.800335173115
++ timing, 10 kb and 1 Mb	500.0	CAT	even	5676	1096.9295136128874
++ timing, 10 kb and 1 Mb	1000.0	CAT	even	5676	1095.3907195062916
++ timing, 10 kb and 1 Mb	2000.0	CAT	even	5676	1094.7395623888756
++ timing, 10 kb and 1 Mb	5000.0	CAT	even	5676	1094.5942372360787
++ timing, 10 kb and 1 Mb	10000.0	CAT	even	5676	1094.661676370148
+13 features (pipeline)	100.0	CCA	odd	16151	2259.7570964226525
+13 features (pipeline)	200.0	CCA	odd	16151	2255.2280995943192
+13 features (pipeline)	500.0	CCA	odd	16151	2250.512422986407
+13 features (pipeline)	1000.0	CCA	odd	16151	2248.5539186095957
+13 features (pipeline)	2000.0	CCA	odd	16151	2247.966091574196
+13 features (pipeline)	5000.0	CCA	odd	16151	2248.4551593638244
+13 features (pipeline)	10000.0	CCA	odd	16151	2249.1157995665035
+13 features (pipeline)	100.0	CCA	even	12585	1799.0905435958957
+13 features (pipeline)	200.0	CCA	even	12585	1795.8764866236456
+13 features (pipeline)	500.0	CCA	even	12585	1792.530580019711
+13 features (pipeline)	1000.0	CCA	even	12585	1791.0947363509408
+13 features (pipeline)	2000.0	CCA	even	12585	1790.6660227802022
+13 features (pipeline)	5000.0	CCA	even	12585	1791.2597758200534
+13 features (pipeline)	10000.0	CCA	even	12585	1792.0350555415137
++ timing, 10 kb	100.0	CCA	odd	16151	2261.226300531178
++ timing, 10 kb	200.0	CCA	odd	16151	2256.1766244271093
++ timing, 10 kb	500.0	CCA	odd	16151	2250.970707419223
++ timing, 10 kb	1000.0	CCA	odd	16151	2248.806850780169
++ timing, 10 kb	2000.0	CCA	odd	16151	2248.10679244924
++ timing, 10 kb	5000.0	CCA	odd	16151	2248.5195645788535
++ timing, 10 kb	10000.0	CCA	odd	16151	2249.149107735989
++ timing, 10 kb	100.0	CCA	even	12585	1800.0316988776306
++ timing, 10 kb	200.0	CCA	even	12585	1796.4988525405602
++ timing, 10 kb	500.0	CCA	even	12585	1792.858866752837
++ timing, 10 kb	1000.0	CCA	even	12585	1791.2869108187324
++ timing, 10 kb	2000.0	CCA	even	12585	1790.771391204728
++ timing, 10 kb	5000.0	CCA	even	12585	1791.3030634675804
++ timing, 10 kb	10000.0	CCA	even	12585	1792.0564984286132
++ timing, 10 kb and 1 Mb	100.0	CCA	odd	16151	2261.6920494700476
++ timing, 10 kb and 1 Mb	200.0	CCA	odd	16151	2256.6318712869074
++ timing, 10 kb and 1 Mb	500.0	CCA	odd	16151	2251.2808164800763
++ timing, 10 kb and 1 Mb	1000.0	CCA	odd	16151	2249.0058043569315
++ timing, 10 kb and 1 Mb	2000.0	CCA	odd	16151	2248.2292750298107
++ timing, 10 kb and 1 Mb	5000.0	CCA	odd	16151	2248.580729084534
++ timing, 10 kb and 1 Mb	10000.0	CCA	odd	16151	2249.18194538313
++ timing, 10 kb and 1 Mb	100.0	CCA	even	12585	1800.3173881559737
++ timing, 10 kb and 1 Mb	200.0	CCA	even	12585	1796.7700030920516
++ timing, 10 kb and 1 Mb	500.0	CCA	even	12585	1793.0616887300305
++ timing, 10 kb and 1 Mb	1000.0	CCA	even	12585	1791.4273439216045
++ timing, 10 kb and 1 Mb	2000.0	CCA	even	12585	1790.8568315326866
++ timing, 10 kb and 1 Mb	5000.0	CCA	even	12585	1791.3406613124084
++ timing, 10 kb and 1 Mb	10000.0	CCA	even	12585	1792.0755443766343
+13 features (pipeline)	100.0	CCC	odd	9422	1700.2861807668428
+13 features (pipeline)	200.0	CCC	odd	9422	1696.4344317317568
+13 features (pipeline)	500.0	CCC	odd	9422	1692.5957279283805
+13 features (pipeline)	1000.0	CCC	odd	9422	1690.8662631402697
+13 features (pipeline)	2000.0	CCC	odd	9422	1690.0759011736254
+13 features (pipeline)	5000.0	CCC	odd	9422	1689.9750411297466
+13 features (pipeline)	10000.0	CCC	odd	9422	1690.1814534337127
+13 features (pipeline)	100.0	CCC	even	6821	1312.5551024032302
+13 features (pipeline)	200.0	CCC	even	6821	1310.0822861760173
+13 features (pipeline)	500.0	CCC	even	6821	1306.6631218239584
+13 features (pipeline)	1000.0	CCC	even	6821	1304.2623972231358
+13 features (pipeline)	2000.0	CCC	even	6821	1302.470133586314
+13 features (pipeline)	5000.0	CCC	even	6821	1301.367825242014
+13 features (pipeline)	10000.0	CCC	even	6821	1301.2083473545813
++ timing, 10 kb	100.0	CCC	odd	9422	1700.2587412105227
++ timing, 10 kb	200.0	CCC	odd	9422	1696.4143039712508
++ timing, 10 kb	500.0	CCC	odd	9422	1692.585707653127
++ timing, 10 kb	1000.0	CCC	odd	9422	1690.860481037135
++ timing, 10 kb	2000.0	CCC	odd	9422	1690.0720157229898
++ timing, 10 kb	5000.0	CCC	odd	9422	1689.972019099037
++ timing, 10 kb	10000.0	CCC	odd	9422	1690.1788949222582
++ timing, 10 kb	100.0	CCC	even	6821	1312.4604778643743
++ timing, 10 kb	200.0	CCC	even	6821	1310.0258068020437
++ timing, 10 kb	500.0	CCC	even	6821	1306.6457822934426
++ timing, 10 kb	1000.0	CCC	even	6821	1304.2583326475456
++ timing, 10 kb	2000.0	CCC	even	6821	1302.4719046301518
++ timing, 10 kb	5000.0	CCC	even	6821	1301.3711831895553
++ timing, 10 kb	10000.0	CCC	even	6821	1301.2100689628244
++ timing, 10 kb and 1 Mb	100.0	CCC	odd	9422	1700.252774236159
++ timing, 10 kb and 1 Mb	200.0	CCC	odd	9422	1696.410746080441
++ timing, 10 kb and 1 Mb	500.0	CCC	odd	9422	1692.5852161707633
++ timing, 10 kb and 1 Mb	1000.0	CCC	odd	9422	1690.8612849204874
++ timing, 10 kb and 1 Mb	2000.0	CCC	odd	9422	1690.0733616382183
++ timing, 10 kb and 1 Mb	5000.0	CCC	odd	9422	1689.9730594809917
++ timing, 10 kb and 1 Mb	10000.0	CCC	odd	9422	1690.1792714246908
++ timing, 10 kb and 1 Mb	100.0	CCC	even	6821	1312.4930957300644
++ timing, 10 kb and 1 Mb	200.0	CCC	even	6821	1310.048104211275
++ timing, 10 kb and 1 Mb	500.0	CCC	even	6821	1306.6567110756155
++ timing, 10 kb and 1 Mb	1000.0	CCC	even	6821	1304.2609303197187
++ timing, 10 kb and 1 Mb	2000.0	CCC	even	6821	1302.4713649862806
++ timing, 10 kb and 1 Mb	5000.0	CCC	even	6821	1301.372201638046
++ timing, 10 kb and 1 Mb	10000.0	CCC	even	6821	1301.2113748499619
+13 features (pipeline)	100.0	CCG	odd	7287	3739.4907629004224
+13 features (pipeline)	200.0	CCG	odd	7287	3738.0365169843003
+13 features (pipeline)	500.0	CCG	odd	7287	3736.0115766891877
+13 features (pipeline)	1000.0	CCG	odd	7287	3734.944979034969
+13 features (pipeline)	2000.0	CCG	odd	7287	3734.673599421012
+13 features (pipeline)	5000.0	CCG	odd	7287	3735.7654092112425
+13 features (pipeline)	10000.0	CCG	odd	7287	3737.510859417862
+13 features (pipeline)	100.0	CCG	even	5564	2868.721015116661
+13 features (pipeline)	200.0	CCG	even	5564	2868.761123171887
+13 features (pipeline)	500.0	CCG	even	5564	2868.7968424124747
+13 features (pipeline)	1000.0	CCG	even	5564	2868.914099687257
+13 features (pipeline)	2000.0	CCG	even	5564	2869.2876198715894
+13 features (pipeline)	5000.0	CCG	even	5564	2870.4274332486425
+13 features (pipeline)	10000.0	CCG	even	5564	2871.85191137559
++ timing, 10 kb	100.0	CCG	odd	7287	3738.7801416440725
++ timing, 10 kb	200.0	CCG	odd	7287	3737.44080074064
++ timing, 10 kb	500.0	CCG	odd	7287	3735.7079322770205
++ timing, 10 kb	1000.0	CCG	odd	7287	3734.8661721877024
++ timing, 10 kb	2000.0	CCG	odd	7287	3734.7104568371365
++ timing, 10 kb	5000.0	CCG	odd	7287	3735.8141142207287
++ timing, 10 kb	10000.0	CCG	odd	7287	3737.538767205558
++ timing, 10 kb	100.0	CCG	even	5564	2868.153162895732
++ timing, 10 kb	200.0	CCG	even	5564	2868.300737127186
++ timing, 10 kb	500.0	CCG	even	5564	2868.540771362178
++ timing, 10 kb	1000.0	CCG	even	5564	2868.80191875302
++ timing, 10 kb	2000.0	CCG	even	5564	2869.261779782628
++ timing, 10 kb	5000.0	CCG	even	5564	2870.434491128058
++ timing, 10 kb	10000.0	CCG	even	5564	2871.858205708604
++ timing, 10 kb and 1 Mb	100.0	CCG	odd	7287	3738.7683023115374
++ timing, 10 kb and 1 Mb	200.0	CCG	odd	7287	3737.4405954859026
++ timing, 10 kb and 1 Mb	500.0	CCG	odd	7287	3735.715544005413
++ timing, 10 kb and 1 Mb	1000.0	CCG	odd	7287	3734.8982118014146
++ timing, 10 kb and 1 Mb	2000.0	CCG	odd	7287	3734.7616357558627
++ timing, 10 kb and 1 Mb	5000.0	CCG	odd	7287	3735.8513333891224
++ timing, 10 kb and 1 Mb	10000.0	CCG	odd	7287	3737.555587929918
++ timing, 10 kb and 1 Mb	100.0	CCG	even	5564	2868.1223241538646
++ timing, 10 kb and 1 Mb	200.0	CCG	even	5564	2868.2915897268667
++ timing, 10 kb and 1 Mb	500.0	CCG	even	5564	2868.5411275679535
++ timing, 10 kb and 1 Mb	1000.0	CCG	even	5564	2868.802597286177
++ timing, 10 kb and 1 Mb	2000.0	CCG	even	5564	2869.2612514414964
++ timing, 10 kb and 1 Mb	5000.0	CCG	even	5564	2870.4286127285254
++ timing, 10 kb and 1 Mb	10000.0	CCG	even	5564	2871.849425558663
+13 features (pipeline)	100.0	CCT	odd	13246	2197.5600627043923
+13 features (pipeline)	200.0	CCT	odd	13246	2193.6556771397823
+13 features (pipeline)	500.0	CCT	odd	13246	2190.5881073595383
+13 features (pipeline)	1000.0	CCT	odd	13246	2190.5235455934803
+13 features (pipeline)	2000.0	CCT	odd	13246	2192.4541107495907
+13 features (pipeline)	5000.0	CCT	odd	13246	2196.4338934649045
+13 features (pipeline)	10000.0	CCT	odd	13246	2198.9956698353617
+13 features (pipeline)	100.0	CCT	even	9648	1600.2970271154063
+13 features (pipeline)	200.0	CCT	even	9648	1598.8566219726063
+13 features (pipeline)	500.0	CCT	even	9648	1597.639559269066
+13 features (pipeline)	1000.0	CCT	even	9648	1597.6229352055925
+13 features (pipeline)	2000.0	CCT	even	9648	1598.78604936638
+13 features (pipeline)	5000.0	CCT	even	9648	1601.7660963910603
+13 features (pipeline)	10000.0	CCT	even	9648	1604.0340510473363
++ timing, 10 kb	100.0	CCT	odd	13246	2198.331063907988
++ timing, 10 kb	200.0	CCT	odd	13246	2194.0863335339127
++ timing, 10 kb	500.0	CCT	odd	13246	2190.7475043081045
++ timing, 10 kb	1000.0	CCT	odd	13246	2190.593205475391
++ timing, 10 kb	2000.0	CCT	odd	13246	2192.4798615022055
++ timing, 10 kb	5000.0	CCT	odd	13246	2196.4360566251667
++ timing, 10 kb	10000.0	CCT	odd	13246	2198.994183376589
++ timing, 10 kb	100.0	CCT	even	9648	1600.4051993785022
++ timing, 10 kb	200.0	CCT	even	9648	1598.9236203801422
++ timing, 10 kb	500.0	CCT	even	9648	1597.663759018208
++ timing, 10 kb	1000.0	CCT	even	9648	1597.6293556474375
++ timing, 10 kb	2000.0	CCT	even	9648	1598.7833521022196
++ timing, 10 kb	5000.0	CCT	even	9648	1601.7607603466402
++ timing, 10 kb	10000.0	CCT	even	9648	1604.0304073222883
++ timing, 10 kb and 1 Mb	100.0	CCT	odd	13246	2198.5575429839755
++ timing, 10 kb and 1 Mb	200.0	CCT	odd	13246	2194.323247764008
++ timing, 10 kb and 1 Mb	500.0	CCT	odd	13246	2190.9155719395117
++ timing, 10 kb and 1 Mb	1000.0	CCT	odd	13246	2190.7023446713615
++ timing, 10 kb and 1 Mb	2000.0	CCT	odd	13246	2192.5392929434547
++ timing, 10 kb and 1 Mb	5000.0	CCT	odd	13246	2196.4540812050327
++ timing, 10 kb and 1 Mb	10000.0	CCT	odd	13246	2199.000041832872
++ timing, 10 kb and 1 Mb	100.0	CCT	even	9648	1600.4321319236824
++ timing, 10 kb and 1 Mb	200.0	CCT	even	9648	1598.9622000771917
++ timing, 10 kb and 1 Mb	500.0	CCT	even	9648	1597.6982211906488
++ timing, 10 kb and 1 Mb	1000.0	CCT	even	9648	1597.6528984783222
++ timing, 10 kb and 1 Mb	2000.0	CCT	even	9648	1598.7961444530351
++ timing, 10 kb and 1 Mb	5000.0	CCT	even	9648	1601.7647106270147
++ timing, 10 kb and 1 Mb	10000.0	CCT	even	9648	1604.0320145092246
+13 features (pipeline)	100.0	GAA	odd	6246	412.7918027337556
+13 features (pipeline)	200.0	GAA	odd	6246	411.74586634231605
+13 features (pipeline)	500.0	GAA	odd	6246	410.80968173746965
+13 features (pipeline)	1000.0	GAA	odd	6246	410.42604534195084
+13 features (pipeline)	2000.0	GAA	odd	6246	410.38147394928734
+13 features (pipeline)	5000.0	GAA	odd	6246	410.5881502805104
+13 features (pipeline)	10000.0	GAA	odd	6246	410.7434597084342
+13 features (pipeline)	100.0	GAA	even	5343	323.3190652325052
+13 features (pipeline)	200.0	GAA	even	5343	322.7233530664935
+13 features (pipeline)	500.0	GAA	even	5343	323.0312320496171
+13 features (pipeline)	1000.0	GAA	even	5343	323.5178054447821
+13 features (pipeline)	2000.0	GAA	even	5343	323.98303661546265
+13 features (pipeline)	5000.0	GAA	even	5343	324.41521322545543
+13 features (pipeline)	10000.0	GAA	even	5343	324.6015954033918
++ timing, 10 kb	100.0	GAA	odd	6246	412.71430673497684
++ timing, 10 kb	200.0	GAA	odd	6246	411.7409099299312
++ timing, 10 kb	500.0	GAA	odd	6246	410.84441721698386
++ timing, 10 kb	1000.0	GAA	odd	6246	410.4551671048256
++ timing, 10 kb	2000.0	GAA	odd	6246	410.39556921091025
++ timing, 10 kb	5000.0	GAA	odd	6246	410.5907455129671
++ timing, 10 kb	10000.0	GAA	odd	6246	410.74362344717565
++ timing, 10 kb	100.0	GAA	even	5343	323.12555422061575
++ timing, 10 kb	200.0	GAA	even	5343	322.63958794592315
++ timing, 10 kb	500.0	GAA	even	5343	323.00694352508447
++ timing, 10 kb	1000.0	GAA	even	5343	323.5095202133426
++ timing, 10 kb	2000.0	GAA	even	5343	323.98016574018993
++ timing, 10 kb	5000.0	GAA	even	5343	324.41431147503454
++ timing, 10 kb	10000.0	GAA	even	5343	324.6011582032389
++ timing, 10 kb and 1 Mb	100.0	GAA	odd	6246	412.68897204774004
++ timing, 10 kb and 1 Mb	200.0	GAA	odd	6246	411.74446456558263
++ timing, 10 kb and 1 Mb	500.0	GAA	odd	6246	410.8724463657377
++ timing, 10 kb and 1 Mb	1000.0	GAA	odd	6246	410.4773133074544
++ timing, 10 kb and 1 Mb	2000.0	GAA	odd	6246	410.40408515988264
++ timing, 10 kb and 1 Mb	5000.0	GAA	odd	6246	410.5899195124205
++ timing, 10 kb and 1 Mb	10000.0	GAA	odd	6246	410.74172897137885
++ timing, 10 kb and 1 Mb	100.0	GAA	even	5343	323.00161756085527
++ timing, 10 kb and 1 Mb	200.0	GAA	even	5343	322.56363125512644
++ timing, 10 kb and 1 Mb	500.0	GAA	even	5343	322.9712478142419
++ timing, 10 kb and 1 Mb	1000.0	GAA	even	5343	323.49091942186203
++ timing, 10 kb and 1 Mb	2000.0	GAA	even	5343	323.97029897698894
++ timing, 10 kb and 1 Mb	5000.0	GAA	even	5343	324.4099228115099
++ timing, 10 kb and 1 Mb	10000.0	GAA	even	5343	324.59881960688153
+13 features (pipeline)	100.0	GAC	odd	3377	280.90100284920703
+13 features (pipeline)	200.0	GAC	odd	3377	279.2112428671493
+13 features (pipeline)	500.0	GAC	odd	3377	278.0056141011404
+13 features (pipeline)	1000.0	GAC	odd	3377	277.57474778897387
+13 features (pipeline)	2000.0	GAC	odd	3377	277.3655658458764
+13 features (pipeline)	5000.0	GAC	odd	3377	277.24694776777005
+13 features (pipeline)	10000.0	GAC	odd	3377	277.20927601415747
+13 features (pipeline)	100.0	GAC	even	2720	243.59576019345775
+13 features (pipeline)	200.0	GAC	even	2720	242.7808957654815
+13 features (pipeline)	500.0	GAC	even	2720	242.15455104670195
+13 features (pipeline)	1000.0	GAC	even	2720	241.89617947464654
+13 features (pipeline)	2000.0	GAC	even	2720	241.75030489369323
+13 features (pipeline)	5000.0	GAC	even	2720	241.6554172584524
+13 features (pipeline)	10000.0	GAC	even	2720	241.62231970452356
++ timing, 10 kb	100.0	GAC	odd	3377	280.73104305658825
++ timing, 10 kb	200.0	GAC	odd	3377	279.1015909936855
++ timing, 10 kb	500.0	GAC	odd	3377	277.94332979649846
++ timing, 10 kb	1000.0	GAC	odd	3377	277.53478497618386
++ timing, 10 kb	2000.0	GAC	odd	3377	277.3416594331419
++ timing, 10 kb	5000.0	GAC	odd	3377	277.2360349702931
++ timing, 10 kb	10000.0	GAC	odd	3377	277.2035464054177
++ timing, 10 kb	100.0	GAC	even	2720	243.31242703122774
++ timing, 10 kb	200.0	GAC	even	2720	242.60132497297704
++ timing, 10 kb	500.0	GAC	even	2720	242.06719136272702
++ timing, 10 kb	1000.0	GAC	even	2720	241.84848949020193
++ timing, 10 kb	2000.0	GAC	even	2720	241.72513253560845
++ timing, 10 kb	5000.0	GAC	even	2720	241.6449494010696
++ timing, 10 kb	10000.0	GAC	even	2720	241.6170086999932
++ timing, 10 kb and 1 Mb	100.0	GAC	odd	3377	280.7006401980515
++ timing, 10 kb and 1 Mb	200.0	GAC	odd	3377	279.06169806892194
++ timing, 10 kb and 1 Mb	500.0	GAC	odd	3377	277.90410939833134
++ timing, 10 kb and 1 Mb	1000.0	GAC	odd	3377	277.5032348036604
++ timing, 10 kb and 1 Mb	2000.0	GAC	odd	3377	277.3203108938037
++ timing, 10 kb and 1 Mb	5000.0	GAC	odd	3377	277.2254946503949
++ timing, 10 kb and 1 Mb	10000.0	GAC	odd	3377	277.1978596008791
++ timing, 10 kb and 1 Mb	100.0	GAC	even	2720	243.13624071762695
++ timing, 10 kb and 1 Mb	200.0	GAC	even	2720	242.4691832475417
++ timing, 10 kb and 1 Mb	500.0	GAC	even	2720	241.99374376473818
++ timing, 10 kb and 1 Mb	1000.0	GAC	even	2720	241.806051689417
++ timing, 10 kb and 1 Mb	2000.0	GAC	even	2720	241.70195115213482
++ timing, 10 kb and 1 Mb	5000.0	GAC	even	2720	241.635072723062
++ timing, 10 kb and 1 Mb	10000.0	GAC	even	2720	241.6119521068648
+13 features (pipeline)	100.0	GAG	odd	9230	763.3929051788353
+13 features (pipeline)	200.0	GAG	odd	9230	762.0589202889709
+13 features (pipeline)	500.0	GAG	odd	9230	760.5614527706107
+13 features (pipeline)	1000.0	GAG	odd	9230	759.7203080521617
+13 features (pipeline)	2000.0	GAG	odd	9230	759.1858713677616
+13 features (pipeline)	5000.0	GAG	odd	9230	758.8485398260727
+13 features (pipeline)	10000.0	GAG	odd	9230	758.7484329938849
+13 features (pipeline)	100.0	GAG	even	7467	595.6477259140627
+13 features (pipeline)	200.0	GAG	even	7467	593.3987352364586
+13 features (pipeline)	500.0	GAG	even	7467	591.6058770525096
+13 features (pipeline)	1000.0	GAG	even	7467	590.8727150459963
+13 features (pipeline)	2000.0	GAG	even	7467	590.4646790464815
+13 features (pipeline)	5000.0	GAG	even	7467	590.2027192553799
+13 features (pipeline)	10000.0	GAG	even	7467	590.112352728083
++ timing, 10 kb	100.0	GAG	odd	9230	763.5305212519081
++ timing, 10 kb	200.0	GAG	odd	9230	762.1385525202535
++ timing, 10 kb	500.0	GAG	odd	9230	760.6034927675161
++ timing, 10 kb	1000.0	GAG	odd	9230	759.7468640911757
++ timing, 10 kb	2000.0	GAG	odd	9230	759.2017541846258
++ timing, 10 kb	5000.0	GAG	odd	9230	758.8554589017498
++ timing, 10 kb	10000.0	GAG	odd	9230	758.7518469254596
++ timing, 10 kb	100.0	GAG	even	7467	595.7191165514637
++ timing, 10 kb	200.0	GAG	even	7467	593.4586240835229
++ timing, 10 kb	500.0	GAG	even	7467	591.6446223834444
++ timing, 10 kb	1000.0	GAG	even	7467	590.897426265868
++ timing, 10 kb	2000.0	GAG	even	7467	590.4796251445016
++ timing, 10 kb	5000.0	GAG	even	7467	590.2099164177862
++ timing, 10 kb	10000.0	GAG	even	7467	590.1162794262945
++ timing, 10 kb and 1 Mb	100.0	GAG	odd	9230	763.3984222754781
++ timing, 10 kb and 1 Mb	200.0	GAG	odd	9230	762.0555158568518
++ timing, 10 kb and 1 Mb	500.0	GAG	odd	9230	760.5657971915169
++ timing, 10 kb and 1 Mb	1000.0	GAG	odd	9230	759.7302283284337
++ timing, 10 kb and 1 Mb	2000.0	GAG	odd	9230	759.1964113130382
++ timing, 10 kb and 1 Mb	5000.0	GAG	odd	9230	758.8551009807545
++ timing, 10 kb and 1 Mb	10000.0	GAG	odd	9230	758.7521159257678
++ timing, 10 kb and 1 Mb	100.0	GAG	even	7467	595.6306431171713
++ timing, 10 kb and 1 Mb	200.0	GAG	even	7467	593.4099635525666
++ timing, 10 kb and 1 Mb	500.0	GAG	even	7467	591.6253167069156
++ timing, 10 kb and 1 Mb	1000.0	GAG	even	7467	590.8896064602675
++ timing, 10 kb and 1 Mb	2000.0	GAG	even	7467	590.4780196274003
++ timing, 10 kb and 1 Mb	5000.0	GAG	even	7467	590.210969413111
++ timing, 10 kb and 1 Mb	10000.0	GAG	even	7467	590.1173512036441
+13 features (pipeline)	100.0	GAT	odd	3290	305.0523160926482
+13 features (pipeline)	200.0	GAT	odd	3290	303.4357135319237
+13 features (pipeline)	500.0	GAT	odd	3290	302.1384661927573
+13 features (pipeline)	1000.0	GAT	odd	3290	301.6078768277366
+13 features (pipeline)	2000.0	GAT	odd	3290	301.31475581719195
+13 features (pipeline)	5000.0	GAT	odd	3290	301.12592984304797
+13 features (pipeline)	10000.0	GAT	odd	3290	301.05992229107454
+13 features (pipeline)	100.0	GAT	even	2789	302.3027476019545
+13 features (pipeline)	200.0	GAT	even	2789	301.24702697098
+13 features (pipeline)	500.0	GAT	even	2789	300.0510770092289
+13 features (pipeline)	1000.0	GAT	even	2789	299.3795147729742
+13 features (pipeline)	2000.0	GAT	even	2789	298.94495318244196
+13 features (pipeline)	5000.0	GAT	even	2789	298.6530904502605
+13 features (pipeline)	10000.0	GAT	even	2789	298.5543702593012
++ timing, 10 kb	100.0	GAT	odd	3290	305.0101092010833
++ timing, 10 kb	200.0	GAT	odd	3290	303.3954455394838
++ timing, 10 kb	500.0	GAT	odd	3290	302.1068370527995
++ timing, 10 kb	1000.0	GAT	odd	3290	301.58463930386495
++ timing, 10 kb	2000.0	GAT	odd	3290	301.2997917887043
++ timing, 10 kb	5000.0	GAT	odd	3290	301.11879162040736
++ timing, 10 kb	10000.0	GAT	odd	3290	301.05612233290725
++ timing, 10 kb	100.0	GAT	even	2789	302.3652765987997
++ timing, 10 kb	200.0	GAT	even	2789	301.2665354043075
++ timing, 10 kb	500.0	GAT	even	2789	300.05285292961895
++ timing, 10 kb	1000.0	GAT	even	2789	299.3763090073836
++ timing, 10 kb	2000.0	GAT	even	2789	298.939888836185
++ timing, 10 kb	5000.0	GAT	even	2789	298.64899993837025
++ timing, 10 kb	10000.0	GAT	even	2789	298.55174196856046
++ timing, 10 kb and 1 Mb	100.0	GAT	odd	3290	305.01145272656413
++ timing, 10 kb and 1 Mb	200.0	GAT	odd	3290	303.38214297861896
++ timing, 10 kb and 1 Mb	500.0	GAT	odd	3290	302.08097952330263
++ timing, 10 kb and 1 Mb	1000.0	GAT	odd	3290	301.55908230501984
++ timing, 10 kb and 1 Mb	2000.0	GAT	odd	3290	301.28065510239014
++ timing, 10 kb and 1 Mb	5000.0	GAT	odd	3290	301.1087606867161
++ timing, 10 kb and 1 Mb	10000.0	GAT	odd	3290	301.0506040305064
++ timing, 10 kb and 1 Mb	100.0	GAT	even	2789	302.3003472364528
++ timing, 10 kb and 1 Mb	200.0	GAT	even	2789	301.20972923173224
++ timing, 10 kb and 1 Mb	500.0	GAT	even	2789	300.01328195673864
++ timing, 10 kb and 1 Mb	1000.0	GAT	even	2789	299.3476172616946
++ timing, 10 kb and 1 Mb	2000.0	GAT	even	2789	298.91993415685226
++ timing, 10 kb and 1 Mb	5000.0	GAT	even	2789	298.6381477657475
++ timing, 10 kb and 1 Mb	10000.0	GAT	even	2789	298.5455509883263
+13 features (pipeline)	100.0	GCA	odd	9747	1424.431860373532
+13 features (pipeline)	200.0	GCA	odd	9747	1422.219624995684
+13 features (pipeline)	500.0	GCA	odd	9747	1419.2252004247991
+13 features (pipeline)	1000.0	GCA	odd	9747	1416.962566790132
+13 features (pipeline)	2000.0	GCA	odd	9747	1414.783295381598
+13 features (pipeline)	5000.0	GCA	odd	9747	1412.4689876017014
+13 features (pipeline)	10000.0	GCA	odd	9747	1411.3930226370376
+13 features (pipeline)	100.0	GCA	even	7164	1139.1810452352088
+13 features (pipeline)	200.0	GCA	even	7164	1137.4468123402567
+13 features (pipeline)	500.0	GCA	even	7164	1135.89163881087
+13 features (pipeline)	1000.0	GCA	even	7164	1135.0462404837203
+13 features (pipeline)	2000.0	GCA	even	7164	1134.2981021993205
+13 features (pipeline)	5000.0	GCA	even	7164	1133.44026720179
+13 features (pipeline)	10000.0	GCA	even	7164	1132.962527342914
++ timing, 10 kb	100.0	GCA	odd	9747	1424.5950374461902
++ timing, 10 kb	200.0	GCA	odd	9747	1422.2833232342527
++ timing, 10 kb	500.0	GCA	odd	9747	1419.232542200868
++ timing, 10 kb	1000.0	GCA	odd	9747	1416.9517573085905
++ timing, 10 kb	2000.0	GCA	odd	9747	1414.7668305772013
++ timing, 10 kb	5000.0	GCA	odd	9747	1412.4594932730115
++ timing, 10 kb	10000.0	GCA	odd	9747	1411.3892050060588
++ timing, 10 kb	100.0	GCA	even	7164	1139.179506255929
++ timing, 10 kb	200.0	GCA	even	7164	1137.4304391601197
++ timing, 10 kb	500.0	GCA	even	7164	1135.8723634311518
++ timing, 10 kb	1000.0	GCA	even	7164	1135.0302359477473
++ timing, 10 kb	2000.0	GCA	even	7164	1134.2866395644066
++ timing, 10 kb	5000.0	GCA	even	7164	1133.4342949807867
++ timing, 10 kb	10000.0	GCA	even	7164	1132.9593239962533
++ timing, 10 kb and 1 Mb	100.0	GCA	odd	9747	1424.6062142942596
++ timing, 10 kb and 1 Mb	200.0	GCA	odd	9747	1422.272712913275
++ timing, 10 kb and 1 Mb	500.0	GCA	odd	9747	1419.2112438327226
++ timing, 10 kb and 1 Mb	1000.0	GCA	odd	9747	1416.9298270310956
++ timing, 10 kb and 1 Mb	2000.0	GCA	odd	9747	1414.749652671046
++ timing, 10 kb and 1 Mb	5000.0	GCA	odd	9747	1412.4534201712881
++ timing, 10 kb and 1 Mb	10000.0	GCA	odd	9747	1411.38837482804
++ timing, 10 kb and 1 Mb	100.0	GCA	even	7164	1139.1343981273908
++ timing, 10 kb and 1 Mb	200.0	GCA	even	7164	1137.386689622046
++ timing, 10 kb and 1 Mb	500.0	GCA	even	7164	1135.8307544153326
++ timing, 10 kb and 1 Mb	1000.0	GCA	even	7164	1134.9961817439234
++ timing, 10 kb and 1 Mb	2000.0	GCA	even	7164	1134.263506429022
++ timing, 10 kb and 1 Mb	5000.0	GCA	even	7164	1133.4235697585307
++ timing, 10 kb and 1 Mb	10000.0	GCA	even	7164	1132.9540245103046
+13 features (pipeline)	100.0	GCC	odd	6666	1117.6593169949265
+13 features (pipeline)	200.0	GCC	odd	6666	1115.4773529655374
+13 features (pipeline)	500.0	GCC	odd	6666	1113.856907880931
+13 features (pipeline)	1000.0	GCC	odd	6666	1113.4424091512665
+13 features (pipeline)	2000.0	GCC	odd	6666	1113.554489371787
+13 features (pipeline)	5000.0	GCC	odd	6666	1114.0351766080175
+13 features (pipeline)	10000.0	GCC	odd	6666	1114.3762372616766
+13 features (pipeline)	100.0	GCC	even	4792	901.6262650206891
+13 features (pipeline)	200.0	GCC	even	4792	901.1989982390388
+13 features (pipeline)	500.0	GCC	even	4792	901.6994816563515
+13 features (pipeline)	1000.0	GCC	even	4792	902.4093029092016
+13 features (pipeline)	2000.0	GCC	even	4792	903.0898590746099
+13 features (pipeline)	5000.0	GCC	even	4792	903.7872054264881
+13 features (pipeline)	10000.0	GCC	even	4792	904.1450805085675
++ timing, 10 kb	100.0	GCC	odd	6666	1118.8901434641934
++ timing, 10 kb	200.0	GCC	odd	6666	1116.2119171423747
++ timing, 10 kb	500.0	GCC	odd	6666	1114.1896105977835
++ timing, 10 kb	1000.0	GCC	odd	6666	1113.6135531164782
++ timing, 10 kb	2000.0	GCC	odd	6666	1113.6388440118453
++ timing, 10 kb	5000.0	GCC	odd	6666	1114.06789329811
++ timing, 10 kb	10000.0	GCC	odd	6666	1114.3922685515122
++ timing, 10 kb	100.0	GCC	even	4792	903.1923544009167
++ timing, 10 kb	200.0	GCC	even	4792	902.0824877461919
++ timing, 10 kb	500.0	GCC	even	4792	902.0466315000185
++ timing, 10 kb	1000.0	GCC	even	4792	902.5557717927345
++ timing, 10 kb	2000.0	GCC	even	4792	903.1440237972419
++ timing, 10 kb	5000.0	GCC	even	4792	903.8006694720248
++ timing, 10 kb	10000.0	GCC	even	4792	904.1501051827308
++ timing, 10 kb and 1 Mb	100.0	GCC	odd	6666	1119.0434304713142
++ timing, 10 kb and 1 Mb	200.0	GCC	odd	6666	1116.317445672739
++ timing, 10 kb and 1 Mb	500.0	GCC	odd	6666	1114.2438130789667
++ timing, 10 kb and 1 Mb	1000.0	GCC	odd	6666	1113.6463622705287
++ timing, 10 kb and 1 Mb	2000.0	GCC	odd	6666	1113.6583378582616
++ timing, 10 kb and 1 Mb	5000.0	GCC	odd	6666	1114.076844359957
++ timing, 10 kb and 1 Mb	10000.0	GCC	odd	6666	1114.3968014971917
++ timing, 10 kb and 1 Mb	100.0	GCC	even	4792	903.0648691758107
++ timing, 10 kb and 1 Mb	200.0	GCC	even	4792	902.0271672039264
++ timing, 10 kb and 1 Mb	500.0	GCC	even	4792	902.0205839249808
++ timing, 10 kb and 1 Mb	1000.0	GCC	even	4792	902.5363896965498
++ timing, 10 kb and 1 Mb	2000.0	GCC	even	4792	903.1299868066706
++ timing, 10 kb and 1 Mb	5000.0	GCC	even	4792	903.7929826948628
++ timing, 10 kb and 1 Mb	10000.0	GCC	even	4792	904.1455929917693
+13 features (pipeline)	100.0	GCG	odd	4502	2357.5701575128855
+13 features (pipeline)	200.0	GCG	odd	4502	2350.042005664775
+13 features (pipeline)	500.0	GCG	odd	4502	2342.192837839432
+13 features (pipeline)	1000.0	GCG	odd	4502	2339.1696004567557
+13 features (pipeline)	2000.0	GCG	odd	4502	2338.8307015097444
+13 features (pipeline)	5000.0	GCG	odd	4502	2341.052080635894
+13 features (pipeline)	10000.0	GCG	odd	4502	2343.2379270233596
+13 features (pipeline)	100.0	GCG	even	3331	1710.8066501733908
+13 features (pipeline)	200.0	GCG	even	3331	1710.2505298256299
+13 features (pipeline)	500.0	GCG	even	3331	1709.613955828621
+13 features (pipeline)	1000.0	GCG	even	3331	1709.6003045111052
+13 features (pipeline)	2000.0	GCG	even	3331	1710.1794649557087
+13 features (pipeline)	5000.0	GCG	even	3331	1711.6430092408068
+13 features (pipeline)	10000.0	GCG	even	3331	1713.023950204572
++ timing, 10 kb	100.0	GCG	odd	4502	2355.718060709782
++ timing, 10 kb	200.0	GCG	odd	4502	2348.624260749438
++ timing, 10 kb	500.0	GCG	odd	4502	2341.302816655544
++ timing, 10 kb	1000.0	GCG	odd	4502	2338.5371423584447
++ timing, 10 kb	2000.0	GCG	odd	4502	2338.347306244167
++ timing, 10 kb	5000.0	GCG	odd	4502	2340.7348061303674
++ timing, 10 kb	10000.0	GCG	odd	4502	2343.0392995469433
++ timing, 10 kb	100.0	GCG	even	3331	1710.6549667607921
++ timing, 10 kb	200.0	GCG	even	3331	1709.888339307908
++ timing, 10 kb	500.0	GCG	even	3331	1709.0708756744389
++ timing, 10 kb	1000.0	GCG	even	3331	1709.0363376262817
++ timing, 10 kb	2000.0	GCG	even	3331	1709.6815104175303
++ timing, 10 kb	5000.0	GCG	even	3331	1711.3085970767738
++ timing, 10 kb	10000.0	GCG	even	3331	1712.8136444088864
++ timing, 10 kb and 1 Mb	100.0	GCG	odd	4502	2355.9756031668467
++ timing, 10 kb and 1 Mb	200.0	GCG	odd	4502	2348.839033973675
++ timing, 10 kb and 1 Mb	500.0	GCG	odd	4502	2341.3907585259626
++ timing, 10 kb and 1 Mb	1000.0	GCG	odd	4502	2338.556011493107
++ timing, 10 kb and 1 Mb	2000.0	GCG	odd	4502	2338.3209411369235
++ timing, 10 kb and 1 Mb	5000.0	GCG	odd	4502	2340.6763142794034
++ timing, 10 kb and 1 Mb	10000.0	GCG	odd	4502	2342.9876418789995
++ timing, 10 kb and 1 Mb	100.0	GCG	even	3331	1711.1799728836613
++ timing, 10 kb and 1 Mb	200.0	GCG	even	3331	1710.531608652396
++ timing, 10 kb and 1 Mb	500.0	GCG	even	3331	1709.6221569702582
++ timing, 10 kb and 1 Mb	1000.0	GCG	even	3331	1709.3931187398452
++ timing, 10 kb and 1 Mb	2000.0	GCG	even	3331	1709.8409484563995
++ timing, 10 kb and 1 Mb	5000.0	GCG	even	3331	1711.3131698615023
++ timing, 10 kb and 1 Mb	10000.0	GCG	even	3331	1712.785189180322
+13 features (pipeline)	100.0	GCT	odd	10010	1603.6746780370624
+13 features (pipeline)	200.0	GCT	odd	10010	1600.0203402746963
+13 features (pipeline)	500.0	GCT	odd	10010	1596.0410479511113
+13 features (pipeline)	1000.0	GCT	odd	10010	1594.006548760197
+13 features (pipeline)	2000.0	GCT	odd	10010	1593.2401337046604
+13 features (pipeline)	5000.0	GCT	odd	10010	1593.6311241226376
+13 features (pipeline)	10000.0	GCT	odd	10010	1594.1810997958569
+13 features (pipeline)	100.0	GCT	even	7490	1097.8466600653724
+13 features (pipeline)	200.0	GCT	even	7490	1096.6157575236373
+13 features (pipeline)	500.0	GCT	even	7490	1096.1128602959752
+13 features (pipeline)	1000.0	GCT	even	7490	1096.539997507531
+13 features (pipeline)	2000.0	GCT	even	7490	1097.4371551520112
+13 features (pipeline)	5000.0	GCT	even	7490	1098.7645859036572
+13 features (pipeline)	10000.0	GCT	even	7490	1099.5333367433677
++ timing, 10 kb	100.0	GCT	odd	10010	1603.7113744866813
++ timing, 10 kb	200.0	GCT	odd	10010	1600.020024779903
++ timing, 10 kb	500.0	GCT	odd	10010	1596.0476201996362
++ timing, 10 kb	1000.0	GCT	odd	10010	1594.0156729458622
++ timing, 10 kb	2000.0	GCT	odd	10010	1593.238560187449
++ timing, 10 kb	5000.0	GCT	odd	10010	1593.6179947554806
++ timing, 10 kb	10000.0	GCT	odd	10010	1594.1686962353917
++ timing, 10 kb	100.0	GCT	even	7490	1097.8551082211447
++ timing, 10 kb	200.0	GCT	even	7490	1096.6146435855326
++ timing, 10 kb	500.0	GCT	even	7490	1096.1062684381732
++ timing, 10 kb	1000.0	GCT	even	7490	1096.5277974931566
++ timing, 10 kb	2000.0	GCT	even	7490	1097.4188632633868
++ timing, 10 kb	5000.0	GCT	even	7490	1098.7443561665598
++ timing, 10 kb	10000.0	GCT	even	7490	1099.5172476558755
++ timing, 10 kb and 1 Mb	100.0	GCT	odd	10010	1603.7129727908916
++ timing, 10 kb and 1 Mb	200.0	GCT	odd	10010	1600.025369868724
++ timing, 10 kb and 1 Mb	500.0	GCT	odd	10010	1596.0802596592384
++ timing, 10 kb and 1 Mb	1000.0	GCT	odd	10010	1594.053370553344
++ timing, 10 kb and 1 Mb	2000.0	GCT	odd	10010	1593.258231369331
++ timing, 10 kb and 1 Mb	5000.0	GCT	odd	10010	1593.6131134009086
++ timing, 10 kb and 1 Mb	10000.0	GCT	odd	10010	1594.1591115230888
++ timing, 10 kb and 1 Mb	100.0	GCT	even	7490	1097.8649221274563
++ timing, 10 kb and 1 Mb	200.0	GCT	even	7490	1096.6100856739163
++ timing, 10 kb and 1 Mb	500.0	GCT	even	7490	1096.09617489213
++ timing, 10 kb and 1 Mb	1000.0	GCT	even	7490	1096.5130076449282
++ timing, 10 kb and 1 Mb	2000.0	GCT	even	7490	1097.3982347431586
++ timing, 10 kb and 1 Mb	5000.0	GCT	even	7490	1098.7214572080675
++ timing, 10 kb and 1 Mb	10000.0	GCT	even	7490	1099.4987004312547
+13 features (pipeline)	100.0	TAA	odd	4620	403.66330513041606
+13 features (pipeline)	200.0	TAA	odd	4620	401.04940717169666
+13 features (pipeline)	500.0	TAA	odd	4620	398.7046497877758
+13 features (pipeline)	1000.0	TAA	odd	4620	397.5199379267379
+13 features (pipeline)	2000.0	TAA	odd	4620	396.7356734666977
+13 features (pipeline)	5000.0	TAA	odd	4620	396.1626963278733
+13 features (pipeline)	10000.0	TAA	odd	4620	395.9497795057184
+13 features (pipeline)	100.0	TAA	even	4149	353.6402706674758
+13 features (pipeline)	200.0	TAA	even	4149	351.4646575486079
+13 features (pipeline)	500.0	TAA	even	4149	349.48547204452655
+13 features (pipeline)	1000.0	TAA	even	4149	348.51942643230893
+13 features (pipeline)	2000.0	TAA	even	4149	347.88035971745467
+13 features (pipeline)	5000.0	TAA	even	4149	347.40229387528234
+13 features (pipeline)	10000.0	TAA	even	4149	347.2207310665053
++ timing, 10 kb	100.0	TAA	odd	4620	403.61863218246845
++ timing, 10 kb	200.0	TAA	odd	4620	401.04992208787047
++ timing, 10 kb	500.0	TAA	odd	4620	398.73500126490774
++ timing, 10 kb	1000.0	TAA	odd	4620	397.55097145489805
++ timing, 10 kb	2000.0	TAA	odd	4620	396.75823251731833
++ timing, 10 kb	5000.0	TAA	odd	4620	396.1739853094575
++ timing, 10 kb	10000.0	TAA	odd	4620	395.9558347404119
++ timing, 10 kb	100.0	TAA	even	4149	353.5792650554788
++ timing, 10 kb	200.0	TAA	even	4149	351.4387271693448
++ timing, 10 kb	500.0	TAA	even	4149	349.4949055753845
++ timing, 10 kb	1000.0	TAA	even	4149	348.5379634474731
++ timing, 10 kb	2000.0	TAA	even	4149	347.8970766544252
++ timing, 10 kb	5000.0	TAA	even	4149	347.41187374188723
++ timing, 10 kb	10000.0	TAA	even	4149	347.2261315420098
++ timing, 10 kb and 1 Mb	100.0	TAA	odd	4620	403.46709843507665
++ timing, 10 kb and 1 Mb	200.0	TAA	odd	4620	400.96750106768343
++ timing, 10 kb and 1 Mb	500.0	TAA	odd	4620	398.7197790215098
++ timing, 10 kb and 1 Mb	1000.0	TAA	odd	4620	397.55566168856467
++ timing, 10 kb and 1 Mb	2000.0	TAA	odd	4620	396.76597614119714
++ timing, 10 kb and 1 Mb	5000.0	TAA	odd	4620	396.17859079749735
++ timing, 10 kb and 1 Mb	10000.0	TAA	odd	4620	395.95834895953305
++ timing, 10 kb and 1 Mb	100.0	TAA	even	4149	353.3942381405083
++ timing, 10 kb and 1 Mb	200.0	TAA	even	4149	351.30030124989827
++ timing, 10 kb and 1 Mb	500.0	TAA	even	4149	349.43260406672937
++ timing, 10 kb and 1 Mb	1000.0	TAA	even	4149	348.51464374527154
++ timing, 10 kb and 1 Mb	2000.0	TAA	even	4149	347.8920336733855
++ timing, 10 kb and 1 Mb	5000.0	TAA	even	4149	347.4130227654591
++ timing, 10 kb and 1 Mb	10000.0	TAA	even	4149	347.22745755784524
+13 features (pipeline)	100.0	TAC	odd	2989	345.00717897012044
+13 features (pipeline)	200.0	TAC	odd	2989	341.81640961429105
+13 features (pipeline)	500.0	TAC	odd	2989	338.67603107072705
+13 features (pipeline)	1000.0	TAC	odd	2989	337.25830258047654
+13 features (pipeline)	2000.0	TAC	odd	2989	336.4808911509434
+13 features (pipeline)	5000.0	TAC	odd	2989	336.013242482362
+13 features (pipeline)	10000.0	TAC	odd	2989	335.8627853272365
+13 features (pipeline)	100.0	TAC	even	2499	293.50882925893114
+13 features (pipeline)	200.0	TAC	even	2499	290.8988491737176
+13 features (pipeline)	500.0	TAC	even	2499	288.6795332249832
+13 features (pipeline)	1000.0	TAC	even	2499	287.7427245711757
+13 features (pipeline)	2000.0	TAC	even	2499	287.244185247264
+13 features (pipeline)	5000.0	TAC	even	2499	286.94540175919127
+13 features (pipeline)	10000.0	TAC	even	2499	286.8476073113431
++ timing, 10 kb	100.0	TAC	odd	2989	345.1832814263962
++ timing, 10 kb	200.0	TAC	odd	2989	341.8709382766318
++ timing, 10 kb	500.0	TAC	odd	2989	338.68304966287343
++ timing, 10 kb	1000.0	TAC	odd	2989	337.2587439214923
++ timing, 10 kb	2000.0	TAC	odd	2989	336.4799460168507
++ timing, 10 kb	5000.0	TAC	odd	2989	336.01226157988367
++ timing, 10 kb	10000.0	TAC	odd	2989	335.86211963085145
++ timing, 10 kb	100.0	TAC	even	2499	293.5928759877658
++ timing, 10 kb	200.0	TAC	even	2499	290.9458914862786
++ timing, 10 kb	500.0	TAC	even	2499	288.69049494289504
++ timing, 10 kb	1000.0	TAC	even	2499	287.74314137240657
++ timing, 10 kb	2000.0	TAC	even	2499	287.24222313891266
++ timing, 10 kb	5000.0	TAC	even	2499	286.94395934780255
++ timing, 10 kb	10000.0	TAC	even	2499	286.8467712317513
++ timing, 10 kb and 1 Mb	100.0	TAC	odd	2989	345.08739352857293
++ timing, 10 kb and 1 Mb	200.0	TAC	odd	2989	341.82444905946153
++ timing, 10 kb and 1 Mb	500.0	TAC	odd	2989	338.6651543952792
++ timing, 10 kb and 1 Mb	1000.0	TAC	odd	2989	337.2485311131813
++ timing, 10 kb and 1 Mb	2000.0	TAC	odd	2989	336.4728296096828
++ timing, 10 kb and 1 Mb	5000.0	TAC	odd	2989	336.0079903463838
++ timing, 10 kb and 1 Mb	10000.0	TAC	odd	2989	335.85955955009206
++ timing, 10 kb and 1 Mb	100.0	TAC	even	2499	293.5128067437871
++ timing, 10 kb and 1 Mb	200.0	TAC	even	2499	290.89579567933106
++ timing, 10 kb and 1 Mb	500.0	TAC	even	2499	288.6564090272061
++ timing, 10 kb and 1 Mb	1000.0	TAC	even	2499	287.7193481517775
++ timing, 10 kb and 1 Mb	2000.0	TAC	even	2499	287.22765861635605
++ timing, 10 kb and 1 Mb	5000.0	TAC	even	2499	286.9373811390015
++ timing, 10 kb and 1 Mb	10000.0	TAC	even	2499	286.84336061922363
+13 features (pipeline)	100.0	TAG	odd	5362	477.67899732567406
+13 features (pipeline)	200.0	TAG	odd	5362	476.3989180636346
+13 features (pipeline)	500.0	TAG	odd	5362	475.03747626322667
+13 features (pipeline)	1000.0	TAG	odd	5362	474.3437710467225
+13 features (pipeline)	2000.0	TAG	odd	5362	473.9188366855228
+13 features (pipeline)	5000.0	TAG	odd	5362	473.6330630189369
+13 features (pipeline)	10000.0	TAG	odd	5362	473.5326700493986
+13 features (pipeline)	100.0	TAG	even	4702	439.0297393137521
+13 features (pipeline)	200.0	TAG	even	4702	437.61410051022847
+13 features (pipeline)	500.0	TAG	even	4702	435.7921172164408
+13 features (pipeline)	1000.0	TAG	even	4702	434.75649597099095
+13 features (pipeline)	2000.0	TAG	even	4702	434.10998820217765
+13 features (pipeline)	5000.0	TAG	even	4702	433.6954402291976
+13 features (pipeline)	10000.0	TAG	even	4702	433.56044443081845
++ timing, 10 kb	100.0	TAG	odd	5362	477.95521698747774
++ timing, 10 kb	200.0	TAG	odd	5362	476.5668237619986
++ timing, 10 kb	500.0	TAG	odd	5362	475.1308109659785
++ timing, 10 kb	1000.0	TAG	odd	5362	474.3991388909068
++ timing, 10 kb	2000.0	TAG	odd	5362	473.9484925135989
++ timing, 10 kb	5000.0	TAG	odd	5362	473.644844674065
++ timing, 10 kb	10000.0	TAG	odd	5362	473.53840870211
++ timing, 10 kb	100.0	TAG	even	4702	439.188417901331
++ timing, 10 kb	200.0	TAG	even	4702	437.7183520349373
++ timing, 10 kb	500.0	TAG	even	4702	435.85528499591294
++ timing, 10 kb	1000.0	TAG	even	4702	434.79823263854996
++ timing, 10 kb	2000.0	TAG	even	4702	434.1351964867837
++ timing, 10 kb	5000.0	TAG	even	4702	433.7069465935184
++ timing, 10 kb	10000.0	TAG	even	4702	433.5664750214178
++ timing, 10 kb and 1 Mb	100.0	TAG	odd	5362	478.1361793081561
++ timing, 10 kb and 1 Mb	200.0	TAG	odd	5362	476.6992009385235
++ timing, 10 kb and 1 Mb	500.0	TAG	odd	5362	475.20910799684987
++ timing, 10 kb and 1 Mb	1000.0	TAG	odd	5362	474.4455758640982
++ timing, 10 kb and 1 Mb	2000.0	TAG	odd	5362	473.9727715577811
++ timing, 10 kb and 1 Mb	5000.0	TAG	odd	5362	473.6539664645794
++ timing, 10 kb and 1 Mb	10000.0	TAG	odd	5362	473.5426680523793
++ timing, 10 kb and 1 Mb	100.0	TAG	even	4702	439.1851826236499
++ timing, 10 kb and 1 Mb	200.0	TAG	even	4702	437.7350275390404
++ timing, 10 kb and 1 Mb	500.0	TAG	even	4702	435.882924229963
++ timing, 10 kb and 1 Mb	1000.0	TAG	even	4702	434.82342554990475
++ timing, 10 kb and 1 Mb	2000.0	TAG	even	4702	434.1530530696094
++ timing, 10 kb and 1 Mb	5000.0	TAG	even	4702	433.7159171452263
++ timing, 10 kb and 1 Mb	10000.0	TAG	even	4702	433.57132906320356
+13 features (pipeline)	100.0	TAT	odd	3108	549.5908223681706
+13 features (pipeline)	200.0	TAT	odd	3108	546.5149515918977
+13 features (pipeline)	500.0	TAT	odd	3108	544.2472200904156
+13 features (pipeline)	1000.0	TAT	odd	3108	543.4899900141498
+13 features (pipeline)	2000.0	TAT	odd	3108	543.205879201671
+13 features (pipeline)	5000.0	TAT	odd	3108	543.1111887173516
+13 features (pipeline)	10000.0	TAT	odd	3108	543.0969589827856
+13 features (pipeline)	100.0	TAT	even	2754	495.68097260623995
+13 features (pipeline)	200.0	TAT	even	2754	494.6395813183191
+13 features (pipeline)	500.0	TAT	even	2754	493.7100914075088
+13 features (pipeline)	1000.0	TAT	even	2754	493.34370094835236
+13 features (pipeline)	2000.0	TAT	even	2754	493.2461360250619
+13 features (pipeline)	5000.0	TAT	even	2754	493.2941370640616
+13 features (pipeline)	10000.0	TAT	even	2754	493.34213028993406
++ timing, 10 kb	100.0	TAT	odd	3108	550.2438365169861
++ timing, 10 kb	200.0	TAT	odd	3108	546.8580142860881
++ timing, 10 kb	500.0	TAT	odd	3108	544.3707996849059
++ timing, 10 kb	1000.0	TAT	odd	3108	543.543706360439
++ timing, 10 kb	2000.0	TAT	odd	3108	543.2296517038635
++ timing, 10 kb	5000.0	TAT	odd	3108	543.1198900816275
++ timing, 10 kb	10000.0	TAT	odd	3108	543.1011947388907
++ timing, 10 kb	100.0	TAT	even	2754	496.1268627891909
++ timing, 10 kb	200.0	TAT	even	2754	494.8538522953536
++ timing, 10 kb	500.0	TAT	even	2754	493.79268854339307
++ timing, 10 kb	1000.0	TAT	even	2754	493.3862451396803
++ timing, 10 kb	2000.0	TAT	even	2754	493.2686345467157
++ timing, 10 kb	5000.0	TAT	even	2754	493.3037002422151
++ timing, 10 kb	10000.0	TAT	even	2754	493.34702878859787
++ timing, 10 kb and 1 Mb	100.0	TAT	odd	3108	551.165884946787
++ timing, 10 kb and 1 Mb	200.0	TAT	odd	3108	547.4004453342371
++ timing, 10 kb and 1 Mb	500.0	TAT	odd	3108	544.584560581648
++ timing, 10 kb and 1 Mb	1000.0	TAT	odd	3108	543.6395534591461
++ timing, 10 kb and 1 Mb	2000.0	TAT	odd	3108	543.2725534706218
++ timing, 10 kb and 1 Mb	5000.0	TAT	odd	3108	543.1356211480311
++ timing, 10 kb and 1 Mb	10000.0	TAT	odd	3108	543.108843169148
++ timing, 10 kb and 1 Mb	100.0	TAT	even	2754	496.7178911164699
++ timing, 10 kb and 1 Mb	200.0	TAT	even	2754	495.21285959607724
++ timing, 10 kb and 1 Mb	500.0	TAT	even	2754	493.952381671357
++ timing, 10 kb and 1 Mb	1000.0	TAT	even	2754	493.4683572873562
++ timing, 10 kb and 1 Mb	2000.0	TAT	even	2754	493.3106172115523
++ timing, 10 kb and 1 Mb	5000.0	TAT	even	2754	493.3210783782353
++ timing, 10 kb and 1 Mb	10000.0	TAT	even	2754	493.35589698410996
+13 features (pipeline)	100.0	TCA	odd	11055	1397.4379339244529
+13 features (pipeline)	200.0	TCA	odd	11055	1394.7367032982845
+13 features (pipeline)	500.0	TCA	odd	11055	1392.0691169594897
+13 features (pipeline)	1000.0	TCA	odd	11055	1390.818251639416
+13 features (pipeline)	2000.0	TCA	odd	11055	1390.1537607995501
+13 features (pipeline)	5000.0	TCA	odd	11055	1389.884977871191
+13 features (pipeline)	10000.0	TCA	odd	11055	1389.9144984997356
+13 features (pipeline)	100.0	TCA	even	8449	1144.7265451190428
+13 features (pipeline)	200.0	TCA	even	8449	1143.7378947418965
+13 features (pipeline)	500.0	TCA	even	8449	1143.1959009026218
+13 features (pipeline)	1000.0	TCA	even	8449	1143.2808688547489
+13 features (pipeline)	2000.0	TCA	even	8449	1143.6228909389838
+13 features (pipeline)	5000.0	TCA	even	8449	1144.1553526073
+13 features (pipeline)	10000.0	TCA	even	8449	1144.4682851203688
++ timing, 10 kb	100.0	TCA	odd	11055	1397.4027390041067
++ timing, 10 kb	200.0	TCA	odd	11055	1394.7093848198501
++ timing, 10 kb	500.0	TCA	odd	11055	1392.0548862424332
++ timing, 10 kb	1000.0	TCA	odd	11055	1390.8125160969955
++ timing, 10 kb	2000.0	TCA	odd	11055	1390.1539825359132
++ timing, 10 kb	5000.0	TCA	odd	11055	1389.887926080037
++ timing, 10 kb	10000.0	TCA	odd	11055	1389.9166622046241
++ timing, 10 kb	100.0	TCA	even	8449	1144.6856155199666
++ timing, 10 kb	200.0	TCA	even	8449	1143.691340808342
++ timing, 10 kb	500.0	TCA	even	8449	1143.1654129519793
++ timing, 10 kb	1000.0	TCA	even	8449	1143.2647771297268
++ timing, 10 kb	2000.0	TCA	even	8449	1143.6171201080865
++ timing, 10 kb	5000.0	TCA	even	8449	1144.1548306765753
++ timing, 10 kb	10000.0	TCA	even	8449	1144.4682856294385
++ timing, 10 kb and 1 Mb	100.0	TCA	odd	11055	1397.4155724995062
++ timing, 10 kb and 1 Mb	200.0	TCA	odd	11055	1394.7155513095577
++ timing, 10 kb and 1 Mb	500.0	TCA	odd	11055	1392.0558121888748
++ timing, 10 kb and 1 Mb	1000.0	TCA	odd	11055	1390.8133454938504
++ timing, 10 kb and 1 Mb	2000.0	TCA	odd	11055	1390.1565021555043
++ timing, 10 kb and 1 Mb	5000.0	TCA	odd	11055	1389.8913353261453
++ timing, 10 kb and 1 Mb	10000.0	TCA	odd	11055	1389.9189719586789
++ timing, 10 kb and 1 Mb	100.0	TCA	even	8449	1144.686227000005
++ timing, 10 kb and 1 Mb	200.0	TCA	even	8449	1143.68873078333
++ timing, 10 kb and 1 Mb	500.0	TCA	even	8449	1143.1587818329385
++ timing, 10 kb and 1 Mb	1000.0	TCA	even	8449	1143.259778982892
++ timing, 10 kb and 1 Mb	2000.0	TCA	even	8449	1143.6155901914703
++ timing, 10 kb and 1 Mb	5000.0	TCA	even	8449	1144.1552645242978
++ timing, 10 kb and 1 Mb	10000.0	TCA	even	8449	1144.4685184123882
+13 features (pipeline)	100.0	TCC	odd	7729	1257.4401153218855
+13 features (pipeline)	200.0	TCC	odd	7729	1249.3261325267017
+13 features (pipeline)	500.0	TCC	odd	7729	1243.7500847768918
+13 features (pipeline)	1000.0	TCC	odd	7729	1242.5022354218268
+13 features (pipeline)	2000.0	TCC	odd	7729	1242.9223978941134
+13 features (pipeline)	5000.0	TCC	odd	7729	1244.3481256635482
+13 features (pipeline)	10000.0	TCC	odd	7729	1245.2512794233362
+13 features (pipeline)	100.0	TCC	even	5705	890.1853390565957
+13 features (pipeline)	200.0	TCC	even	5705	887.5297828091888
+13 features (pipeline)	500.0	TCC	even	5705	886.0635927639249
+13 features (pipeline)	1000.0	TCC	even	5705	886.1418991592726
+13 features (pipeline)	2000.0	TCC	even	5705	886.8239244519016
+13 features (pipeline)	5000.0	TCC	even	5705	887.9688729916645
+13 features (pipeline)	10000.0	TCC	even	5705	888.6979471110017
++ timing, 10 kb	100.0	TCC	odd	7729	1257.5434839010595
++ timing, 10 kb	200.0	TCC	odd	7729	1249.40993018662
++ timing, 10 kb	500.0	TCC	odd	7729	1243.808934456399
++ timing, 10 kb	1000.0	TCC	odd	7729	1242.5517176391768
++ timing, 10 kb	2000.0	TCC	odd	7729	1242.962029353077
++ timing, 10 kb	5000.0	TCC	odd	7729	1244.3727712419834
++ timing, 10 kb	10000.0	TCC	odd	7729	1245.2662940711093
++ timing, 10 kb	100.0	TCC	even	5705	890.6577018508519
++ timing, 10 kb	200.0	TCC	even	5705	887.7444084005621
++ timing, 10 kb	500.0	TCC	even	5705	886.1570047897005
++ timing, 10 kb	1000.0	TCC	even	5705	886.2038644315198
++ timing, 10 kb	2000.0	TCC	even	5705	886.8699789634445
++ timing, 10 kb	5000.0	TCC	even	5705	887.9973646821447
++ timing, 10 kb	10000.0	TCC	even	5705	888.714564777026
++ timing, 10 kb and 1 Mb	100.0	TCC	odd	7729	1257.5939498669168
++ timing, 10 kb and 1 Mb	200.0	TCC	odd	7729	1249.4149266433542
++ timing, 10 kb and 1 Mb	500.0	TCC	odd	7729	1243.8098447738955
++ timing, 10 kb and 1 Mb	1000.0	TCC	odd	7729	1242.5572496931422
++ timing, 10 kb and 1 Mb	2000.0	TCC	odd	7729	1242.971129096541
++ timing, 10 kb and 1 Mb	5000.0	TCC	odd	7729	1244.381502108778
++ timing, 10 kb and 1 Mb	10000.0	TCC	odd	7729	1245.272494317936
++ timing, 10 kb and 1 Mb	100.0	TCC	even	5705	890.6654274606378
++ timing, 10 kb and 1 Mb	200.0	TCC	even	5705	887.7474840541934
++ timing, 10 kb and 1 Mb	500.0	TCC	even	5705	886.156300353317
++ timing, 10 kb and 1 Mb	1000.0	TCC	even	5705	886.201610734454
++ timing, 10 kb and 1 Mb	2000.0	TCC	even	5705	886.8713000852875
++ timing, 10 kb and 1 Mb	5000.0	TCC	even	5705	888.0032348647886
++ timing, 10 kb and 1 Mb	10000.0	TCC	even	5705	888.7195787411309
+13 features (pipeline)	100.0	TCG	odd	3041	1608.3182633782874
+13 features (pipeline)	200.0	TCG	odd	3041	1605.1524193480614
+13 features (pipeline)	500.0	TCG	odd	3041	1602.4363335503276
+13 features (pipeline)	1000.0	TCG	odd	3041	1602.0874621790063
+13 features (pipeline)	2000.0	TCG	odd	3041	1603.355996826734
+13 features (pipeline)	5000.0	TCG	odd	3041	1606.7759758846132
+13 features (pipeline)	10000.0	TCG	odd	3041	1609.5952214623078
+13 features (pipeline)	100.0	TCG	even	2384	1268.3322365154422
+13 features (pipeline)	200.0	TCG	even	2384	1267.5660016433178
+13 features (pipeline)	500.0	TCG	even	2384	1266.923547403931
+13 features (pipeline)	1000.0	TCG	even	2384	1267.2287405127777
+13 features (pipeline)	2000.0	TCG	even	2384	1268.439201306997
+13 features (pipeline)	5000.0	TCG	even	2384	1271.153582099317
+13 features (pipeline)	10000.0	TCG	even	2384	1273.4143911933697
++ timing, 10 kb	100.0	TCG	odd	3041	1609.089089598417
++ timing, 10 kb	200.0	TCG	odd	3041	1606.0523035198084
++ timing, 10 kb	500.0	TCG	odd	3041	1603.2585079668163
++ timing, 10 kb	1000.0	TCG	odd	3041	1602.6716223666895
++ timing, 10 kb	2000.0	TCG	odd	3041	1603.6814778552127
++ timing, 10 kb	5000.0	TCG	odd	3041	1606.8847424496646
++ timing, 10 kb	10000.0	TCG	odd	3041	1609.634505324148
++ timing, 10 kb	100.0	TCG	even	2384	1268.901692203488
++ timing, 10 kb	200.0	TCG	even	2384	1267.9979335047256
++ timing, 10 kb	500.0	TCG	even	2384	1267.1523508413234
++ timing, 10 kb	1000.0	TCG	even	2384	1267.339872127126
++ timing, 10 kb	2000.0	TCG	even	2384	1268.4806999168854
++ timing, 10 kb	5000.0	TCG	even	2384	1271.1586789775324
++ timing, 10 kb	10000.0	TCG	even	2384	1273.4128153118663
++ timing, 10 kb and 1 Mb	100.0	TCG	odd	3041	1609.4411570487564
++ timing, 10 kb and 1 Mb	200.0	TCG	odd	3041	1606.576836642541
++ timing, 10 kb and 1 Mb	500.0	TCG	odd	3041	1603.88866918514
++ timing, 10 kb and 1 Mb	1000.0	TCG	odd	3041	1603.201758013879
++ timing, 10 kb and 1 Mb	2000.0	TCG	odd	3041	1604.0135837430653
++ timing, 10 kb and 1 Mb	5000.0	TCG	odd	3041	1607.0012140005979
++ timing, 10 kb and 1 Mb	10000.0	TCG	odd	3041	1609.6739520211172
++ timing, 10 kb and 1 Mb	100.0	TCG	even	2384	1268.842273037378
++ timing, 10 kb and 1 Mb	200.0	TCG	even	2384	1267.9900608994496
++ timing, 10 kb and 1 Mb	500.0	TCG	even	2384	1267.1648983809441
++ timing, 10 kb and 1 Mb	1000.0	TCG	even	2384	1267.337833502905
++ timing, 10 kb and 1 Mb	2000.0	TCG	even	2384	1268.4627660973656
++ timing, 10 kb and 1 Mb	5000.0	TCG	even	2384	1271.1365984769886
++ timing, 10 kb and 1 Mb	10000.0	TCG	even	2384	1273.3961114462343
+13 features (pipeline)	100.0	TCT	odd	11455	1448.7955633851566
+13 features (pipeline)	200.0	TCT	odd	11455	1444.4362718899001
+13 features (pipeline)	500.0	TCT	odd	11455	1440.8462209881427
+13 features (pipeline)	1000.0	TCT	odd	11455	1440.4001749062004
+13 features (pipeline)	2000.0	TCT	odd	11455	1441.5747214214018
+13 features (pipeline)	5000.0	TCT	odd	11455	1443.9932055204654
+13 features (pipeline)	10000.0	TCT	odd	11455	1445.4908290743183
+13 features (pipeline)	100.0	TCT	even	8847	1205.0797008359032
+13 features (pipeline)	200.0	TCT	even	8847	1202.901793537132
+13 features (pipeline)	500.0	TCT	even	8847	1200.4921082594365
+13 features (pipeline)	1000.0	TCT	even	8847	1199.3562447234137
+13 features (pipeline)	2000.0	TCT	even	8847	1199.0726294349533
+13 features (pipeline)	5000.0	TCT	even	8847	1199.7523724960433
+13 features (pipeline)	10000.0	TCT	even	8847	1200.5447178930754
++ timing, 10 kb	100.0	TCT	odd	11455	1448.8130127543895
++ timing, 10 kb	200.0	TCT	odd	11455	1444.4656748437715
++ timing, 10 kb	500.0	TCT	odd	11455	1440.8631196657166
++ timing, 10 kb	1000.0	TCT	odd	11455	1440.4051607268389
++ timing, 10 kb	2000.0	TCT	odd	11455	1441.5743789478609
++ timing, 10 kb	5000.0	TCT	odd	11455	1443.9924168080172
++ timing, 10 kb	10000.0	TCT	odd	11455	1445.4906686643471
++ timing, 10 kb	100.0	TCT	even	8847	1205.4346951843386
++ timing, 10 kb	200.0	TCT	even	8847	1203.0842208392742
++ timing, 10 kb	500.0	TCT	even	8847	1200.5445730476285
++ timing, 10 kb	1000.0	TCT	even	8847	1199.3611881257705
++ timing, 10 kb	2000.0	TCT	even	8847	1199.0639758568764
++ timing, 10 kb	5000.0	TCT	even	8847	1199.7495318673218
++ timing, 10 kb	10000.0	TCT	even	8847	1200.5455471629007
++ timing, 10 kb and 1 Mb	100.0	TCT	odd	11455	1448.6666382272597
++ timing, 10 kb and 1 Mb	200.0	TCT	odd	11455	1444.373424732707
++ timing, 10 kb and 1 Mb	500.0	TCT	odd	11455	1440.813085425314
++ timing, 10 kb and 1 Mb	1000.0	TCT	odd	11455	1440.372386646237
++ timing, 10 kb and 1 Mb	2000.0	TCT	odd	11455	1441.553817689906
++ timing, 10 kb and 1 Mb	5000.0	TCT	odd	11455	1443.9842167414554
++ timing, 10 kb and 1 Mb	10000.0	TCT	odd	11455	1445.4876792104494
++ timing, 10 kb and 1 Mb	100.0	TCT	even	8847	1205.372137523417
++ timing, 10 kb and 1 Mb	200.0	TCT	even	8847	1203.0242819804039
++ timing, 10 kb and 1 Mb	500.0	TCT	even	8847	1200.4894628028226
++ timing, 10 kb and 1 Mb	1000.0	TCT	even	8847	1199.31138847941
++ timing, 10 kb and 1 Mb	2000.0	TCT	even	8847	1199.0297670090927
++ timing, 10 kb and 1 Mb	5000.0	TCT	even	8847	1199.740561112954
++ timing, 10 kb and 1 Mb	10000.0	TCT	even	8847	1200.5459310693218

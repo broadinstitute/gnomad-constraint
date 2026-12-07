@@ -663,13 +663,15 @@ def overlap(comp: str) -> None:
     out = pd.DataFrame({r: m[f"z_{r}"].abs() > RUNS[r][1] for r in runs})
     sign = pd.DataFrame({r: np.sign(m[f"z_{r}"]).where(out[r]) for r in runs})
     m["combo"] = out.apply(lambda row: tuple(r for r in runs if row[r]), axis=1)
-    # A gene's side is its direction in the v4.1.3 runs that call it an outlier, which
-    # never disagree, or in v2.1.1 for the genes only v2.1.1 calls. 8 genes have the
-    # other direction in v2.1.1 (numbers.json).
+    # A gene's side is its direction in the v4.1.3 runs that call it an outlier, or in
+    # v2.1.1 for the genes only v2.1.1 calls. rr can push a gene into the other tail
+    # (PLEC: an excess without rr, a deficit with ridge); such genes take their
+    # direction without rr and are listed in numbers.json, as are the genes with the
+    # other direction in v2.1.1.
     new = sign[runs[1:]]
-    if ((new.min(axis=1) < 0) & (new.max(axis=1) > 0)).any():
-        raise ValueError("The v4.1.3 runs disagree on an outlier's direction.")
-    direction = new.mean(axis=1).fillna(sign[runs[0]])
+    disagree = (new.min(axis=1) < 0) & (new.max(axis=1) > 0)
+    direction = new.mean(axis=1).where(~disagree, new[runs[1]]).fillna(sign[runs[0]])
+    differs = m.loc[disagree, "gene"].tolist()
     m["side"] = np.where(direction < 0, "deficit", "excess")
     flipped = m.loc[sign[runs[0]] * direction < 0, "gene"].tolist()
     none = CATS[5][0]
@@ -689,6 +691,7 @@ def overlap(comp: str) -> None:
     }
     num[f"not shown: {runs[0]} only"] = counts(hidden)
     num[f"other direction in {runs[0]}"] = flipped
+    num["direction differs between the v4.1.3 runs"] = differs
     unflagged = m[m.cat == none]
     num["without a flag"] = {
         "+".join(c): {
