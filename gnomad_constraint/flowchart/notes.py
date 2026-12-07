@@ -1012,10 +1012,12 @@ NOTES = {
             ],
             "notes": [
                 (
-                    "With ``--apply-regional-rr``, this output and every later"
-                    " ``constraint_metrics.py`` output get an ``rr`` path post-fix"
-                    " (``rr_gnocchi`` with ``--gnocchi-rr``), so they sit beside the ones"
-                    " without rr. rr scales the calibrated expected count, not the"
+                    "With ``--apply-regional-rr``, this output and the later"
+                    " ``constraint_metrics.py`` outputs through the metrics get an"
+                    " ``rr`` path post-fix, so they sit beside the ones without rr. The"
+                    " release Table and TSVs keep their standard names; with"
+                    " ``--gnocchi-rr`` every output, the release included, gets"
+                    " ``rr_gnocchi``. rr scales the calibrated expected count, not the"
                     " mutation rate inside the plateau model."
                 ),
                 (
