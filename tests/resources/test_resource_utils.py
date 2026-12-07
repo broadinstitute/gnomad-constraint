@@ -745,7 +745,8 @@ class TestGetConstraintResources:
         Regression test: they kept the paths of the Tables without rr, so keeping both
         meant rerunning the per-variant expected Table, which rr doesn't change, under
         a new post-fix. Every other output, and the per-variant expected Table the
-        aggregate step reads, keep their paths.
+        aggregate step reads, keep their paths, and the later steps read the rr
+        Tables, including the pre-rank metrics --skip-pre-rank-metrics wires in.
         """
         kwargs = {
             "version": "4.1.1",
@@ -772,6 +773,20 @@ class TestGetConstraintResources:
                 ), name
             else:
                 assert outputs == paths(without_rr[name], "output_resources"), name
+        # Every Table a later step of an rr run reads from a constraint_metrics.py step
+        # has the rr post-fix, including the pre-rank metrics that
+        # --skip-pre-rank-metrics wires in by hand; other inputs are shared.
+        for name in self.RR_STEPS[1:]:
+            inputs = with_rr[name].input_resources
+            assert set(inputs) == set(without_rr[name].input_resources), name
+            for source, resources in inputs.items():
+                rr_paths = [_path(r) for r in resources]
+                plain = [_path(r) for r in without_rr[name].input_resources[source]]
+                if source.startswith("constraint_metrics.py"):
+                    assert all(".rr." in p for p in rr_paths), (name, source)
+                    assert set(rr_paths).isdisjoint(plain), (name, source)
+                else:
+                    assert rr_paths == plain, (name, source)
         step = "expected_counts.py --apply-models-per-variant"
         assert [
             _path(r)

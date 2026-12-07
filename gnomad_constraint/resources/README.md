@@ -410,12 +410,13 @@ tuple. Produced by `--aggregate-per-variant-expected`.
 ### Globals
 Identical pipeline-parameter globals as `per_variant_expected.ht`. With
 `--apply-regional-rr`, also `regional_rr_globals`, a copy of the rr Table's
-`rr_globals`: `ridge_penalty: float64` (ridge penalty of the rr models),
-`normalization_factors: dict<str, float64>` (per-context factor rr was divided by),
-`per_variant_apply_models_globals: struct` (the `apply_models_globals` of the
-per-variant expected Table rr was normalized on) and `per_variant_row_count: int64`
-(that Table's row count); `--apply-regional-rr` stops with an error if either differs
-from the per-variant expected Table being aggregated.
+`rr_globals`, which includes `ridge_penalty: float64` (ridge penalty of the rr
+models), `normalization_factors: dict<str, float64>` (per-context factor rr was
+divided by; empty when it wasn't normalized), `per_variant_apply_models_globals:
+struct` (the `apply_models_globals` of the per-variant expected Table rr was
+normalized on) and `per_variant_row_count: int64` (that Table's row count);
+`--apply-regional-rr` stops with an error if either differs from the per-variant
+expected Table being aggregated.
 
 ### Rows
 - `annotation, modifier, gene, gene_id, transcript, canonical, mane_select` — key.
@@ -637,9 +638,9 @@ Public-release flattened constraint table. One row per
 - `loeuf_percentile_thresholds: struct{percentile, decile, sextile}` — LOEUF
   upper-bound thresholds at each granularity (copied from
   `percentile_thresholds.lof` in §10).
-- `regional_rr_params: struct{ridge_penalty, normalization_factors}` — only when the
-  expected counts were adjusted with `--apply-regional-rr`; `regional_rr_globals`
-  (§7) without `per_variant_apply_models_globals` and `per_variant_row_count`.
+- `regional_rr_params: struct` — only when the expected counts were adjusted with
+  `--apply-regional-rr`; `regional_rr_globals` (§7) without
+  `per_variant_apply_models_globals` and `per_variant_row_count`.
 
 ### Rows
 Key + GENCODE annotations + per-group structs:
