@@ -215,6 +215,24 @@ class TestCreateRrSiteFeaturesHt:
             gene_flags_version="4.1.2",
         )
 
+    def test_dnm_cohorts_are_recorded(self) -> None:
+        """
+        Test that the DNM Table's cohorts are recorded with how the sites were chosen.
+
+        They're carried to the rr Table and the release, so the release says which
+        DNMs trained rr. The DNM Table's other globals aren't.
+        """
+        cohorts = {"asd": "gs://bucket/asd.txt", "chd": "gs://bucket/chd.txt"}
+        ht = create_rr_site_features_ht(
+            self._preprocessed_ht(None),
+            self._dnm_ht().annotate_globals(dnm_cohorts=cohorts, other=1),
+            self._features_ht(),
+            1.0,
+            0,
+        )
+        assert hl.eval(ht.rr_training_sites.dnm_cohorts) == cohorts
+        assert list(ht.globals) == ["rr_training_sites"]
+
     def test_sites(self) -> None:
         """
         Test the DNM and background sites.
@@ -239,6 +257,7 @@ class TestCreateRrSiteFeaturesHt:
                 exome_coverage_metric="AN_percent",
                 high_cov_cutoff=90,
                 upper_cov_cutoff=None,
+                dnm_cohorts=None,
             )
         )
         assert list(ht.key) == ["locus"]

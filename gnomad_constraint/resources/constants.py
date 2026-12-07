@@ -363,8 +363,8 @@ Ridge penalty used when ``--tune-rr-penalty`` has no held-out sites to score.
 The penalty the tuning chose on the v4.1.3 training set (438,204 sites), inside
 ``RR_RIDGE_PENALTIES``. In a ``--test`` run only chr20 has features (chrX and chrY
 have none), so there is no other chromosome to hold out. When ``--rr-penalties``
-has a single value, such as 0 for Gnocchi's unpenalized fit, that value is used
-instead.
+has a single value, or with ``--gnocchi-rr`` (which fits without a penalty, 0), that
+value is used instead.
 """
 
 RR_GNOCCHI_POST_FIX = "gnocchi"
