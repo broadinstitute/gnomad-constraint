@@ -675,8 +675,9 @@ if __name__ == "__main__":
             f" or Gnocchi's selection from the --screen-rr-features output, with"
             f" {RR_BONFERRONI_CUTOFF!r} for its Bonferroni cutoff or a p-value cutoff"
             " such as 1e-2; only the smallest selected scale of each feature is kept."
-            " To fit the selected features without a penalty, as Gnocchi did, also"
-            " pass --rr-penalties 0. Default is"
+            " These write to the default run's rr Tables. For Gnocchi's recipe (its"
+            " Bonferroni selection, no penalty, and unnormalized rr, in its own"
+            " Tables), use --gnocchi-rr instead. Default is"
             f" {RR_FEATURE_SELECTION_ALL!r}."
         ),
         type=rr_feature_selection_arg,

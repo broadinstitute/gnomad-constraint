@@ -68,9 +68,9 @@ def create_rr_site_features_ht(
     and background sites ``y`` = 0, and every site gets the features of the 1kb
     window containing it.
     With ``gene_flags_ht``, sites in genes with a QC gene flag are left out
-    (:func:`remove_qc_flagged_genes`). The settings that chose the sites are
-    recorded in an ``rr_training_sites`` global, which the later rr steps carry
-    to the rr Table and the release.
+    (:func:`remove_qc_flagged_genes`). The settings that chose the sites, and the
+    DNM cohorts, are recorded in an ``rr_training_sites`` global, which the later rr
+    steps carry to the rr Table and the release.
 
     Each DNM variant is one row, however many DNMs were reported there, since the DNM
     Table can't tell a recurrent DNM from one reported by two cohorts.
@@ -83,7 +83,8 @@ def create_rr_site_features_ht(
         ``filters``, ``exomes_coverage``, a ``build_models_globals`` global with
         ``high_cov_cutoff`` and ``upper_cov_cutoff``, and an
         ``apply_models_globals`` global with ``exome_coverage_metric``.
-    :param dnm_ht: DNM Table keyed by ``locus`` and ``alleles``.
+    :param dnm_ht: DNM Table keyed by ``locus`` and ``alleles``, with a
+        ``dnm_cohorts`` global (each cohort's source) if its import recorded one.
     :param features_ht: Genomic feature Table keyed by ``interval``.
     :param background_fraction: Fraction of non-mutated sites to sample.
     :param seed: Random seed used for sampling.
@@ -95,8 +96,9 @@ def create_rr_site_features_ht(
     :return: Site features Table keyed by ``locus`` with ``alleles``, ``context``,
         ``y``, and ``GENOMIC_FEATURE_COLUMNS``, and an ``rr_training_sites`` global
         with ``background_fraction``, ``background_seed``,
-        ``qc_flagged_gene_filter``, ``gene_flags_version``, and the coverage range
-        (``exome_coverage_metric``, ``high_cov_cutoff``, ``upper_cov_cutoff``).
+        ``qc_flagged_gene_filter``, ``gene_flags_version``, the coverage range
+        (``exome_coverage_metric``, ``high_cov_cutoff``, ``upper_cov_cutoff``), and
+        ``dnm_cohorts`` (``dnm_ht``'s, or missing if it has none).
     """
     if "exome_coverage_metric" not in preprocessed_ht.apply_models_globals:
         raise ValueError(
@@ -151,6 +153,12 @@ def create_rr_site_features_ht(
             high_cov_cutoff=preprocessed_globals.build_models_globals.high_cov_cutoff,
             upper_cov_cutoff=(
                 preprocessed_globals.build_models_globals.upper_cov_cutoff
+            ),
+            # Which DNMs trained rr, for the release.
+            dnm_cohorts=(
+                dnm_ht.index_globals().dnm_cohorts
+                if "dnm_cohorts" in dnm_ht.globals
+                else hl.missing(hl.tdict(hl.tstr, hl.tstr))
             ),
         )
     )
@@ -263,7 +271,9 @@ def select_rr_features(screen_ht: hl.Table, cutoff: str) -> Dict[str, List[str]]
     if not selected:
         raise ValueError(
             f"No context has a feature selected by the {cutoff} cutoff, so there would"
-            " be no rr models. Use a looser --rr-feature-selection."
+            " be no rr models. Use a looser --rr-feature-selection (--gnocchi-rr"
+            " always uses the Bonferroni cutoff, so pass --rr-feature-selection"
+            " instead of it)."
         )
 
     return selected
@@ -374,9 +384,10 @@ def compute_rr_ht(
     if not (models.contexts - set(non_converged)) & set(RR_CONTEXTS):
         raise ValueError(
             "No context has a converged rr model, so rr would be missing in every"
-            " window and --apply-regional-rr would change nothing. Rerun"
-            " expected_models.py --train-rr-models, with a ridge penalty if the"
-            " unpenalized fits separate the labels."
+            " window and --apply-regional-rr would change nothing. If the"
+            " unpenalized fits separate the labels, rerun expected_models.py"
+            " --tune-rr-penalty with positive --rr-penalties (not --gnocchi-rr,"
+            " which fits without a penalty), then --train-rr-models."
         )
     ht = features_ht.select(
         adj_r=regional_mutation_rate_expr(

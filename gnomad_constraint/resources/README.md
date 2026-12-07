@@ -832,6 +832,9 @@ variant is one row, however many DNMs were reported there.
   - `exome_coverage_metric: str`, `high_cov_cutoff: int32`,
     `upper_cov_cutoff: int32` — the coverage range of the sites, from the
     preprocessed Table's globals.
+  - `dnm_cohorts: dict<str, str>` — the DNM cohorts the sites came from, and each
+    one's source file, from the DNM Table's `dnm_cohorts` global (§14); missing if
+    the DNM Table doesn't record them.
 - `rr_genomic_features_globals: struct`, `rr_genomic_features_row_count: int32` —
   the globals and row count of the genomic features (§15) the sites were
   annotated from. `--create-rr-training-set` and `--compute-rr` stop with an error
@@ -1048,8 +1051,9 @@ is defined.
   `RR_CONTEXT_FEATURES`; `--create-rr-training-set` raises an error if they
   differ, rather than leave the features not screened unselected.
 - `check_separation: bool` — False: like Gnocchi's screen, it doesn't check for a
-  feature that separates the labels, whose fit then stops with a large standard
-  error and a p-value near 1 at the default tolerance.
+  feature that separates the labels. Its fit then usually stops with a large
+  standard error and a p-value close to 1 at the default tolerance, but the p-value
+  can be small enough to select the feature.
 - `rr_site_features_globals: struct`, `rr_site_features_row_count: int32` — the
   globals (`rr_training_sites`) and row count of the site features (§16) screened;
   `--create-rr-training-set` raises an error if the site features differ, since
