@@ -179,15 +179,43 @@ class TestCheckRrSiteFeaturesHt:
         the new features with no error.
         """
         features_ht = hl.utils.range_table(5)
+        dnm_ht = hl.utils.range_table(4).annotate_globals(dnm_cohorts={"a": "x"})
         site_ht = hl.utils.range_table(3).annotate_globals(
             rr_genomic_features_globals=features_ht.index_globals(),
             rr_genomic_features_row_count=features_ht.count(),
+            rr_dnm_globals=dnm_ht.index_globals(),
+            rr_dnm_row_count=dnm_ht.count(),
         )
-        check_rr_site_features_ht(site_ht, features_ht)
+        check_rr_site_features_ht(site_ht, features_ht, dnm_ht)
         with pytest.raises(ValueError, match="Rerun --create-rr-site-features"):
-            check_rr_site_features_ht(site_ht, hl.utils.range_table(6))
+            check_rr_site_features_ht(site_ht, hl.utils.range_table(6), dnm_ht)
         with pytest.raises(ValueError, match="doesn't record"):
-            check_rr_site_features_ht(hl.utils.range_table(3), features_ht)
+            check_rr_site_features_ht(hl.utils.range_table(3), features_ht, dnm_ht)
+
+    @pytest.mark.parametrize("change", ["rows", "cohorts"])
+    def test_site_features_of_other_dnms(self, change: str) -> None:
+        """
+        Test that site features made from DNMs re-imported since are rejected.
+
+        DNMs re-imported from other cohorts, with more rows or the same number of
+        rows from other sources, without rerunning the rr steps, would leave rr
+        trained on the old DNMs with no error.
+        """
+        features_ht = hl.utils.range_table(5)
+        dnm_ht = hl.utils.range_table(4).annotate_globals(dnm_cohorts={"a": "x"})
+        site_ht = hl.utils.range_table(3).annotate_globals(
+            rr_genomic_features_globals=features_ht.index_globals(),
+            rr_genomic_features_row_count=features_ht.count(),
+            rr_dnm_globals=dnm_ht.index_globals(),
+            rr_dnm_row_count=dnm_ht.count(),
+        )
+        new_dnm_ht = (
+            hl.utils.range_table(8).annotate_globals(dnm_cohorts={"a": "x"})
+            if change == "rows"
+            else dnm_ht.annotate_globals(dnm_cohorts={"a": "x", "b": "y"})
+        )
+        with pytest.raises(ValueError, match="Rerun --create-rr-site-features"):
+            check_rr_site_features_ht(site_ht, features_ht, new_dnm_ht)
 
 
 class TestCheckRrTrainingHt:
@@ -930,9 +958,12 @@ class TestScriptResources:
             )
         ]
         features_ht = res.genomic_features_ht.ht.return_value
+        dnm_ht = res.dnm_ht.ht.return_value
         site_ht.annotate_globals.assert_called_once_with(
             rr_genomic_features_globals=features_ht.index_globals.return_value,
             rr_genomic_features_row_count=features_ht.count.return_value,
+            rr_dnm_globals=dnm_ht.index_globals.return_value,
+            rr_dnm_row_count=dnm_ht.count.return_value,
         )
         recorded = site_ht.annotate_globals.return_value
         coalesced = recorded.checkpoint.return_value.naive_coalesce
@@ -994,7 +1025,16 @@ class TestScriptResources:
         res = resources.create_rr_training_set
         site_ht = res.rr_site_features_ht.ht.return_value
         selected_all = selection == "all"
-        assert site_checks == [((site_ht, res.genomic_features_ht.ht.return_value), {})]
+        assert site_checks == [
+            (
+                (
+                    site_ht,
+                    res.genomic_features_ht.ht.return_value,
+                    res.dnm_ht.ht.return_value,
+                ),
+                {},
+            )
+        ]
         assert order == (
             ["site", "prepare"]
             if selected_all
@@ -1221,7 +1261,16 @@ class TestScriptResources:
         site_ht = res.rr_site_features_ht.ht.return_value
         training_ht = res.rr_training_ht.ht.return_value
         assert order == ["site", "training", "models", "compute"]
-        assert site_checks == [((site_ht, res.genomic_features_ht.ht.return_value), {})]
+        assert site_checks == [
+            (
+                (
+                    site_ht,
+                    res.genomic_features_ht.ht.return_value,
+                    res.dnm_ht.ht.return_value,
+                ),
+                {},
+            )
+        ]
         assert training_checks == [((training_ht, site_ht), {})]
         assert model_checks == [
             (

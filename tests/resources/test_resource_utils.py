@@ -924,7 +924,10 @@ class TestGetConstraintResourcesRrSteps:
         """
         resources = get_constraint_resources("4.1.1", overwrite=False, test=True)
         sites = resources.create_rr_site_features
-        assert sites.dnm_ht.path == resources.import_dnms.dnm_ht.path
+        # The training set and --compute-rr read the DNMs only to check the site
+        # features are of them.
+        for step in [sites, resources.create_rr_training_set, resources.compute_rr]:
+            assert step.dnm_ht.path == resources.import_dnms.dnm_ht.path
         # The training set reads the genomic features only to check the site
         # features are of them.
         for step in [sites, resources.create_rr_training_set, resources.compute_rr]:
