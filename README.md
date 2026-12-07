@@ -154,7 +154,7 @@ slope against gnomAD was 0.15, where 1 is the right strength and above 1 too wea
 earlier per-site penalty of 0.3, about as strong as the current 2000. The likely reason is saturation: about half the possible CpG
 synonymous variants are already seen in gnomAD, so their counts can't rise much in
 more mutable windows. A strength per context class, set on gnomAD, or no rr in CpG
-contexts, is still to be settled before a release applies rr. Gnocchi instead picked features with
+contexts, is left for a follow-up. Gnocchi instead picked features with
 a univariate screen and fit them without a penalty. To fit rr that way, run
 `--screen-rr-features`, then pass `--gnocchi-rr` to `--create-rr-training-set`,
 `--tune-rr-penalty` and `--train-rr-models`, to `expected_counts.py --compute-rr`,
