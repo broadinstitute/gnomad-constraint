@@ -581,6 +581,7 @@ def get_dnm_sources() -> Dict[str, Union[str, TableResource]]:
         - ``ofc_2020``: orofacial cleft DNMs, with GRCh38 positions.
         - ``chd_2017``: congenital heart disease DNMs, GRCh37.
         - ``ee_2014``: epileptic encephalopathy DNMs, GRCh37.
+        - ``cdh_2021``: congenital diaphragmatic hernia DNMs, GRCh37.
 
     Each cohort is read and keyed by its entry in
     :data:`gnomad_constraint.utils.import_data.DNM_COHORT_FORMATS`.
@@ -606,6 +607,10 @@ def get_dnm_sources() -> Dict[str, Union[str, TableResource]]:
         "ee_2014": (
             "gs://regional_missense_constraint/resources/GRCh37/reference_data/"
             "EE_2014_denovos.txt"
+        ),
+        "cdh_2021": (
+            "gs://regional_missense_constraint/resources/GRCh37/reference_data/"
+            "CDH_2021_denovos.txt"
         ),
     }
 

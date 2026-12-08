@@ -779,6 +779,7 @@ De novo mutation (DNM) sites from the cohorts in
 - Orofacial cleft (2020), with GRCh38 positions.
 - Congenital heart disease (2017), lifted over from GRCh37.
 - Epileptic encephalopathy (2014), lifted over from GRCh37.
+- Congenital diaphragmatic hernia (2021), lifted over from GRCh37.
 
 Produced by `--import-dnms`. Each cohort's file is keyed by GRCh38 variant with its
 own `format_*` function ([`DNM_COHORT_FORMATS`](../utils/import_data.py)), which
