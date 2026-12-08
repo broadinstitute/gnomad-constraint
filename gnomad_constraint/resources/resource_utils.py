@@ -721,7 +721,8 @@ def get_constraint_resources(
         ``--aggregate-per-variant-expected`` output. Default is False.
     :param apply_regional_rr: Whether the constraint metrics steps use the regional
         rr. ``--aggregate-per-variant-expected`` then applies the rr Table, which
-        becomes one of its inputs, and the outputs from that step through
+        becomes one of its inputs, as do the rr models it checks rr was computed
+        from, and the outputs from that step through
         ``--compute-constraint-metrics`` get an ``rr`` path post-fix, so they don't
         replace the Tables without rr. The release Table and TSVs keep their
         standard names. Can't be combined with ``use_aggregated_expected``. Default
@@ -945,11 +946,15 @@ def get_constraint_resources(
             )
         },
         pipeline_input_steps=[apply_models_per_variant],
+        # The rr models are read only to check rr was computed from them.
         add_input_resources=(
             {
                 "expected_counts.py --compute-rr": {
                     "regional_rr_ht": get_regional_rr_ht(**rr_params)
-                }
+                },
+                "expected_models.py --train-rr-models": {
+                    "rr_models_ht": get_rr_models_ht(**rr_model_params)
+                },
             }
             if apply_regional_rr
             else None

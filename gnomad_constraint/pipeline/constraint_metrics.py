@@ -21,6 +21,7 @@ import hail as hl
 from gnomad.utils.constraint import explode_downsamplings_oe
 
 import gnomad_constraint.resources.resource_utils as constraint_res
+from gnomad_constraint.pipeline.expected_models import check_rr_input_record
 from gnomad_constraint.resources.constants import (
     CURRENT_VERSION,
     RELEASE_KEY_ORDER,
@@ -204,6 +205,14 @@ def main(args: argparse.Namespace) -> None:
             if args.apply_regional_rr:
                 regional_rr_ht = res.regional_rr_ht.ht()
                 check_regional_rr_input(ht, regional_rr_ht)
+                # rr must also be of the current models, or a --train-rr-models
+                # rerun without --compute-rr would apply the old rr.
+                check_rr_input_record(
+                    regional_rr_ht,
+                    res.rr_models_ht.ht(),
+                    "rr_models",
+                    "expected_counts.py --compute-rr",
+                )
             ht = aggregate_per_variant_expected_ht(ht, regional_rr_ht=regional_rr_ht)
             ht.write(res.apply_ht.path, overwrite=overwrite)
             hl._set_flags(use_new_shuffle=None)

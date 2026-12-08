@@ -123,9 +123,10 @@ class TestCreateRrSiteFeaturesHt:
         10 and 20 are synonymous DNMs, 20 also in exomes; 10 has a second
         synonymous allele absent from exomes. 30 has two synonymous alleles absent
         from exomes, 40 is in exomes and passes, 50 is in exomes as AC0, 60 is
-        missense, and 70 is absent from exomes. The sites have different contexts,
-        so a context mix-up shows. 80 (a DNM) and 90 are below the high coverage
-        cutoff of 90, 100 has no coverage, and 110 has coverage 100.
+        missense, and 70 has one synonymous allele absent from exomes and one in
+        exomes. The sites have different contexts, so a context mix-up shows. 80 (a
+        DNM) and 90 are below the high coverage cutoff of 90, 100 has no coverage,
+        and 110 has coverage 100.
         """
         rows = [
             (10, ["A", "G"], "AAA", "synonymous_variant", None, 95),
@@ -137,6 +138,9 @@ class TestCreateRrSiteFeaturesHt:
             (50, ["A", "G"], "AAA", "synonymous_variant", {"AC0"}, 95),
             (60, ["C", "T"], "ACG", "missense_variant", None, 95),
             (70, ["A", "G"], "TAC", "synonymous_variant", None, 95),
+            # A second allele at 70 that is in exomes: 70 must stay a background
+            # site through the allele that is absent.
+            (70, ["A", "C"], "TAC", "synonymous_variant", set(), 95),
             (80, ["A", "G"], "AAA", "synonymous_variant", None, 50),
             (90, ["A", "G"], "AAA", "synonymous_variant", None, 89),
             (100, ["A", "G"], "AAA", "synonymous_variant", None, None),

@@ -241,6 +241,12 @@ def main(args: argparse.Namespace) -> None:
                 # Gnocchi's rr wasn't normalized.
                 normalize=not (args.skip_rr_normalization or args.gnocchi_rr),
             )
+            # --apply-regional-rr checks rr is of the current models, so a
+            # --train-rr-models rerun without --compute-rr can't apply the old rr.
+            ht = ht.annotate_globals(
+                rr_models_globals=models_ht.index_globals(),
+                rr_models_row_count=models_ht.count(),
+            )
             ht.write(res.regional_rr_ht.path, overwrite=overwrite)
             logger.info("Done computing rr.")
 

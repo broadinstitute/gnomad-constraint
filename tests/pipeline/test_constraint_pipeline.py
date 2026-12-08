@@ -801,6 +801,8 @@ class TestScriptResources:
         Regression test: no test ran this part of ``main``, so the suite still passed
         with the check removed and the rr Table no longer passed to
         ``aggregate_per_variant_expected_ht``, which would write unscaled counts.
+        Also guards against applying rr computed from models that ``--train-rr-models``
+        has since replaced: the rr Table's record of its models is checked too.
         """
         parse_args = argparse.ArgumentParser.parse_args
         parsers = []
@@ -818,6 +820,7 @@ class TestScriptResources:
 
         resources = mock.MagicMock()
         checks = []
+        record_checks = []
         aggregates = []
 
         def aggregate(ht: Any, **kwargs: Any) -> mock.MagicMock:
@@ -831,6 +834,11 @@ class TestScriptResources:
             constraint_metrics, "check_regional_rr_input", lambda *a: checks.append(a)
         )
         monkeypatch.setattr(
+            constraint_metrics,
+            "check_rr_input_record",
+            lambda *a: record_checks.append(a),
+        )
+        monkeypatch.setattr(
             constraint_metrics, "aggregate_per_variant_expected_ht", aggregate
         )
         monkeypatch.setattr(hl, "_set_flags", lambda **kwargs: None)
@@ -840,6 +848,18 @@ class TestScriptResources:
         per_variant_ht = res.per_variant_apply_ht.ht.return_value
         rr_ht = res.regional_rr_ht.ht.return_value if apply_regional_rr else None
         assert checks == ([(per_variant_ht, rr_ht)] if apply_regional_rr else [])
+        assert record_checks == (
+            [
+                (
+                    rr_ht,
+                    res.rr_models_ht.ht.return_value,
+                    "rr_models",
+                    "expected_counts.py --compute-rr",
+                )
+            ]
+            if apply_regional_rr
+            else []
+        )
         assert aggregates == [(per_variant_ht, {"regional_rr_ht": rr_ht})]
 
     def test_gnocchi_rr_needs_apply_regional_rr(
@@ -1232,7 +1252,8 @@ class TestScriptResources:
         normalized unless ``--skip-rr-normalization`` or ``--gnocchi-rr`` is given.
         Before that, the site features are checked against the genomic features, the
         training set against the site features, and the models against the training
-        set.
+        set. The rr Table records the models' globals and row count, which
+        ``--apply-regional-rr`` checks.
         """
         calls = []
         site_checks = []
@@ -1293,7 +1314,14 @@ class TestScriptResources:
                 {"normalize": normalize},
             )
         ]
-        rr_ht.write.assert_called_once_with(res.regional_rr_ht.path, overwrite=False)
+        models_ht = res.rr_models_ht.ht.return_value
+        rr_ht.annotate_globals.assert_called_once_with(
+            rr_models_globals=models_ht.index_globals.return_value,
+            rr_models_row_count=models_ht.count.return_value,
+        )
+        rr_ht.annotate_globals.return_value.write.assert_called_once_with(
+            res.regional_rr_ht.path, overwrite=False
+        )
 
     @pytest.mark.parametrize("script", SCRIPTS)
     def test_reads_only_its_own_options(

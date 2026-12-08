@@ -437,7 +437,8 @@ was selected or the fit had too few usable sites, or whose model
 didn't converge, which get rr 1), `per_variant_apply_models_globals: struct` (the `apply_models_globals` of the
 per-variant expected Table rr was normalized on) and `per_variant_row_count: int64`
 (that Table's row count); `--apply-regional-rr` stops with an error if either differs
-from the per-variant expected Table being aggregated.
+from the per-variant expected Table being aggregated, or if the rr models changed
+after rr was computed from them (§20).
 
 ### Rows
 - `annotation, modifier, gene, gene_id, transcript, canonical, mane_select` — key.
@@ -1021,6 +1022,10 @@ would then be missing in every window and applying it would change nothing.
   - `per_variant_apply_models_globals: struct` — the `apply_models_globals` of the
     per-variant expected Table rr was normalized on (see §7).
   - `per_variant_row_count: int64` — that Table's row count (see §7).
+- `rr_models_globals: struct`, `rr_models_row_count: int32` — the globals and row
+  count of the rr models Table (§19) rr was computed from. `--apply-regional-rr`
+  stops with an error if the models differ, since they were then retrained after rr.
+  Not copied to the aggregated Table or the release.
 
 ### Rows
 - `interval: interval<locus<GRCh38>>` — 1kb window, as in
