@@ -39,11 +39,10 @@ from gnomad_constraint.utils.constraint import (
     prepare_ht_for_constraint_calculations,
 )
 from gnomad_constraint.utils.import_data import (
+    DNM_COHORT_FORMATS,
     check_unique_windows,
     combine_dnm_cohorts,
-    format_dnm_cohort,
     format_genomic_features,
-    get_dnm_import_args,
     get_genomic_feature_import_args,
 )
 
@@ -118,9 +117,10 @@ def main(args: argparse.Namespace) -> None:
             cohort_sources = {}
             for cohort in constraint_res.get_dnm_cohort_resources():
                 path = getattr(res, cohort)
-                ht = hl.import_table(path, **get_dnm_import_args(cohort))
+                cohort_format = DNM_COHORT_FORMATS[cohort]
+                ht = hl.import_table(path, **cohort_format.import_args)
                 cohort_sources[cohort] = path
-                cohort_hts[cohort] = format_dnm_cohort(cohort, ht)
+                cohort_hts[cohort] = cohort_format.format_dnms(ht)
             ht = combine_dnm_cohorts(cohort_hts, cohort_sources).checkpoint(
                 res.dnm_ht.path, overwrite=overwrite
             )

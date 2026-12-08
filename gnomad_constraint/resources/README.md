@@ -726,9 +726,10 @@ De novo mutation (DNM) sites from the cohorts in
 
 - Satterstrom 2026 ASD and DDD (GRCh38).
 
-Produced by `--import-dnms` with [`format_dnm_cohort`](../utils/import_data.py),
-which lifts any GRCh37 cohort over to GRCh38, and
-[`combine_dnm_cohorts`](../utils/import_data.py). Each variant has one row, however
+Produced by `--import-dnms`. Each cohort's file is keyed by GRCh38 variant with its
+own `format_*` function ([`DNM_COHORT_FORMATS`](../utils/import_data.py)), which
+lifts a GRCh37 cohort over with `lift_grch37_dnms`, and the cohorts are combined
+with [`combine_dnm_cohorts`](../utils/import_data.py). Each variant has one row, however
 many cohorts or individuals report it. Indels and alleles that don't match the
 reference are kept; they are removed when the DNMs are joined to
 `annotated_context.ht`.

@@ -19,6 +19,7 @@ from gnomad.resources.resource_utils import ExpressionResource, TableResource
 import gnomad_constraint.pipeline as pipeline
 import gnomad_constraint.resources.resource_utils as constraint_res
 import gnomad_constraint.utils.constraint as constraint_utils
+import gnomad_constraint.utils.import_data as import_data_utils
 from gnomad_constraint.pipeline.constraint_metrics import (
     check_constraint_group_input,
     get_release_downsamplings,
@@ -448,6 +449,51 @@ class TestScriptResources:
         _run_script(monkeypatch, "prepare_data", flags)
 
         assert calls[0]["skip_coverage_model"] == skip_coverage_model
+
+    def test_import_dnms(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """
+        Test that ``prepare_data.py --import-dnms`` reads and formats every DNM cohort.
+
+        Each cohort's file is read from its own input path with its own import
+        arguments and formatted with its own function, and the cohorts are combined
+        with the paths they were read from as their sources.
+        """
+        paths = {
+            c: f"gs://bucket/{c}.txt" for c in constraint_res.get_dnm_cohort_resources()
+        }
+        resources = mock.MagicMock()
+        for cohort, path in paths.items():
+            setattr(resources.import_dnms, cohort, path)
+        monkeypatch.setattr(
+            constraint_res, "get_constraint_resources", lambda *a, **k: resources
+        )
+        reads = {}
+
+        def import_table(path: str, **kwargs: Any) -> str:
+            reads[path] = kwargs
+            return f"read {path}"
+
+        monkeypatch.setattr(hl, "import_table", import_table)
+        formats = {
+            cohort: import_data_utils.DnmCohortFormat(
+                lambda ht, cohort=cohort: (cohort, ht), {"args of": cohort}
+            )
+            for cohort in paths
+        }
+        monkeypatch.setattr(import_data_utils, "DNM_COHORT_FORMATS", formats)
+        combined = []
+
+        def combine(cohort_hts: Dict[str, Any], cohort_sources: Dict[str, str]) -> None:
+            combined.append((cohort_hts, cohort_sources))
+            raise _StopRun
+
+        monkeypatch.setattr(import_data_utils, "combine_dnm_cohorts", combine)
+        _run_script(monkeypatch, "prepare_data", ["--import-dnms"])
+
+        assert reads == {path: {"args of": c} for c, path in paths.items()}
+        assert combined == [
+            ({c: (c, f"read {path}") for c, path in paths.items()}, paths)
+        ]
 
     @pytest.mark.parametrize("script", SCRIPTS)
     def test_reads_only_its_own_options(

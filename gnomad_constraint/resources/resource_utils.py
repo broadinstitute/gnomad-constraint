@@ -571,8 +571,8 @@ def get_dnm_cohort_resources() -> Dict[str, str]:
         - ``satterstrom_2026_asd``, ``satterstrom_2026_ddd``: Satterstrom 2026 autism
           (ASD) and developmental disorder (DDD) DNMs, GRCh38.
 
-    Each cohort's layout is in
-    :func:`gnomad_constraint.utils.import_data.format_dnm_cohort`.
+    Each cohort is read and keyed by its entry in
+    :data:`gnomad_constraint.utils.import_data.DNM_COHORT_FORMATS`.
 
     :return: Dictionary of cohort name to its file path.
     """

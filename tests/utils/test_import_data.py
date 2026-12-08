@@ -11,12 +11,13 @@ from gnomad_constraint.resources.constants import (
     GENOMIC_FEATURE_COLUMNS,
     GENOMIC_FEATURE_MISSING,
 )
+from gnomad_constraint.resources.resource_utils import get_dnm_cohort_resources
 from gnomad_constraint.utils.import_data import (
+    DNM_COHORT_FORMATS,
+    SATTERSTROM_2026_IMPORT_ARGS,
     check_unique_windows,
     combine_dnm_cohorts,
-    format_dnm_cohort,
     format_genomic_features,
-    get_dnm_import_args,
     get_genomic_feature_import_args,
     lift_grch37_dnms,
 )
@@ -32,8 +33,9 @@ def lifted(monkeypatch: pytest.MonkeyPatch) -> list:
     Replace liftover with a stand-in, since it needs the chain file on GCS.
 
     The stand-in records the key of each Table it gets, which must be the GRCh37
-    locus and alleles, and returns the same variant on GRCh38 with liftover's extra
-    ``original_locus`` field, which the caller must drop.
+    locus and alleles. Like ``default_lift_data``, it drops the sites that fail to
+    lift over (here, any off chromosome 1) and returns the rest keyed by their
+    GRCh38 variant, with the extra fields liftover adds, which the caller must drop.
 
     :return: The keys liftover got, one list per call.
     """
@@ -41,11 +43,20 @@ def lifted(monkeypatch: pytest.MonkeyPatch) -> list:
 
     def lift(ht: hl.Table) -> hl.Table:
         calls.append(ht.key.collect())
-        ht = ht.annotate(original_locus=ht.locus)
-        return ht.key_by(
-            locus=hl.locus("chr" + ht.locus.contig, ht.locus.position, "GRCh38"),
-            alleles=ht.alleles,
+        new_locus = hl.or_missing(
+            ht.locus.contig == "1",
+            hl.locus("chr" + ht.locus.contig, ht.locus.position, "GRCh38"),
         )
+        ht = ht.annotate(
+            new_locus=new_locus,
+            new_alleles=ht.alleles,
+            original_locus=ht.locus,
+            original_alleles=ht.alleles,
+            locus_fail_liftover=hl.is_missing(new_locus),
+            ref_allele_mismatch=False,
+        )
+        ht = ht.filter(~ht.locus_fail_liftover)
+        return ht.key_by(locus=ht.new_locus, alleles=ht.new_alleles)
 
     monkeypatch.setattr("gnomad_constraint.utils.import_data.default_lift_data", lift)
     return calls
@@ -70,46 +81,6 @@ def _feature_ht(element_ids: List[str]) -> hl.Table:
     return format_genomic_features(ht)
 
 
-class TestGetDnmImportArgs:
-    """Test the get_dnm_import_args function."""
-
-    def test_reads_satterstrom_format(self, tmp_path: Path) -> None:
-        """
-        Test that the Satterstrom arguments read a gzip compressed CSV with quoted commas.
-
-        The Satterstrom 2026 files are gzip, not bgzip, so Hail needs ``force``, and
-        some of their fields have commas inside quotes.
-        """
-        path = tmp_path / "dnms.csv.gz"
-        with gzip.open(path, "wt") as f:
-            f.write(
-                "Variant,Study,Role\n"
-                'chr1:100:A:G,"ASD, 2026",proband\n'
-                'chr2:5:C:T,DDD,"proband, affected"\n'
-            )
-        for cohort in ["satterstrom_2026_asd", "satterstrom_2026_ddd"]:
-            ht = hl.import_table(str(path), **get_dnm_import_args(cohort))
-            assert ht.collect() == [
-                hl.Struct(Variant="chr1:100:A:G", Study="ASD, 2026", Role="proband"),
-                hl.Struct(Variant="chr2:5:C:T", Study="DDD", Role="proband, affected"),
-            ]
-
-    def test_reads_tab_separated_format(self, tmp_path: Path) -> None:
-        """
-        Test that other cohorts' arguments read tab-separated text, imputing types.
-
-        A column name with spaces is kept.
-        """
-        path = tmp_path / "dnms.txt"
-        path.write_text("Chromosome\tPosition (build 38)\tRef\tAlt\n1\t100\tA\tG\n")
-        ht = hl.import_table(str(path), **get_dnm_import_args("other"))
-        assert ht.collect() == [
-            hl.Struct(
-                **{"Chromosome": 1, "Position (build 38)": 100, "Ref": "A", "Alt": "G"}
-            )
-        ]
-
-
 class TestLiftGrch37Dnms:
     """Test the lift_grch37_dnms function."""
 
@@ -119,60 +90,91 @@ class TestLiftGrch37Dnms:
         Test that the GRCh37 variant is what gets lifted over, and the result is keyed.
 
         The position can be given as a string, as when it is split from a
-        "chr:position" field, and the contig as a number converted to a string.
+        "chr:position" field, and the contig as a number converted to a string. A
+        site that fails to lift over (on chromosome 2 here) is dropped.
         """
         ht = hl.Table.parallelize(
-            [{"chr": 1 if contig_type == hl.tint32 else "1", "pos": "100"}],
+            [
+                {"chr": c if contig_type == hl.tint32 else str(c), "pos": "100"}
+                for c in [1, 2]
+            ],
             hl.tstruct(chr=contig_type, pos=hl.tstr),
         )
         ht = lift_grch37_dnms(ht, hl.str(ht.chr), ht.pos, hl.array(["A", "G"]))
-        assert lifted == [GRCH37_KEY]
+        assert lifted == [
+            GRCH37_KEY
+            + [hl.Struct(locus=hl.Locus("2", 100, "GRCh37"), alleles=["A", "G"])]
+        ]
         assert list(ht.key) == ["locus", "alleles"]
-        assert ht.select().collect() == TestFormatDnmCohort.EXPECTED
+        assert ht.select().collect() == TestDnmCohortFormats.EXPECTED
 
 
-class TestFormatDnmCohort:
-    """Test the format_dnm_cohort function."""
+class TestDnmCohortFormats:
+    """Test each DNM cohort's format in DNM_COHORT_FORMATS."""
 
     EXPECTED = [hl.Struct(locus=hl.Locus("chr1", 100, "GRCh38"), alleles=["A", "G"])]
 
+    def test_every_cohort_has_a_format(self) -> None:
+        """Test that every cohort in get_dnm_cohort_resources has a format, and no other."""
+        assert set(DNM_COHORT_FORMATS) == set(get_dnm_cohort_resources())
+
     @pytest.mark.parametrize(
-        "cohort, row, schema, build",
+        "cohort, text, build",
         [
             (
                 "satterstrom_2026_asd",
-                {"Variant": "chr1:100:A:G", "Confidence": "high"},
-                hl.tstruct(Variant=hl.tstr, Confidence=hl.tstr),
+                'Variant,Study,Confidence\nchr1:100:A:G,"ASD, 2026",high\n',
                 "GRCh38",
             ),
-            (
-                "satterstrom_2026_ddd",
-                {"Variant": "chr1:100:A:G", "LCR": "False"},
-                hl.tstruct(Variant=hl.tstr, LCR=hl.tstr),
-                "GRCh38",
-            ),
+            ("satterstrom_2026_ddd", "Variant,LCR\nchr1:100:A:G,False\n", "GRCh38"),
         ],
     )
     def test_cohorts(
-        self, lifted: list, cohort: str, row: dict, schema: hl.tstruct, build: str
+        self, tmp_path: Path, lifted: list, cohort: str, text: str, build: str
     ) -> None:
         """
-        Test that each cohort is keyed by its GRCh38 variant, with no other fields.
+        Test that each cohort's file is read and keyed by its GRCh38 variant.
 
-        A DNM at 1:100 A>G in each cohort's layout. A GRCh37 cohort's variant goes
-        through liftover; a GRCh38 cohort's doesn't.
+        The file holds a DNM at 1:100 A>G in the cohort's layout and is read with the
+        cohort's import arguments (gzip compressed when they force it, as the
+        Satterstrom 2026 files are). A GRCh37 cohort's variant goes through
+        liftover; a GRCh38 cohort's doesn't. No other field is kept.
         """
-        ht = format_dnm_cohort(cohort, hl.Table.parallelize([row], schema))
+        cohort_format = DNM_COHORT_FORMATS[cohort]
+        path = tmp_path / "dnms.txt"
+        if cohort_format.import_args.get("force"):
+            path = tmp_path / "dnms.txt.gz"
+            with gzip.open(path, "wt") as f:
+                f.write(text)
+        else:
+            path.write_text(text)
+        ht = cohort_format.format_dnms(
+            hl.import_table(str(path), **cohort_format.import_args)
+        )
         assert lifted == ([GRCH37_KEY] if build == "GRCh37" else [])
         assert list(ht.key) == ["locus", "alleles"]
         assert ht.row.dtype == VARIANT_KEY_TYPE
         assert ht.collect() == self.EXPECTED
 
-    def test_unknown_cohort(self) -> None:
-        """Test that an unknown cohort name raises an error."""
-        ht = hl.Table.parallelize([], hl.tstruct(x=hl.tint32))
-        with pytest.raises(ValueError, match="Unknown DNM cohort"):
-            format_dnm_cohort("other", ht)
+    def test_satterstrom_import_args(self, tmp_path: Path) -> None:
+        """
+        Test that the Satterstrom 2026 arguments read gzip CSVs with quoted commas.
+
+        The files are gzip, not bgzip, so Hail needs ``force``, and some of their
+        fields have commas inside quotes.
+        """
+        path = tmp_path / "dnms.csv.gz"
+        with gzip.open(path, "wt") as f:
+            f.write(
+                "Variant,Study,Role\n"
+                'chr1:100:A:G,"ASD, 2026",proband\n'
+                'chr2:5:C:T,DDD,"proband, affected"\n'
+            )
+        ht = hl.import_table(str(path), **SATTERSTROM_2026_IMPORT_ARGS)
+        assert ht.collect() == [
+            hl.Struct(Variant="chr1:100:A:G", Study="ASD, 2026", Role="proband"),
+            hl.Struct(Variant="chr2:5:C:T", Study="DDD", Role="proband, affected"),
+        ]
 
 
 def _cohort_ht(variants: list) -> hl.Table:
@@ -180,7 +182,7 @@ def _cohort_ht(variants: list) -> hl.Table:
     Return a formatted DNM cohort Table of variants on chr1.
 
     :param variants: (position, alleles) of each DNM.
-    :return: Table keyed by ``locus`` and ``alleles``, as from ``format_dnm_cohort``.
+    :return: Table keyed by ``locus`` and ``alleles``, as from a cohort's format.
     """
     return hl.Table.parallelize(
         [{"locus": hl.Locus("chr1", p, "GRCh38"), "alleles": a} for p, a in variants],
