@@ -752,7 +752,11 @@ class TestGetConstraintResourcesImportSteps:
             f"{dnm_dir}/Satterstrom_2026_DDD_dnv_SNV_indel.txt.gz"
         )
         cohorts = get_dnm_paths()
-        assert sorted(cohorts) == ["satterstrom_2026_asd", "satterstrom_2026_ddd"]
+        assert sorted(cohorts) == [
+            "decode_psychencode",
+            "satterstrom_2026_asd",
+            "satterstrom_2026_ddd",
+        ]
         for cohort, path in cohorts.items():
             assert getattr(resources.import_dnms, cohort) == path
         assert resources.import_genomic_features.published_features_path == (

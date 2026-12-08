@@ -726,6 +726,9 @@ De novo mutation (DNM) sites from the cohorts in
 [`get_dnm_paths`](resource_utils.py):
 
 - Satterstrom 2026 ASD and DDD (GRCh38).
+- the deCODE and PsychENCODE DNMs Gnocchi used (GRCh38). Each DNM is listed in
+  both allele orientations; the one that doesn't match the reference is
+  removed with the other mismatches.
 
 Produced by `--import-dnms`. Each cohort's file is keyed by GRCh38 variant with its
 own `format_*` function ([`DNM_COHORT_FORMATS`](../utils/import_data.py)), which

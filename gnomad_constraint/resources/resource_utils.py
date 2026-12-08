@@ -570,6 +570,8 @@ def get_dnm_paths() -> Dict[str, str]:
 
         - ``satterstrom_2026_asd``, ``satterstrom_2026_ddd``: Satterstrom 2026 autism
           (ASD) and developmental disorder (DDD) DNMs, GRCh38.
+        - ``decode_psychencode``: the deCODE and PsychENCODE DNMs Gnocchi used,
+          GRCh38.
 
     Each cohort is read and keyed by its entry in
     :data:`gnomad_constraint.utils.import_data.DNM_COHORT_FORMATS`.
@@ -580,6 +582,9 @@ def get_dnm_paths() -> Dict[str, str]:
     return {
         "satterstrom_2026_asd": f"{grch38}/Satterstrom_2026_ASD_dnv_SNV_indel.txt.gz",
         "satterstrom_2026_ddd": f"{grch38}/Satterstrom_2026_DDD_dnv_SNV_indel.txt.gz",
+        "decode_psychencode": (
+            "gs://gnomad-nc-constraint-v31-paper/misc/DNM_decode_psychencode.flip2hl.txt"
+        ),
     }
 
 
