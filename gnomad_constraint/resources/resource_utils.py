@@ -579,6 +579,7 @@ def get_dnm_sources() -> Dict[str, Union[str, TableResource]]:
         - ``gnomad_v4_1``: gnomAD v4.1 high-quality coding de novos, GRCh38 (the
           ``de_novo`` public release resource).
         - ``ofc_2020``: orofacial cleft DNMs, with GRCh38 positions.
+        - ``chd_2017``: congenital heart disease DNMs, GRCh37.
 
     Each cohort is read and keyed by its entry in
     :data:`gnomad_constraint.utils.import_data.DNM_COHORT_FORMATS`.
@@ -596,6 +597,10 @@ def get_dnm_sources() -> Dict[str, Union[str, TableResource]]:
         "ofc_2020": (
             "gs://regional_missense_constraint/resources/GRCh37/reference_data/"
             "OFC_2020_denovos.txt"
+        ),
+        "chd_2017": (
+            "gs://regional_missense_constraint/resources/GRCh37/reference_data/"
+            "CHD_2017_denovos.txt"
         ),
     }
 
