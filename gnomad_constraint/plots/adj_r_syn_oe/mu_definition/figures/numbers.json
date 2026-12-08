@@ -1,0 +1,570 @@
+{
+ "least mutable 5%": [
+  {
+   "context": "AAA",
+   "ref": "A",
+   "alt": "T",
+   "methylation_level": 0,
+   "pos": 75059,
+   "frac": 1.0
+  },
+  {
+   "context": "AAG",
+   "ref": "A",
+   "alt": "T",
+   "methylation_level": 0,
+   "pos": 108585,
+   "frac": 1.0
+  },
+  {
+   "context": "CAA",
+   "ref": "A",
+   "alt": "T",
+   "methylation_level": 0,
+   "pos": 262485,
+   "frac": 1.0
+  },
+  {
+   "context": "GAA",
+   "ref": "A",
+   "alt": "T",
+   "methylation_level": 0,
+   "pos": 170197,
+   "frac": 1.0
+  },
+  {
+   "context": "GAC",
+   "ref": "A",
+   "alt": "C",
+   "methylation_level": 0,
+   "pos": 71537,
+   "frac": 1.0
+  },
+  {
+   "context": "GAT",
+   "ref": "A",
+   "alt": "C",
+   "methylation_level": 0,
+   "pos": 26809,
+   "frac": 1.0
+  },
+  {
+   "context": "TAC",
+   "ref": "A",
+   "alt": "C",
+   "methylation_level": 0,
+   "pos": 65742,
+   "frac": 1.0
+  },
+  {
+   "context": "TAG",
+   "ref": "A",
+   "alt": "C",
+   "methylation_level": 0,
+   "pos": 184017,
+   "frac": 0.243
+  },
+  {
+   "context": "TAG",
+   "ref": "A",
+   "alt": "T",
+   "methylation_level": 0,
+   "pos": 158600,
+   "frac": 1.0
+  }
+ ],
+ "D(-mu), released line, all exomes": 0.183,
+ "fig1": {
+  "contexts with a ppo": 100,
+  "sites in the per-variant export": 1240708,
+  "transcripts": 917,
+  "max |ppo - line|": 5.923579723488004e-05,
+  "training contexts without a ppo": [
+   "ACT"
+  ],
+  "least mutable 5% O/E": 0.834,
+  "non-CpG O/E": 1.025,
+  "CpG O/E": 0.988,
+  "ratio range": [
+   0.574,
+   1.435
+  ]
+ },
+ "fig2": {
+  "non-CpG contexts": 88,
+  "variance split of log(share/ppo)": {
+   "trend in \u03bc (the line's shape)": [
+    0.315,
+    0.204,
+    0.462
+   ],
+   "per context, already there at 1,000 exomes": [
+    0.579,
+    0.423,
+    0.733
+   ],
+   "per context, not there at 1,000 exomes": [
+    0.103,
+    0.0,
+    0.175
+   ],
+   "sampling noise": [
+    0.004,
+    0.003,
+    0.005
+   ]
+  },
+  "SD of log(share/ppo)": 0.153,
+  "by sample size": {
+   "500": {
+    "SD beyond noise": [
+     0.171,
+     0.114,
+     0.216
+    ],
+    "corr with full": [
+     1.003,
+     0.938,
+     1.148
+    ],
+    "noise SD": 0.121
+   },
+   "1000": {
+    "SD beyond noise": [
+     0.191,
+     0.133,
+     0.249
+    ],
+    "corr with full": [
+     0.92,
+     0.859,
+     1.016
+    ],
+    "noise SD": 0.09
+   },
+   "2000": {
+    "SD beyond noise": [
+     0.18,
+     0.13,
+     0.23
+    ],
+    "corr with full": [
+     0.912,
+     0.862,
+     0.98
+    ],
+    "noise SD": 0.067
+   },
+   "5000": {
+    "SD beyond noise": [
+     0.175,
+     0.13,
+     0.219
+    ],
+    "corr with full": [
+     0.914,
+     0.873,
+     0.968
+    ],
+    "noise SD": 0.047
+   },
+   "10000": {
+    "SD beyond noise": [
+     0.161,
+     0.129,
+     0.191
+    ],
+    "corr with full": [
+     0.956,
+     0.92,
+     0.98
+    ],
+    "noise SD": 0.036
+   },
+   "20000": {
+    "SD beyond noise": [
+     0.149,
+     0.122,
+     0.175
+    ],
+    "corr with full": [
+     0.97,
+     0.942,
+     0.989
+    ],
+    "noise SD": 0.028
+   },
+   "50000": {
+    "SD beyond noise": [
+     0.149,
+     0.121,
+     0.175
+    ],
+    "corr with full": [
+     0.974,
+     0.954,
+     0.987
+    ],
+    "noise SD": 0.021
+   },
+   "100000": {
+    "SD beyond noise": [
+     0.144,
+     0.117,
+     0.17
+    ],
+    "corr with full": [
+     0.982,
+     0.969,
+     0.991
+    ],
+    "noise SD": 0.017
+   },
+   "200000": {
+    "SD beyond noise": [
+     0.139,
+     0.113,
+     0.165
+    ],
+    "corr with full": [
+     0.991,
+     0.984,
+     0.995
+    ],
+    "noise SD": 0.013
+   },
+   "556006": {
+    "SD beyond noise": [
+     0.131,
+     0.104,
+     0.157
+    ],
+    "corr with full": [
+     1.0,
+     0.999,
+     1.0
+    ],
+    "noise SD": 0.01
+   },
+   "all": {
+    "SD beyond noise": [
+     0.128,
+     0.102,
+     0.153
+    ],
+    "corr with full": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "noise SD": 0.009
+   }
+  },
+  "slope of full-data deviation on 1,000-exome deviation": 0.506,
+  "log-log slope of share on mu": {
+   "500": 1.05,
+   "1000": 1.054,
+   "2000": 1.049,
+   "5000": 1.034,
+   "10000": 1.031,
+   "20000": 1.021,
+   "50000": 1.006,
+   "100000": 0.985,
+   "200000": 0.958,
+   "556006": 0.903,
+   "all": 0.884
+  }
+ },
+ "fig3_d_by_n": {
+  "proportional": {
+   "500": [
+    0.077,
+    -0.013,
+    0.176
+   ],
+   "1000": [
+    0.045,
+    -0.013,
+    0.118
+   ],
+   "2000": [
+    0.073,
+    0.02,
+    0.13
+   ],
+   "5000": [
+    0.045,
+    0.01,
+    0.084
+   ],
+   "10000": [
+    0.05,
+    0.022,
+    0.08
+   ],
+   "20000": [
+    0.017,
+    -0.005,
+    0.042
+   ],
+   "50000": [
+    -0.004,
+    -0.023,
+    0.017
+   ],
+   "100000": [
+    -0.035,
+    -0.051,
+    -0.022
+   ],
+   "200000": [
+    -0.079,
+    -0.091,
+    -0.065
+   ],
+   "556006": [
+    -0.169,
+    -0.179,
+    -0.157
+   ],
+   "all": [
+    -0.2,
+    -0.209,
+    -0.19
+   ]
+  },
+  "line": {
+   "500": [
+    0.037,
+    -0.067,
+    0.133
+   ],
+   "1000": [
+    -0.033,
+    -0.104,
+    0.028
+   ],
+   "2000": [
+    0.009,
+    -0.045,
+    0.067
+   ],
+   "5000": [
+    0.012,
+    -0.031,
+    0.05
+   ],
+   "10000": [
+    0.039,
+    0.007,
+    0.063
+   ],
+   "20000": [
+    0.03,
+    0.006,
+    0.054
+   ],
+   "50000": [
+    0.061,
+    0.043,
+    0.077
+   ],
+   "100000": [
+    0.09,
+    0.077,
+    0.103
+   ],
+   "200000": [
+    0.117,
+    0.107,
+    0.127
+   ],
+   "556006": [
+    0.168,
+    0.161,
+    0.174
+   ],
+   "all": [
+    0.183,
+    0.178,
+    0.19
+   ]
+  },
+  "curve": {
+   "500": [
+    0.078,
+    -0.032,
+    0.15
+   ],
+   "1000": [
+    0.047,
+    -0.018,
+    0.115
+   ],
+   "2000": [
+    0.076,
+    0.026,
+    0.135
+   ],
+   "5000": [
+    0.051,
+    0.014,
+    0.091
+   ],
+   "10000": [
+    0.059,
+    0.025,
+    0.086
+   ],
+   "20000": [
+    0.032,
+    0.011,
+    0.056
+   ],
+   "50000": [
+    0.025,
+    0.007,
+    0.044
+   ],
+   "100000": [
+    0.012,
+    -0.005,
+    0.025
+   ],
+   "200000": [
+    0.005,
+    -0.003,
+    0.013
+   ],
+   "556006": [
+    0.013,
+    0.005,
+    0.021
+   ],
+   "all": [
+    0.017,
+    0.01,
+    0.023
+   ]
+  }
+ },
+ "DNMs dropped (reference mismatch or N)": 0,
+ "fig4": {
+  "by substitution type": [
+   {
+    "sub": "A>C",
+    "contexts": 15,
+    "sites": 2235438,
+    "exome": 1.016,
+    "exome_lo": 0.977,
+    "exome_hi": 1.056,
+    "exome_n": 2539,
+    "DDD": 1.068,
+    "DDD_lo": 0.926,
+    "DDD_hi": 1.226,
+    "DDD_n": 202,
+    "ASD": 2.078,
+    "ASD_lo": 1.933,
+    "ASD_hi": 2.231,
+    "ASD_n": 758,
+    "roulette": 1.077
+   },
+   {
+    "sub": "A>G",
+    "contexts": 16,
+    "sites": 4154763,
+    "exome": 1.062,
+    "exome_lo": 1.046,
+    "exome_hi": 1.078,
+    "exome_n": 17505,
+    "DDD": 0.996,
+    "DDD_lo": 0.942,
+    "DDD_hi": 1.053,
+    "DDD_n": 1238,
+    "ASD": 0.991,
+    "ASD_lo": 0.952,
+    "ASD_hi": 1.032,
+    "ASD_n": 2376,
+    "roulette": 1.0
+   },
+   {
+    "sub": "A>T",
+    "contexts": 15,
+    "sites": 2173864,
+    "exome": 0.898,
+    "exome_lo": 0.857,
+    "exome_hi": 0.94,
+    "exome_n": 1810,
+    "DDD": 0.878,
+    "DDD_lo": 0.736,
+    "DDD_hi": 1.04,
+    "DDD_n": 134,
+    "ASD": 0.904,
+    "ASD_lo": 0.799,
+    "ASD_hi": 1.019,
+    "ASD_n": 266,
+    "roulette": 0.997
+   },
+   {
+    "sub": "C>A",
+    "contexts": 15,
+    "sites": 2922652,
+    "exome": 0.791,
+    "exome_lo": 0.771,
+    "exome_hi": 0.812,
+    "exome_n": 5745,
+    "DDD": 0.806,
+    "DDD_lo": 0.734,
+    "DDD_hi": 0.883,
+    "DDD_n": 462,
+    "ASD": 0.744,
+    "ASD_lo": 0.694,
+    "ASD_hi": 0.797,
+    "ASD_n": 823,
+    "roulette": 0.862
+   },
+   {
+    "sub": "C>G",
+    "contexts": 15,
+    "sites": 2558114,
+    "exome": 1.069,
+    "exome_lo": 1.041,
+    "exome_hi": 1.098,
+    "exome_n": 5497,
+    "DDD": 1.231,
+    "DDD_lo": 1.126,
+    "DDD_hi": 1.344,
+    "DDD_n": 499,
+    "ASD": 1.041,
+    "ASD_lo": 0.971,
+    "ASD_hi": 1.115,
+    "ASD_n": 814,
+    "roulette": 1.123
+   },
+   {
+    "sub": "C>T",
+    "contexts": 12,
+    "sites": 5055059,
+    "exome": 1.011,
+    "exome_lo": 0.999,
+    "exome_hi": 1.023,
+    "exome_n": 28416,
+    "DDD": 1.013,
+    "DDD_lo": 0.971,
+    "DDD_hi": 1.056,
+    "DDD_n": 2177,
+    "ASD": 0.978,
+    "ASD_lo": 0.948,
+    "ASD_hi": 1.008,
+    "ASD_n": 4052,
+    "roulette": 1.007
+   }
+  ],
+  "DNMs": {
+   "ASD": 9089,
+   "DDD": 4712
+  },
+  "roulette per-context r": 0.779,
+  "roulette slope": 1.13
+ }
+}

@@ -1,0 +1,1038 @@
+"""
+Measure how much of the context-level scatter around the plateau model comes from μ.
+
+Makes the figures and ``figures/numbers.json`` of ``report.md``:
+
+- **Fig. 1:** the per-variant Table's predicted proportion observed (ppo) against μ,
+  against the share of sites observed, their ratio, and the sites per context, with the
+  least mutable 5% of sites ringed.
+- **Fig. 2:** each non-CpG context's deviation from the trend in μ at each exome
+  downsampling, against the full data: the variance split, 1,000 exomes against the
+  full data, and the scatter and its correlation with the full data by sample size.
+- **Fig. 3:** D(−μ) by exome sample size under three fits.
+- **Fig. 4:** the deviation from μ by substitution type in exomes, DNMs and Roulette, and
+  per context against Roulette.
+
+Inputs, relative to ``adj_r_syn_oe/``:
+
+- ``mu_calibration/data/training_v4.1.3.tsv.bgz``: the v4.1.3 plateau training sites,
+  with observed counts for the full exomes and each exome downsampling;
+- ``v413_comparison/data/saturating_curve_v4.1.3.json``: the saturating curve's a and b;
+- not committed (each is summarised per context into ``data/``, which is used when the
+  input isn't there): ``syn_outliers/data/per_variant_breakdown*.tsv.bgz`` (the
+  per-variant Table's ppo), ``followup/data/dnm/Satterstrom_2026_*_dnv_SNV_indel.txt.gz``
+  (DNMs), ``followup/data/ext_roulette/all_hq_synonymous_variants.tsv.gz`` (Roulette) and
+  ``followup/data/ext_hg38/hg38.2bit`` (reference, for the DNMs' and Roulette's contexts).
+
+Run with ``python scripts/mu_definition.py`` from anywhere.
+"""
+
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from scipy.optimize import minimize
+from scipy.stats import chi2
+
+HERE = Path(__file__).resolve().parent.parent
+ROOT = HERE.parent
+sys.path.insert(0, str(ROOT / "mu_calibration" / "scripts"))
+sys.path.insert(0, str(ROOT / "followup"))
+import matplotlib.pyplot as plt  # noqa: E402
+import report_style as rs  # noqa: E402
+from analysis import METH_GREY, SUBST_C  # noqa: E402
+from roulette_combo import BASE_CODE, LETTERS, read_chromosome  # noqa: E402
+
+DATA = HERE / "data"
+FIG = HERE / "figures"
+TRAINING = ROOT / "mu_calibration" / "data" / "training_v4.1.3.tsv.bgz"
+CURVE = ROOT / "v413_comparison" / "data" / "saturating_curve_v4.1.3.json"
+PER_VARIANT = [
+    ROOT / "syn_outliers" / "data" / f"per_variant_breakdown{s}.tsv.bgz"
+    for s in ("", "_green")
+]
+DNM = {
+    s: ROOT / "followup" / "data" / "dnm" / f"Satterstrom_2026_{s}_dnv_SNV_indel.txt.gz"
+    for s in ("ASD", "DDD")
+}
+ROULETTE = (
+    ROOT / "followup" / "data" / "ext_roulette" / "all_hq_synonymous_variants.tsv.gz"
+)
+TWOBIT = ROOT / "followup" / "data" / "ext_hg38" / "hg38.2bit"
+PPO_SUMMARY = DATA / "ppo_by_context.tsv"
+DNM_SUMMARY = DATA / "dnm_by_context.tsv"
+ROULETTE_SUMMARY = DATA / "roulette_by_context.tsv"
+
+KEYS = ["context", "ref", "alt", "methylation_level"]
+CTX = ["context", "ref", "alt"]
+AUTOSOMES = [f"chr{i}" for i in range(1, 23)]
+EXOME_DS = dict(
+    zip(
+        range(6, 27),
+        [10, 100, 500, 1000, 2000, 2884, 5000, 10000, 13068, 16740, 19850, 20000]
+        + [22362, 26710, 30198, 43129, 50000, 100000, 200000, 500000, 556006],
+    )
+)
+"""Index in ``observed_variants`` of each global exome downsampling (the training
+Table's ``exomes_freq_meta``: 0 is the full exomes, 1-5 the genetic ancestry groups)."""
+N_ALL = 730947
+"""Exomes in the full data set, where its point goes on the sample-size axes."""
+SHOWN = [500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000, 556006, "all"]
+"""Sample sizes shown in Fig. 2 (10 and 100 exomes observe too few variants)."""
+MU_N = 1000
+"""μ's own sample size: the 1,000-genome downsampling of gnomAD v3.1.2 genomes."""
+LOW = 0.05
+"""Share of sites, least mutable first, in D(−μ) (the Genetics Gym cutoff)."""
+NON_CPG = ["A>C", "A>G", "A>T", "C>A", "C>G", "C>T"]
+SOURCES = {
+    "exome": ("gnomAD exomes, 1,000 samples", rs.INK, "s", True),
+    "DDD": ("DNMs, DDD", rs.SECONDARY, "o", True),
+    "ASD": ("DNMs, ASD", rs.MUTED, "o", False),
+    "roulette": ("Roulette, mean over exonic sites", rs.INK, "D", False),
+}
+"""Fig. 3a: label, colour, marker and whether the marker is filled."""
+RING = {"full": 1.8, "partial": 0.8}
+"""Ring line widths: contexts wholly in the least mutable 5%, and the one straddling it."""
+N_BOOT = 1000
+N_POIS = 200
+NUM = {}
+
+
+def x(n) -> float:
+    """Position of a sample size on the log axis."""
+    return N_ALL if n == "all" else n
+
+
+def obs_col(n) -> str:
+    """Column of observed counts at sample size ``n``."""
+    return f"o_{n}"
+
+
+def load_contexts() -> pd.DataFrame:
+    """
+    Sum the v4.1.3 autosomal training sites per context.
+
+    :return: One row per context (``KEYS``) with ``cpg``, ``mu``, ``pos`` and ``o_*``
+        (high-coverage sites, the plateau fit's), and ``pos_all`` (every coverage, for
+        the DNMs).
+    """
+    df = pd.read_csv(
+        TRAINING,
+        sep="\t",
+        compression="gzip",
+        keep_default_na=False,
+        na_values=["NA"],
+    )
+    df = df[df.genomic_region == "autosome_or_par"].reset_index(drop=True)
+    arr = np.array([json.loads(s) for s in df.observed_variants])
+    high = df.build_model.str.contains('"high"').to_numpy()
+    cols = {obs_col("all"): arr[:, 0]} | {
+        obs_col(n): arr[:, i] for i, n in EXOME_DS.items()
+    }
+    g = df[KEYS + ["cpg"]].assign(
+        mu=df.mu_snp,
+        pos=df.possible_variants.where(high, 0),
+        pos_all=df.possible_variants,
+    )
+    g = g.assign(**{c: np.where(high, v, 0) for c, v in cols.items()})
+    t = g.groupby(KEYS + ["cpg"], as_index=False).agg(
+        mu=("mu", "first"), **{c: (c, "sum") for c in g if c.startswith(("o_", "pos"))}
+    )
+    totals = [t[obs_col(n)].sum() for n in EXOME_DS.values()] + [
+        t[obs_col("all")].sum()
+    ]
+    assert np.all(np.diff(totals) >= 0), "observed counts must rise with sample size"
+    t["sub"] = np.where(t.cpg, "CpG C>T", t.ref + ">" + t.alt)
+    return t
+
+
+def collapse(codes: np.ndarray, alt: np.ndarray) -> tuple:
+    """Put trinucleotides with a G or T reference on the other strand (reference A or C)."""
+    flip = codes[:, 1] >= 2
+    codes = codes.copy()
+    codes[flip] = (3 - codes[flip])[:, ::-1]
+    return codes, np.where(flip, 3 - alt, alt)
+
+
+def contexts_of(
+    chrom: str, pos: np.ndarray, ref: pd.Series, alt: pd.Series
+) -> pd.DataFrame:
+    """Strand-collapsed trinucleotide context, ref and alt of SNVs on one chromosome."""
+    seq = read_chromosome(str(TWOBIT), chrom)
+    codes = BASE_CODE[seq[(pos - 1)[:, None] + np.arange(-1, 2)]]
+    r = BASE_CODE[np.frombuffer("".join(ref).encode(), dtype=np.uint8)]
+    a = BASE_CODE[np.frombuffer("".join(alt).encode(), dtype=np.uint8)]
+    ok = (codes < 4).all(axis=1) & (codes[:, 1] == r) & (a < 4)
+    # Rows with an N are dropped through ``ok``; give them a base so the lookup works.
+    codes, a = collapse(np.where(codes < 4, codes, 0), np.where(a < 4, a, 0))
+    word = LETTERS[codes].copy().view("S3").ravel().astype(str)
+    return pd.DataFrame(
+        {
+            "context": word,
+            "ref": [w[1] for w in word],
+            "alt": LETTERS[a].view("S1").astype(str),
+            "ok": ok,
+        }
+    )
+
+
+def ppo_by_context() -> pd.DataFrame:
+    """Per-variant ppo of each context (one value per context) and its sites."""
+    if not all(p.exists() for p in PER_VARIANT):
+        return pd.read_csv(PPO_SUMMARY, sep="\t")
+    v = pd.concat(
+        [pd.read_csv(p, sep="\t", compression="gzip") for p in PER_VARIANT]
+    ).drop_duplicates(["locus", "alleles", "transcript"])
+    v = v[(v.annotation == "synonymous_variant") & ~v.locus.str.match(r"chr[XY]:")]
+    g = v.groupby(KEYS + ["cpg"])
+    spread = float((g.ppo.max() - g.ppo.min()).max())
+    assert spread == 0, f"ppo varies within a context by {spread}"
+    p = g.agg(ppo=("ppo", "first"), sites=("ppo", "size")).reset_index()
+    p["transcripts"] = v.transcript.nunique()
+    p.to_csv(PPO_SUMMARY, sep="\t", index=False, float_format="%.6g")
+    return p
+
+
+def dnm_by_context() -> pd.DataFrame:
+    """Synonymous autosomal SNV DNMs per context, per cohort file (ASD, DDD)."""
+    if not all(p.exists() for p in DNM.values()) or not TWOBIT.exists():
+        return pd.read_csv(DNM_SUMMARY, sep="\t")
+    dn = pd.concat(
+        [pd.read_csv(p, low_memory=False).assign(file=s) for s, p in DNM.items()]
+    )
+    dn = dn[
+        dn.isSyn.astype(str).str.upper().eq("TRUE")
+        & dn.isIndel.astype(str).str.upper().eq("FALSE")
+    ]
+    v = dn.Variant.str.split(":", expand=True)
+    v.columns = ["chrom", "pos", "ref", "alt"]
+    v["file"] = dn.file.to_numpy()
+    v = v[v.chrom.isin(AUTOSOMES) & v.ref.str.len().eq(1) & v.alt.str.len().eq(1)]
+    parts = []
+    for chrom, g in v.groupby("chrom", sort=False):
+        c = contexts_of(chrom, g.pos.astype(int).to_numpy(), g.ref, g.alt)
+        parts.append(c.assign(file=g.file.to_numpy()))
+    c = pd.concat(parts)
+    NUM["DNMs dropped (reference mismatch or N)"] = int((~c.ok).sum())
+    out = (
+        c[c.ok]
+        .groupby(CTX + ["file"])
+        .size()
+        .unstack("file", fill_value=0)
+        .add_prefix("dnm_")
+        .reset_index()
+    )
+    out.to_csv(DNM_SUMMARY, sep="\t", index=False)
+    return out
+
+
+def roulette_by_context() -> pd.DataFrame:
+    """Roulette's mean rate over its high-quality autosomal synonymous sites, per context."""
+    if not ROULETTE.exists() or not TWOBIT.exists():
+        return pd.read_csv(ROULETTE_SUMMARY, sep="\t")
+    d = pd.read_csv(
+        ROULETTE,
+        sep="\t",
+        usecols=["CHROM", "POS", "REF", "ALT", "mu"],
+        dtype={"CHROM": str},
+    )
+    d = d[d.REF.str.len().eq(1) & d.ALT.str.len().eq(1)]
+    d["CHROM"] = "chr" + d.CHROM.str.removeprefix("chr")
+    d = d[d.CHROM.isin(AUTOSOMES)]
+    parts = []
+    for chrom, g in d.groupby("CHROM", sort=False):
+        c = contexts_of(chrom, g.POS.to_numpy(), g.REF, g.ALT)
+        parts.append(c.assign(roulette=g.mu.to_numpy())[c.ok.to_numpy()])
+    out = (
+        pd.concat(parts)
+        .groupby(CTX, as_index=False)
+        .agg(roulette=("roulette", "mean"), roulette_sites=("roulette", "size"))
+    )
+    out.to_csv(ROULETTE_SUMMARY, sep="\t", index=False, float_format="%.6g")
+    return out
+
+
+def least_mutable(t: pd.DataFrame) -> pd.Series:
+    """Share of each context's sites in the least mutable ``LOW`` of all sites."""
+    o = t.sort_values("mu")
+    hi = o.pos.cumsum() / o.pos.sum()
+    lo = hi - o.pos / o.pos.sum()
+    return ((np.minimum(hi, LOW) - lo).clip(lower=0) / (hi - lo)).clip(upper=1)
+
+
+def line(t: pd.DataFrame, n) -> np.ndarray:
+    """Fit the plateau line at sample size ``n``: unweighted least squares of share on μ."""
+    out = np.zeros(len(t))
+    for cpg in (False, True):
+        s = (t.cpg == cpg).to_numpy()
+        xm = np.column_stack([np.ones(s.sum()), t.mu[s]])
+        y = (t[obs_col(n)] / t.pos)[s]
+        out[s] = xm @ np.linalg.lstsq(xm, y, rcond=None)[0]
+    return out
+
+
+def saturating(t: pd.DataFrame, n) -> np.ndarray:
+    """Fit the saturating curve 1 − exp(−(a + b μ)) at sample size ``n`` (binomial)."""
+    out = np.zeros(len(t))
+    for cpg in (False, True):
+        s = (t.cpg == cpg).to_numpy()
+        m, o, p = (
+            t.mu[s].to_numpy() * 1e8,
+            t[obs_col(n)][s].to_numpy(),
+            t.pos[s].to_numpy(),
+        )
+
+        def nll(ab):
+            q = np.clip(1 - np.exp(-(ab[0] + ab[1] * m)), 1e-12, 1 - 1e-12)
+            return -(o * np.log(q) + (p - o) * np.log1p(-q)).sum()
+
+        b0 = o.sum() / (p * m).sum()
+        ab = minimize(nll, [0.0, b0], bounds=[(0, None), (0, None)]).x
+        out[s] = 1 - np.exp(-(ab[0] + ab[1] * m))
+    return out
+
+
+def proportional(t: pd.DataFrame, n) -> np.ndarray:
+    """Share proportional to μ in each CpG group (what μ alone predicts, no saturation)."""
+    out = np.zeros(len(t))
+    for cpg in (False, True):
+        s = (t.cpg == cpg).to_numpy()
+        out[s] = t.mu[s] * t[obs_col(n)][s].sum() / (t.pos[s] * t.mu[s]).sum()
+    return out
+
+
+FITS = {
+    "proportional": ("share ∝ μ (no saturation)", rs.MUTED, "o", proportional),
+    "line": ("straight line (released form)", rs.INK, "s", line),
+    "curve": ("saturating curve", rs.BLUE, "D", saturating),
+}
+
+
+def d_minus_mu(t: pd.DataFrame, n, pred: np.ndarray, obs: np.ndarray = None) -> float:
+    """D(−μ): 1 minus the least mutable 5%'s O/E over all sites' O/E."""
+    o = t[obs_col(n)].to_numpy() if obs is None else obs
+    e = t.pos.to_numpy() * pred
+    f = t.frac.to_numpy()
+    return float(1 - ((o * f).sum() / (e * f).sum()) / (o.sum() / e.sum()))
+
+
+def trend_residuals(nc: pd.DataFrame, y: np.ndarray) -> tuple:
+    """Split ``y`` into a quadratic in log μ (unweighted) and the residual."""
+    xm = np.column_stack([np.ones(len(nc)), np.log(nc.mu), np.log(nc.mu) ** 2])
+    fit = xm @ np.linalg.lstsq(xm, y, rcond=None)[0]
+    return fit, y - fit
+
+
+def deviations(nc: pd.DataFrame) -> dict:
+    """Each non-CpG context's log deviation from the trend in μ at every sample size."""
+    return {
+        n: trend_residuals(nc, np.log(nc[obs_col(n)] / nc.pos).to_numpy())[1]
+        for n in SHOWN
+    }
+
+
+def scatter_stats(
+    e: np.ndarray, noise: np.ndarray, e_all: np.ndarray, noise_all: np.ndarray
+) -> tuple:
+    """
+    Scatter beyond binomial noise and its correlation with the full data's.
+
+    A downsample's variants are a subset of the full data's, so their log counts share
+    about ``1 / observed (full)`` of covariance from sampling, which is taken out too.
+    """
+    v = e.var() - noise.mean()
+    v_all = e_all.var() - noise_all.mean()
+    cov = np.cov(e, e_all, ddof=0)[0, 1] - noise_all.mean()
+    return float(np.sqrt(max(v, 0))), float(cov / np.sqrt(v * v_all))
+
+
+def bootstrap(stat, n_items: int, seed: int = 0) -> tuple:
+    """95% percentile interval of ``stat(idx)`` over contexts resampled with replacement."""
+    rng = np.random.default_rng(seed)
+    vals = np.array([stat(rng.integers(0, n_items, n_items)) for _ in range(N_BOOT)])
+    return tuple(np.nanpercentile(vals, [2.5, 97.5], axis=0))
+
+
+def poisson_ci(o: float, e: float) -> tuple:
+    """95% interval of ``o / e`` for a Poisson count ``o``."""
+    lo = chi2.ppf(0.025, 2 * o) / 2 / e if o else 0.0
+    return lo, chi2.ppf(0.975, 2 * (o + 1)) / 2 / e
+
+
+def rings(ax, xs, ys, flag) -> None:
+    """Ring the contexts in the least mutable 5% (thick) and the one straddling it (thin)."""
+    for k, lw in RING.items():
+        s = (flag == k).to_numpy()
+        ax.plot(
+            np.asarray(xs)[s],
+            np.asarray(ys)[s],
+            "o",
+            ms=13,
+            mfc="none",
+            mec=rs.INK,
+            mew=lw,
+            zorder=4,
+        )
+
+
+def style(sub: str, meth: int) -> tuple:
+    """Colour and marker size of a context: substitution type, or CpG methylation level."""
+    if sub == "CpG C>T":
+        return METH_GREY[meth], 8
+    return SUBST_C[sub], 6
+
+
+def points(ax, d: pd.DataFrame, xcol: str, ycol: str, ring: bool = True) -> None:
+    """Draw contexts coloured by substitution type (CpG by methylation level)."""
+    for (sub, meth), g in d.groupby(["sub", "methylation_level"]):
+        col, ms = style(sub, meth)
+        ax.plot(g[xcol], g[ycol], "o", ms=ms, color=col, mec="white", mew=0.5, zorder=3)
+        if ring:
+            rings(ax, g[xcol], g[ycol], g.low)
+
+
+def figure_ppo(t: pd.DataFrame, p: pd.DataFrame, params: dict) -> None:
+    """Fig. 1: per-variant ppo against μ and against the share observed."""
+    p = p.merge(t[KEYS + ["mu", "sub", "low", "frac", "line"]], on=KEYS, how="left")
+    d = t.merge(p[KEYS + ["ppo"]], on=KEYS)
+    d["share"] = d[obs_col("all")] / d.pos
+    d["ratio"] = d.share / d.ppo
+    ci = np.array([poisson_ci(o, e) for o, e in zip(d[obs_col("all")], d.pos * d.ppo)])
+    d["lo"], d["hi"] = ci[:, 0], ci[:, 1]
+    num = NUM["fig1"] = {
+        "contexts with a ppo": int(len(p)),
+        "sites in the per-variant export": int(p.sites.sum()),
+        "transcripts": int(p.transcripts.iloc[0]),
+        "max |ppo - line|": float(np.abs(p.ppo - p.line).max()),
+        "training contexts without a ppo": t.loc[
+            ~t.set_index(KEYS).index.isin(p.set_index(KEYS).index), "context"
+        ].tolist(),
+    }
+
+    fig, ax = plt.subplots(
+        3, 2, figsize=(12.5, 16.5), gridspec_kw={"width_ratios": [1.2, 1]}
+    )
+    fig.subplots_adjust(
+        wspace=0.32, hspace=0.45, left=0.1, right=0.97, top=0.97, bottom=0.04
+    )
+    ax = ax.ravel()
+    for k, cpg in enumerate((False, True)):
+        a = ax[k]
+        g = p[p.cpg == cpg]
+        tg = t[t.cpg == cpg]
+        xs = np.linspace(0, tg.mu.max() * 1.05, 300)
+        xm = np.column_stack([np.ones(len(tg)), tg.mu])
+        b = np.linalg.lstsq(xm, tg[obs_col("all")] / tg.pos, rcond=None)[0]
+        if cpg:
+            a.axhline(1, color=rs.SECONDARY, lw=1, ls=":")
+        points(a, g.assign(mu8=g.mu * 1e8), "mu8", "ppo")
+        a.plot(xs * 1e8, b[0] + b[1] * xs, color=rs.INK, lw=2.5, zorder=2)
+        ca, cb = params[cpg]
+        a.plot(
+            xs * 1e8,
+            1 - np.exp(-(ca + cb * xs * 1e8)),
+            color=rs.MUTED,
+            lw=2.5,
+            ls="--",
+            zorder=2,
+        )
+        n_low = int((g.low != "none").sum())
+        rs.note(
+            a,
+            f"{len(g)} contexts, {int(g.sites.sum()):,} sites\n"
+            f"max |ppo − line| = {np.abs(g.ppo - g.line).max():.0e}\n"
+            + (
+                f"{n_low} ringed: least mutable 5%"
+                if n_low
+                else "none in the least mutable 5%"
+            ),
+            x=0.97,
+            y=0.04,
+        )
+        a.texts[-1].set_va("bottom")
+        a.set_xlim(0, xs.max() * 1e8)
+        a.set_ylim(0, 1.12 if cpg else None)
+        a.set_xlabel("mutation rate μ (× 10⁻⁸)")
+        rs.panel(a, "ab"[k], "CpG transitions: ppo" if cpg else "Non-CpG: ppo")
+        rs.finish(a, grid=None)
+    ax[0].set_ylabel("per-variant ppo\n(predicted proportion observed)")
+
+    # c. Share observed against ppo, with a zoom on the least mutable end.
+    c = ax[2]
+    c.plot([0, 1.1], [0, 1.1], color=rs.SECONDARY, lw=1, ls="--", zorder=1)
+    points(c, d, "ppo", "share")
+    c.set_xlim(0, 1.1)
+    c.set_ylim(0, 1.1)
+    c.set_aspect("equal")
+    c.set_xlabel("per-variant ppo")
+    c.set_ylabel("share of possible sites observed\n(plateau training sites)")
+    rs.note(c, "dashed: share = ppo", x=0.97, y=0.04)
+    c.texts[-1].set_va("bottom")
+    z = c.inset_axes([0.08, 0.52, 0.42, 0.42])
+    z.plot([0, 1], [0, 1], color=rs.SECONDARY, lw=1, ls="--", zorder=1)
+    points(z, d[d.ppo < 0.1], "ppo", "share")
+    z.set_xlim(0.068, 0.1)
+    z.set_ylim(0.04, 0.1)
+    z.set_aspect("equal")
+    z.tick_params(labelsize=10)
+    z.set_title("ppo < 0.1", fontsize=11, loc="left")
+    rs.finish(z, grid=None)
+    rs.panel(c, "c", "Observed share against ppo")
+    rs.finish(c, grid=None)
+
+    # d. Their ratio.
+    r = ax[3]
+    r.axhline(1, color=rs.SECONDARY, lw=1, ls="--", zorder=1)
+    for (sub, meth), g in d.groupby(["sub", "methylation_level"]):
+        r.vlines(g.ppo, g.lo, g.hi, color=style(sub, meth)[0], lw=1.2, zorder=2)
+    points(r, d, "ppo", "ratio")
+    r.set_xscale("log")
+    r.set_xticks([0.1, 0.2, 0.5, 1])
+    r.set_xticklabels(["0.1", "0.2", "0.5", "1"])
+    r.set_ylim(0.4, None)
+    r.set_xlabel("per-variant ppo (log scale)")
+    r.set_ylabel("observed share / ppo")
+    low_oe = (d[obs_col("all")] * d.frac).sum() / (d.pos * d.ppo * d.frac).sum()
+    grp = {
+        k: g[obs_col("all")].sum() / (g.pos * g.ppo).sum() for k, g in d.groupby("cpg")
+    }
+    rs.note(
+        r,
+        f"least mutable 5% (ringed) pooled: {low_oe:.2f}\n"
+        f"all non-CpG: {grp[False]:.2f}, all CpG transitions: {grp[True]:.2f}",
+        x=0.97,
+        y=0.02,
+    )
+    r.texts[-1].set_va("bottom")
+    rs.panel(r, "d", "Observed / predicted, per context")
+    rs.finish(r, grid=None)
+    num |= {
+        "least mutable 5% O/E": round(float(low_oe), 3),
+        "non-CpG O/E": round(float(grp[False]), 3),
+        "CpG O/E": round(float(grp[True]), 3),
+        "ratio range": [round(float(d.ratio.min()), 3), round(float(d.ratio.max()), 3)],
+    }
+
+    # e. Sites per context.
+    e = ax[5]
+    points(e, d, "ppo", "pos")
+    e.set_xscale("log")
+    e.set_yscale("log")
+    e.set_xticks([0.1, 0.2, 0.5, 1])
+    e.set_xticklabels(["0.1", "0.2", "0.5", "1"])
+    e.set_xlim(r.get_xlim())
+    e.set_xlabel("per-variant ppo (log scale)")
+    e.set_ylabel("possible sites in the context\n(plateau training sites)")
+    rs.note(
+        e,
+        f"{len(d)} contexts, median {int(d.pos.median()):,} sites\n"
+        f"range {int(d.pos.min()):,} to {int(d.pos.max()):,}",
+        x=0.03,
+        y=0.04,
+        ha="left",
+    )
+    e.texts[-1].set_va("bottom")
+    rs.panel(e, "e", "Sites per context")
+    rs.finish(e, grid=None)
+
+    # Legend in the empty slot below c.
+    ax[4].axis("off")
+    handles = (
+        [
+            plt.Line2D(
+                [], [], ls="", marker="o", ms=7, color=SUBST_C[s], mec="white", label=s
+            )
+            for s in NON_CPG
+        ]
+        + [
+            plt.Line2D(
+                [],
+                [],
+                ls="",
+                marker="o",
+                ms=8,
+                color=METH_GREY[m],
+                mec="white",
+                label=f"CpG C>T, methylation {m}",
+            )
+            for m in (0, 1, 2)
+        ]
+        + [
+            plt.Line2D(
+                [],
+                [],
+                ls="",
+                marker="o",
+                ms=12,
+                mfc="none",
+                mec=rs.INK,
+                mew=RING["full"],
+                label="in the least mutable 5% of sites",
+            ),
+            plt.Line2D(
+                [],
+                [],
+                ls="",
+                marker="o",
+                ms=12,
+                mfc="none",
+                mec=rs.INK,
+                mew=RING["partial"],
+                label=f"straddles the cutoff ({t.frac[t.low == 'partial'].iloc[0]:.0%} in)",
+            ),
+            plt.Line2D(
+                [], [], color=rs.INK, lw=2.5, label="straight line, released (a, b)"
+            ),
+            plt.Line2D(
+                [], [], color=rs.MUTED, lw=2.5, ls="--", label="saturating curve (a, b)"
+            ),
+        ]
+    )
+    ax[4].legend(handles=handles, loc="center", fontsize=12, frameon=False)
+    rs.save(fig, FIG / "fig1_ppo.png")
+
+
+def figure_sample_size(t: pd.DataFrame, p: pd.DataFrame) -> pd.DataFrame:
+    """Draw Fig. 2: whether the context scatter is already there at μ's sample size."""
+    nc = (
+        t[~t.cpg & (t.pos > 100)]
+        .merge(p[KEYS + ["ppo"]], on=KEYS)
+        .reset_index(drop=True)
+    )
+    dev = deviations(nc)
+    noise = {n: 1 / nc[obs_col(n)].to_numpy() for n in SHOWN}
+    num = NUM["fig2"] = {"non-CpG contexts": int(len(nc))}
+
+    # The full data's log(share / ppo): trend in μ, per-context, noise.
+    y = np.log(nc[obs_col("all")] / nc.pos / nc.ppo).to_numpy()
+
+    def split(idx):
+        yy = y[idx]
+        tr, res = trend_residuals(nc.iloc[idx], yy)
+        e1 = dev[MU_N][idx]
+        tot = yy.var()
+        nz = noise["all"][idx].mean()
+        _, r1 = scatter_stats(e1, noise[MU_N][idx], res, noise["all"][idx])
+        per = res.var() - nz
+        return (
+            np.array([tr.var(), per * min(r1**2, 1), per * (1 - min(r1**2, 1)), nz])
+            / tot
+        )
+
+    parts = split(np.arange(len(nc)))
+    parts_ci = bootstrap(split, len(nc))
+    names = [
+        "trend in μ\n(the line's shape)",
+        "per context, already\nthere at 1,000 exomes",
+        "per context, not\nthere at 1,000 exomes",
+        "sampling noise",
+    ]
+    num["variance split of log(share/ppo)"] = {
+        k.replace("\n", " "): [
+            round(float(v), 3),
+            round(float(lo), 3),
+            round(float(hi), 3),
+        ]
+        for k, v, lo, hi in zip(names, parts, *parts_ci)
+    }
+    num["SD of log(share/ppo)"] = round(float(np.sqrt(y.var())), 3)
+
+    fig, ax = plt.subplots(2, 2, figsize=(13, 11))
+    fig.subplots_adjust(
+        wspace=0.35, hspace=0.42, left=0.14, right=0.97, top=0.95, bottom=0.08
+    )
+    ax = ax.ravel()
+
+    # a. Variance split.
+    a = ax[0]
+    yy = np.arange(len(names))[::-1]
+    a.barh(yy, parts * 100, color=[rs.MUTED, rs.INK, rs.SECONDARY, rs.AXIS], height=0.6)
+    a.errorbar(
+        parts * 100,
+        yy,
+        xerr=[(parts - parts_ci[0]) * 100, (parts_ci[1] - parts) * 100],
+        fmt="none",
+        ecolor=rs.SECONDARY,
+        lw=1.2,
+        capsize=0,
+    )
+    for v, hi, yv in zip(parts, parts_ci[1], yy):
+        a.text(hi * 100 + 2, yv, f"{v:.0%}", va="center", fontsize=13)
+    a.set_yticks(yy)
+    a.set_yticklabels(names, fontsize=12)
+    a.set_xlim(0, 100)
+    a.set_xlabel("share of the context-to-context variance (%)")
+    rs.note(
+        a,
+        f"{len(nc)} non-CpG contexts; SD of\nlog(share / ppo) = {np.sqrt(y.var()):.3f}",
+        x=0.97,
+        y=0.04,
+    )
+    a.texts[-1].set_va("bottom")
+    rs.panel(a, "a", "What Fig. 1d's scatter is")
+    rs.finish(a, grid="x")
+
+    # b. Deviation at 1,000 exomes against the full data.
+    b = ax[1]
+    e1, ea = np.exp(dev[MU_N]), np.exp(dev["all"])
+    lim = (0.55, 1.6)
+    b.plot(lim, lim, color=rs.SECONDARY, lw=1, ls="--", zorder=1)
+    b.axhline(1, color=rs.GRID, lw=1, zorder=0)
+    b.axvline(1, color=rs.GRID, lw=1, zorder=0)
+    for sub, g in nc.assign(e1=e1, ea=ea, se=np.sqrt(noise[MU_N])).groupby("sub"):
+        b.hlines(
+            g.ea,
+            g.e1 * np.exp(-1.96 * g.se),
+            g.e1 * np.exp(1.96 * g.se),
+            color=SUBST_C[sub],
+            lw=0.8,
+            alpha=0.6,
+            zorder=2,
+        )
+        b.plot(
+            g.e1,
+            g.ea,
+            "o",
+            ms=7,
+            color=SUBST_C[sub],
+            mec="white",
+            mew=0.5,
+            zorder=3,
+            label=sub,
+        )
+    sd1, r1 = scatter_stats(dev[MU_N], noise[MU_N], dev["all"], noise["all"])
+    slope = np.polyfit(dev[MU_N], dev["all"], 1)[0]
+    b.set_xscale("log")
+    b.set_yscale("log")
+    ticks = [0.6, 0.8, 1, 1.25, 1.5]
+    for s in (b.set_xticks, b.set_yticks):
+        s(ticks)
+    b.set_xticklabels([f"{v:g}" for v in ticks])
+    b.set_yticklabels([f"{v:g}" for v in ticks])
+    b.minorticks_off()
+    b.set_xlim(lim)
+    b.set_ylim(0.72, 1.4)
+    b.set_xlabel("1,000 exomes: share / trend in μ")
+    b.set_ylabel("all exomes: share / trend in μ")
+    rs.note(
+        b,
+        f"r = {r1:.2f} (noise removed)\nslope {slope:.2f}: saturation\ncompresses the full data",
+        x=0.03,
+        y=0.97,
+        ha="left",
+    )
+    b.legend(
+        loc="lower right", fontsize=11, ncol=2, handletextpad=0.2, columnspacing=0.8
+    )
+    rs.panel(b, "b", "Same contexts, same direction")
+    rs.finish(b, grid=None)
+
+    # c, d. Scatter and correlation with the full data by sample size.
+    stats = {
+        n: scatter_stats(dev[n], noise[n], dev["all"], noise["all"]) for n in SHOWN
+    }
+    cis = {
+        n: bootstrap(
+            lambda idx, n=n: np.array(
+                scatter_stats(
+                    dev[n][idx], noise[n][idx], dev["all"][idx], noise["all"][idx]
+                )
+            ),
+            len(nc),
+        )
+        for n in SHOWN
+    }
+    for k, (axk, letter, title, ylab) in enumerate(
+        [
+            (
+                ax[2],
+                "c",
+                "Scatter is there from the start",
+                "per-context SD around the\ntrend in μ, beyond noise",
+            ),
+            (
+                ax[3],
+                "d",
+                "…and is the same scatter",
+                "correlation with the full\ndata's (noise removed)",
+            ),
+        ]
+    ):
+        ns = SHOWN if k == 0 else SHOWN[:-1]
+        xs = np.array([x(n) for n in ns])
+        vals = np.array([stats[n][k] for n in ns])
+        lo = np.array([cis[n][0][k] for n in ns])
+        hi = np.array([cis[n][1][k] for n in ns])
+        axk.axvline(MU_N, color=rs.ORANGE, lw=1.5, ls=":", zorder=1)
+        axk.text(
+            MU_N * 1.1,
+            0.03,
+            "μ's sample size\n(1,000 genomes)",
+            color=rs.ORANGE,
+            fontsize=11,
+            transform=axk.get_xaxis_transform(),
+            va="bottom",
+        )
+        axk.vlines(xs, lo, hi, color=rs.INK, lw=1.5, zorder=2)
+        axk.plot(xs, vals, "o-", color=rs.INK, ms=7, lw=1, zorder=3)
+        axk.set_xscale("log")
+        axk.set_xlabel("exomes in the downsample (log scale)")
+        axk.set_ylabel(ylab)
+        rs.panel(axk, letter, title)
+        rs.finish(axk)
+    ax[2].set_ylim(0, None)
+    ax[3].set_ylim(0.5, 1.05)
+    ax[3].set_xlim(ax[2].get_xlim())
+    rs.note(ax[2], "last point: all exomes", x=0.97, y=0.97)
+    num["by sample size"] = {
+        str(n): {
+            "SD beyond noise": [
+                round(stats[n][0], 3),
+                round(float(cis[n][0][0]), 3),
+                round(float(cis[n][1][0]), 3),
+            ],
+            "corr with full": [
+                round(stats[n][1], 3),
+                round(float(cis[n][0][1]), 3),
+                round(float(cis[n][1][1]), 3),
+            ],
+            "noise SD": round(float(np.sqrt(noise[n].mean())), 3),
+        }
+        for n in SHOWN
+    }
+    num["slope of full-data deviation on 1,000-exome deviation"] = round(
+        float(slope), 3
+    )
+    # How close to proportional the share is at small sample sizes (non-CpG).
+    num["log-log slope of share on mu"] = {
+        str(n): round(
+            float(np.polyfit(np.log(nc.mu), np.log(nc[obs_col(n)] / nc.pos), 1)[0]), 3
+        )
+        for n in SHOWN
+    }
+    rs.save(fig, FIG / "fig2_sample_size.png")
+    return nc
+
+
+def figure_d_by_n(t: pd.DataFrame) -> None:
+    """Fig. 3: D(−μ) by exome sample size under each fit."""
+    rng = np.random.default_rng(1)
+    fig, a = plt.subplots(figsize=(8.5, 5.5))
+    fig.subplots_adjust(left=0.13, right=0.97, top=0.9, bottom=0.17)
+    num = NUM["fig3_d_by_n"] = {}
+    xs = np.array([x(n) for n in SHOWN])
+    for j, (k, (label, col, marker, fn)) in enumerate(FITS.items()):
+        vals, lo, hi = [], [], []
+        for n in SHOWN:
+            vals.append(d_minus_mu(t, n, fn(t, n)))
+            reps = []
+            for _ in range(N_POIS):
+                o = rng.poisson(t[obs_col(n)].to_numpy())
+                tb = t.assign(**{obs_col(n): o})
+                reps.append(d_minus_mu(tb, n, fn(tb, n), o))
+            lo.append(np.percentile(reps, 2.5))
+            hi.append(np.percentile(reps, 97.5))
+        off = xs * (1.06 ** (j - 1))
+        a.vlines(off, lo, hi, color=col, lw=1.5, zorder=2)
+        a.plot(
+            off,
+            vals,
+            marker + "-",
+            color=col,
+            ms=7,
+            lw=1,
+            label=label,
+            zorder=3,
+            mfc="white" if k == "proportional" else col,
+            mew=1.5,
+        )
+        num[k] = {
+            str(n): [round(v, 3), round(float(l_), 3), round(float(h_), 3)]
+            for n, v, l_, h_ in zip(SHOWN, vals, lo, hi)
+        }
+    a.axhline(0, color=rs.SECONDARY, lw=1, ls="--", zorder=1)
+    a.axvline(MU_N, color=rs.ORANGE, lw=1.5, ls=":", zorder=1)
+    a.text(
+        MU_N * 1.1,
+        0.97,
+        "μ's sample size",
+        color=rs.ORANGE,
+        fontsize=11,
+        transform=a.get_xaxis_transform(),
+        va="top",
+    )
+    a.set_xscale("log")
+    a.set_xlabel("exomes in the downsample (log scale; last point: all)")
+    a.set_ylabel("D(−μ), synonymous training sites")
+    a.legend(loc="lower left", fontsize=12)
+    a.set_title("D(−μ) by sample size", loc="left")
+    rs.finish(a)
+    rs.save(fig, FIG / "fig3_d_by_sample_size.png")
+
+
+def figure_rates(nc: pd.DataFrame, dnm: pd.DataFrame, rl: pd.DataFrame) -> None:
+    """Fig. 4: is μ off, or the exomes? Exomes, DNMs and Roulette against μ."""
+    d = nc.merge(dnm, on=CTX, how="left").merge(rl, on=CTX, how="left")
+    d[["dnm_ASD", "dnm_DDD"]] = d[["dnm_ASD", "dnm_DDD"]].fillna(0)
+    assert d.roulette.notna().all()
+    d["e_ex"] = d.pos * d.mu
+    d["e_dn"] = d.pos_all * d.mu
+    d["rl_w"] = d.pos * d.roulette
+    tot = {
+        "exome": d[obs_col(MU_N)].sum() / d.e_ex.sum(),
+        "DDD": d.dnm_DDD.sum() / d.e_dn.sum(),
+        "ASD": d.dnm_ASD.sum() / d.e_dn.sum(),
+        "roulette": d.rl_w.sum() / d.e_ex.sum(),
+    }
+    rows = []
+    for sub, g in d.groupby("sub"):
+        r = {"sub": sub, "contexts": len(g), "sites": int(g.pos.sum())}
+        for k, (o, e) in {
+            "exome": (g[obs_col(MU_N)].sum(), g.e_ex.sum()),
+            "DDD": (g.dnm_DDD.sum(), g.e_dn.sum()),
+            "ASD": (g.dnm_ASD.sum(), g.e_dn.sum()),
+        }.items():
+            lo, hi = poisson_ci(o, e * tot[k])
+            r |= {k: o / e / tot[k], f"{k}_lo": lo, f"{k}_hi": hi, f"{k}_n": int(o)}
+        r["roulette"] = g.rl_w.sum() / g.e_ex.sum() / tot["roulette"]
+        rows.append(r)
+    s = pd.DataFrame(rows)
+    NUM["fig4"] = {
+        "by substitution type": s.round(3).to_dict(orient="records"),
+        "DNMs": {k: int(d[f"dnm_{k}"].sum()) for k in ("ASD", "DDD")},
+    }
+
+    fig, ax = plt.subplots(
+        1, 2, figsize=(13, 5.8), gridspec_kw={"width_ratios": [1.25, 1]}
+    )
+    fig.subplots_adjust(wspace=0.3, left=0.08, right=0.97, top=0.92, bottom=0.33)
+    a = ax[0]
+    a.axhline(1, color=rs.SECONDARY, lw=1, ls="--", zorder=1)
+    for j, (k, (label, col, marker, filled)) in enumerate(SOURCES.items()):
+        xs = np.arange(len(s)) + (j - 1.5) * 0.17
+        if f"{k}_lo" in s:
+            a.vlines(xs, s[f"{k}_lo"], s[f"{k}_hi"], color=col, lw=1.5, zorder=2)
+        a.plot(
+            xs,
+            s[k],
+            marker,
+            ms=8,
+            color=col,
+            mfc=col if filled else "white",
+            mew=1.5,
+            ls="",
+            label=label,
+            zorder=3,
+        )
+    a.set_xticks(range(len(s)))
+    a.set_xticklabels(
+        [f"{r['sub']}\n{r.DDD_n:,}\n{r.ASD_n:,}" for _, r in s.iterrows()], fontsize=11
+    )
+    for lab, sub in zip(a.get_xticklabels(), s["sub"]):
+        lab.set_color(SUBST_C[sub])
+    rs.note(a, "DNMs under each type:\nDDD, then ASD", x=0.98, y=0.97)
+    a.set_ylim(0.5, 2.25)
+    a.set_xlim(-0.6, len(s) - 0.4)
+    a.set_ylabel("rate relative to μ\n(each source's total = 1)")
+    a.legend(
+        loc="upper center",
+        bbox_to_anchor=(0.5, -0.2),
+        ncol=2,
+        fontsize=12,
+        frameon=False,
+    )
+    rs.panel(a, "a", "By substitution type, non-CpG sites")
+    rs.finish(a)
+
+    # b. Per context: Roulette's exonic mean against the exomes at 1,000 samples.
+    b = ax[1]
+    d["ex_r"] = d[obs_col(MU_N)] / d.e_ex / tot["exome"]
+    d["rl_r"] = d.roulette / d.mu / tot["roulette"]
+    ci = np.array(
+        [poisson_ci(o, e * tot["exome"]) for o, e in zip(d[obs_col(MU_N)], d.e_ex)]
+    )
+    lim = (0.5, 1.6)
+    b.plot(lim, lim, color=rs.SECONDARY, lw=1, ls="--", zorder=1)
+    for sub, g in d.assign(lo=ci[:, 0], hi=ci[:, 1]).groupby("sub"):
+        b.vlines(g.rl_r, g.lo, g.hi, color=SUBST_C[sub], lw=0.8, alpha=0.6, zorder=2)
+        b.plot(
+            g.rl_r,
+            g.ex_r,
+            "o",
+            ms=7,
+            color=SUBST_C[sub],
+            mec="white",
+            mew=0.5,
+            zorder=3,
+        )
+    lx, ly = np.log(d.rl_r), np.log(d.ex_r)
+    nz = np.mean(1 / d[obs_col(MU_N)])
+    r = np.cov(lx, ly)[0, 1] / np.sqrt(lx.var() * (ly.var() - nz))
+    slope = np.polyfit(lx, ly, 1)[0]
+    b.set_xscale("log")
+    b.set_yscale("log")
+    ticks = [0.6, 0.8, 1, 1.25, 1.5]
+    for s_, l_ in (
+        (b.set_xticks, b.set_xticklabels),
+        (b.set_yticks, b.set_yticklabels),
+    ):
+        s_(ticks)
+        l_([f"{v:g}" for v in ticks])
+    b.minorticks_off()
+    b.set_xlim(0.7, 1.45)
+    b.set_ylim(lim)
+    b.set_xlabel("Roulette, mean over exonic\nsynonymous sites / μ")
+    b.set_ylabel("1,000 exomes: share / μ")
+    rs.note(
+        b,
+        f"{len(d)} contexts\nr = {r:.2f} (noise removed)\nslope {slope:.2f}",
+        x=0.03,
+        y=0.97,
+        ha="left",
+    )
+    rs.panel(b, "b", "Per context: Roulette")
+    rs.finish(b, grid=None)
+    NUM["fig4"] |= {
+        "roulette per-context r": round(float(r), 3),
+        "roulette slope": round(float(slope), 3),
+    }
+    rs.save(fig, FIG / "fig4_rates.png")
+
+
+def main() -> None:
+    """Draw every figure and write the numbers."""
+    FIG.mkdir(exist_ok=True)
+    DATA.mkdir(exist_ok=True)
+    rs.apply()
+    t = load_contexts()
+    t["frac"] = least_mutable(t)
+    t["low"] = np.select([t.frac == 1, t.frac > 0], ["full", "partial"], "none")
+    t["line"] = line(t, "all")
+    params = {
+        p["cpg"]: (p["a"], p["b"])
+        for p in json.load(open(CURVE))
+        if p["genomic_region"] == "autosome_or_par"
+    }
+    NUM["least mutable 5%"] = (
+        t.loc[t.low != "none", KEYS + ["pos", "frac"]]
+        .round(3)
+        .to_dict(orient="records")
+    )
+    NUM["D(-mu), released line, all exomes"] = round(
+        d_minus_mu(t, "all", t.line.to_numpy()), 3
+    )
+    p = ppo_by_context()
+    figure_ppo(t, p, params)
+    nc = figure_sample_size(t, p)
+    figure_d_by_n(t)
+    figure_rates(nc, dnm_by_context(), roulette_by_context())
+    with open(FIG / "numbers.json", "w") as f:
+        json.dump(NUM, f, indent=1)
+        f.write("\n")
+    print(f"wrote {FIG / 'numbers.json'}")
+
+
+if __name__ == "__main__":
+    main()
