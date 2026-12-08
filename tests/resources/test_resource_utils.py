@@ -754,6 +754,7 @@ class TestGetConstraintResourcesImportSteps:
         cohorts = get_dnm_paths()
         assert sorted(cohorts) == [
             "decode_psychencode",
+            "gnomad_v4_1",
             "satterstrom_2026_asd",
             "satterstrom_2026_ddd",
         ]

@@ -729,6 +729,7 @@ De novo mutation (DNM) sites from the cohorts in
 - the deCODE and PsychENCODE DNMs Gnocchi used (GRCh38). Each DNM is listed in
   both allele orientations; the one that doesn't match the reference is
   removed with the other mismatches.
+- the gnomAD v4.1 high-quality coding de novos (a GRCh38 Hail Table).
 
 Produced by `--import-dnms`. Each cohort's file is keyed by GRCh38 variant with its
 own `format_*` function ([`DNM_COHORT_FORMATS`](../utils/import_data.py)), which

@@ -468,12 +468,18 @@ class TestScriptResources:
         Test what ``prepare_data.py --import-dnms`` checks, reads, combines and writes.
 
         The step's inputs are checked before any cohort is read. Each cohort's file is
-        read from its own input path with its own import arguments and formatted with
-        its own function, and the cohorts are combined with the paths they were read
-        from as their sources. The result is written to the step's output path, with
+        read from its own input path with its own import arguments (a cohort published
+        as a Hail Table with ``hl.read_table``) and formatted with its own function,
+        and the cohorts are combined with the paths they were read from as their
+        sources. The result is written to the step's output path, with
         ``--overwrite`` passed on, and its variants are then counted per cohort.
         """
         paths = {c: f"gs://bucket/{c}.txt" for c in constraint_res.get_dnm_paths()}
+        tables = {
+            c
+            for c in paths
+            if import_data_utils.DNM_COHORT_FORMATS[c].import_args is None
+        }
         events = []
         resources = mock.MagicMock()
         res = resources.import_dnms
@@ -492,9 +498,18 @@ class TestScriptResources:
             return f"read {path}"
 
         monkeypatch.setattr(hl, "import_table", import_table)
+        table_reads = []
+
+        def read_table(path: str) -> str:
+            events.append("read")
+            table_reads.append(path)
+            return f"read {path}"
+
+        monkeypatch.setattr(hl, "read_table", read_table)
         formats = {
             cohort: import_data_utils.DnmCohortFormat(
-                lambda ht, cohort=cohort: (cohort, ht), {"args of": cohort}
+                lambda ht, cohort=cohort: (cohort, ht),
+                None if cohort in tables else {"args of": cohort},
             )
             for cohort in paths
         }
@@ -525,7 +540,10 @@ class TestScriptResources:
             *["read"] * len(paths),
             ("write", "gs://bucket/dnm.ht", overwrite),
         ]
-        assert reads == {path: {"args of": c} for c, path in paths.items()}
+        assert reads == {
+            path: {"args of": c} for c, path in paths.items() if c not in tables
+        }
+        assert table_reads == [paths[c] for c in paths if c in tables]
         assert combined == [
             ({c: (c, f"read {path}") for c, path in paths.items()}, paths)
         ]

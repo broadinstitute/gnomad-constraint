@@ -572,6 +572,8 @@ def get_dnm_paths() -> Dict[str, str]:
           (ASD) and developmental disorder (DDD) DNMs, GRCh38.
         - ``decode_psychencode``: the deCODE and PsychENCODE DNMs Gnocchi used,
           GRCh38.
+        - ``gnomad_v4_1``: gnomAD v4.1 high-quality coding de novos, a GRCh38 Hail
+          Table (the path of the public release resource).
 
     Each cohort is read and keyed by its entry in
     :data:`gnomad_constraint.utils.import_data.DNM_COHORT_FORMATS`.
@@ -585,6 +587,7 @@ def get_dnm_paths() -> Dict[str, str]:
         "decode_psychencode": (
             "gs://gnomad-nc-constraint-v31-paper/misc/DNM_decode_psychencode.flip2hl.txt"
         ),
+        "gnomad_v4_1": gnomad_grch38.de_novo().versions["4.1"].path,
     }
 
 

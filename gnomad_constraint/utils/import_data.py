@@ -11,7 +11,7 @@ The data are imported by ``prepare_data.py --import-dnms`` and
       (https://github.com/atgu/gnomad_nc_constraint).
 """
 
-from typing import Any, Callable, Dict, NamedTuple
+from typing import Any, Callable, Dict, NamedTuple, Optional
 
 import hail as hl
 from gnomad.utils.liftover import default_lift_data
@@ -95,6 +95,19 @@ def format_decode_psychencode_dnms(ht: hl.Table) -> hl.Table:
     ).select()
 
 
+def format_gnomad_v4_1_de_novos(ht: hl.Table) -> hl.Table:
+    """
+    Key the gnomAD v4.1 high-quality coding de novos by GRCh38 variant.
+
+    The release Table is keyed by ``locus`` and ``alleles`` already; only the key is
+    kept.
+
+    :param ht: gnomAD v4.1 de novo release Table.
+    :return: Table keyed by ``locus`` and ``alleles`` (GRCh38) with no other fields.
+    """
+    return ht.key_by("locus", "alleles").select()
+
+
 def combine_dnm_cohorts(
     cohort_hts: Dict[str, hl.Table], cohort_sources: Dict[str, str]
 ) -> hl.Table:
@@ -174,8 +187,11 @@ class DnmCohortFormat(NamedTuple):
 
     format_dnms: Callable[[hl.Table], hl.Table]
     """Keys the imported file by GRCh38 variant, with no other fields."""
-    import_args: Dict[str, Any]
-    """Keyword arguments for ``hl.import_table`` on the cohort's file."""
+    import_args: Optional[Dict[str, Any]]
+    """
+    Keyword arguments for ``hl.import_table`` on the cohort's file, or None for a
+    cohort published as a Hail Table, which is read with ``hl.read_table``.
+    """
 
 
 SATTERSTROM_2026_IMPORT_ARGS = {"delimiter": ",", "quote": '"', "force": True}
@@ -195,6 +211,7 @@ DNM_COHORT_FORMATS = {
     "decode_psychencode": DnmCohortFormat(
         format_decode_psychencode_dnms, {"impute": True}
     ),
+    "gnomad_v4_1": DnmCohortFormat(format_gnomad_v4_1_de_novos, None),
 }
 """
 Each DNM cohort's format, keyed by the names in

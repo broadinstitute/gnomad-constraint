@@ -153,6 +153,21 @@ class TestDnmCohortFormats:
         assert ht.row.dtype == VARIANT_KEY_TYPE
         assert ht.collect() == self.EXPECTED
 
+    def test_gnomad_v4_1(self) -> None:
+        """Test that the gnomAD de novos are read as a Table and keep only their key."""
+        cohort_format = DNM_COHORT_FORMATS["gnomad_v4_1"]
+        assert cohort_format.import_args is None
+        ht = hl.Table.parallelize(
+            [{"locus": hl.Locus("chr1", 100, "GRCh38"), "alleles": ["A", "G"], "x": 1}],
+            hl.tstruct(
+                locus=hl.tlocus("GRCh38"), alleles=hl.tarray(hl.tstr), x=hl.tint32
+            ),
+        )
+        ht = cohort_format.format_dnms(ht)
+        assert list(ht.key) == ["locus", "alleles"]
+        assert ht.row.dtype == VARIANT_KEY_TYPE
+        assert ht.collect() == self.EXPECTED
+
     def test_satterstrom_import_args(self, tmp_path: Path) -> None:
         """
         Test that the Satterstrom 2026 arguments read gzipped CSVs with quoted commas.

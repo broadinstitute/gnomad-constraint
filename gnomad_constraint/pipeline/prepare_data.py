@@ -80,8 +80,9 @@ def import_dnm_cohorts(cohort_paths: Dict[str, str]) -> hl.Table:
     """
     Read and format each DNM cohort and combine the cohorts into one Table.
 
-    Each cohort's file is read with the import arguments and formatted with the
-    function its entry in ``DNM_COHORT_FORMATS`` gives.
+    Each cohort's file is read with the import arguments (or with
+    ``hl.read_table`` when they are None) and formatted with the function its entry
+    in ``DNM_COHORT_FORMATS`` gives.
 
     :param cohort_paths: Dictionary of cohort name to the path of its DNM file.
     :return: Table from ``combine_dnm_cohorts``, with ``cohort_paths`` as the
@@ -90,7 +91,11 @@ def import_dnm_cohorts(cohort_paths: Dict[str, str]) -> hl.Table:
     cohort_hts = {}
     for cohort, path in cohort_paths.items():
         cohort_format = DNM_COHORT_FORMATS[cohort]
-        ht = hl.import_table(path, **cohort_format.import_args)
+        if cohort_format.import_args is None:
+            # A cohort published as a Hail Table, such as the gnomAD de novos.
+            ht = hl.read_table(path)
+        else:
+            ht = hl.import_table(path, **cohort_format.import_args)
         cohort_hts[cohort] = cohort_format.format_dnms(ht)
 
     return combine_dnm_cohorts(cohort_hts, cohort_paths)
