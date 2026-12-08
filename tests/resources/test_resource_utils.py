@@ -30,6 +30,7 @@ from gnomad_constraint.resources.resource_utils import (
     get_constraint_resources,
     get_constraint_root,
     get_coverage_ht,
+    get_dnm_cohort_resources,
     get_dnm_ht,
     get_gencode_cds_ht,
     get_gene_quality_metrics_ht,
@@ -736,15 +737,24 @@ class TestGetConstraintResourcesImportSteps:
         )
 
     def test_inputs(self) -> None:
-        """Test that the inputs the import steps read are the published files."""
+        """
+        Test that the inputs the import steps read are the published files.
+
+        Every DNM cohort is an input of the step, under its name, so the step checks
+        they all exist and reads each by name.
+        """
         resources = get_constraint_resources("4.1.1", overwrite=False, test=True)
         dnm_dir = "gs://regional_missense_constraint/resources/GRCh38/reference_data"
-        assert resources.import_dnms.asd_dnm_path == (
+        assert resources.import_dnms.satterstrom_2026_asd == (
             f"{dnm_dir}/Satterstrom_2026_ASD_dnv_SNV_indel.txt.gz"
         )
-        assert resources.import_dnms.ddd_dnm_path == (
+        assert resources.import_dnms.satterstrom_2026_ddd == (
             f"{dnm_dir}/Satterstrom_2026_DDD_dnv_SNV_indel.txt.gz"
         )
+        cohorts = get_dnm_cohort_resources()
+        assert sorted(cohorts) == ["satterstrom_2026_asd", "satterstrom_2026_ddd"]
+        for cohort, path in cohorts.items():
+            assert getattr(resources.import_dnms, cohort) == path
         assert resources.import_genomic_features.published_features_path == (
             "gs://gnomad-nc-constraint-v31-paper/misc/genomic_features13_genome_1kb.txt"
         )

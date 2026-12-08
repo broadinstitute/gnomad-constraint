@@ -2,8 +2,8 @@
 Import the external data and prepare the per-site data every constraint step reads.
 
 The steps, in order:
-    - --import-dnms: import the published de novo mutations (DNMs) the regional
-      mutation rate (rr) is modeled from, as a Table of DNM sites.
+    - --import-dnms: import the published de novo mutation (DNM) cohorts the
+      regional mutation rate (rr) is modeled from, as a Table of DNM sites.
     - --import-genomic-features: import the Gnocchi 1kb regional genomic feature
       matrix rr is modeled from.
     - --prepare-context-ht: annotate the VEP context Table with methylation,
@@ -40,11 +40,11 @@ from gnomad_constraint.utils.constraint import (
 )
 from gnomad_constraint.utils.import_data import (
     check_unique_windows,
-    format_dnm_ht,
+    combine_dnm_cohorts,
+    format_dnm_cohort,
     format_genomic_features,
     get_dnm_import_args,
     get_genomic_feature_import_args,
-    union_dnm_hts,
 )
 
 logging.basicConfig(
@@ -107,20 +107,29 @@ def main(args: argparse.Namespace) -> None:
 
     try:
         if args.import_dnms:
-            logger.info("Importing the DNMs...")
+            logger.info("Importing the DNM cohorts...")
             res = resources.import_dnms
             res.check_resource_existence()
 
-            # TODO: The calls aren't QC-filtered. The ASD file has Confidence and Role
-            #  columns and the DDD file has LCR and gnomad_non_neuro_AF columns that a
-            #  filter could use.
-            ht = union_dnm_hts(
-                [
-                    hl.import_table(path, **get_dnm_import_args())
-                    for path in [res.asd_dnm_path, res.ddd_dnm_path]
-                ]
+            # TODO: The Satterstrom 2026 calls aren't QC-filtered. The ASD file has
+            #  Confidence and Role columns and the DDD file has LCR and
+            #  gnomad_non_neuro_AF columns that a filter could use.
+            cohort_hts = {}
+            cohort_sources = {}
+            for cohort in constraint_res.get_dnm_cohort_resources():
+                path = getattr(res, cohort)
+                ht = hl.import_table(path, **get_dnm_import_args(cohort))
+                cohort_sources[cohort] = path
+                cohort_hts[cohort] = format_dnm_cohort(cohort, ht)
+            ht = combine_dnm_cohorts(cohort_hts, cohort_sources).checkpoint(
+                res.dnm_ht.path, overwrite=overwrite
             )
-            format_dnm_ht(ht).write(res.dnm_ht.path, overwrite=overwrite)
+            # The DNM Table is small and checkpointed, so this is cheap. A cohort with
+            # few sites here, e.g. one whose liftover failed, stands out.
+            logger.info(
+                "DNM variants per cohort, before the join to the context Table: %s",
+                ht.aggregate(hl.agg.explode(hl.agg.counter, ht.cohorts)),
+            )
             logger.info("Done importing the DNMs.")
 
         if args.import_genomic_features:
@@ -313,7 +322,10 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--import-dnms",
-        help="Import the published DNMs as a Table of DNM sites.",
+        help=(
+            "Import the published DNM cohorts as a Table of DNM sites, with the"
+            " cohorts that list each."
+        ),
         action="store_true",
     )
     parser.add_argument(

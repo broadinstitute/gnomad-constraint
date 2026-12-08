@@ -721,18 +721,30 @@ cDNM_paternal_05M, CpG_island`) at the 4 flanking scales in
 
 ## 14. `imported_data/dnm.ht`
 
-De novo mutation (DNM) sites from the Satterstrom 2026 ASD and DDD files
-([`get_dnm_paths`](resource_utils.py)), produced by `--import-dnms` /
-[`format_dnm_ht`](../utils/import_data.py). Each variant has one row, however many
-files or individuals report it. Indels and alleles that don't match the reference
-are kept; they are removed when the DNMs are joined to `annotated_context.ht`.
+De novo mutation (DNM) sites from the cohorts in
+[`get_dnm_cohort_resources`](resource_utils.py):
+
+- Satterstrom 2026 ASD and DDD (GRCh38).
+
+Produced by `--import-dnms` with [`format_dnm_cohort`](../utils/import_data.py),
+which lifts any GRCh37 cohort over to GRCh38, and
+[`combine_dnm_cohorts`](../utils/import_data.py). Each variant has one row, however
+many cohorts or individuals report it. Indels and alleles that don't match the
+reference are kept; they are removed when the DNMs are joined to
+`annotated_context.ht`.
 
 - **Path:** `gs://gnomad/v{version}/constraint/imported_data/gnomad.v{version}.dnm.ht`
 - **Resource fn:** [`get_dnm_ht`](resource_utils.py)
 - **Key:** `locus`, `alleles`
 
 ### Rows
-- `locus: locus<GRCh38>`, `alleles: array<str>` — key; no other fields.
+- `locus: locus<GRCh38>`, `alleles: array<str>` — key.
+- `cohorts: set<str>` — the cohorts that list the variant (names as in
+  `get_dnm_cohort_resources`).
+
+### Globals
+- `dnm_cohorts: dict<str, str>` — each cohort's name and the path it was read
+  from, so the rr steps can record which DNMs they were built from.
 
 ---
 
