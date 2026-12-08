@@ -20,6 +20,7 @@ Then run expected_models.py.
 
 import argparse
 import logging
+from typing import Dict
 
 import hail as hl
 from gnomad.utils.constraint import calculate_gerp_cutoffs
@@ -75,6 +76,26 @@ def check_gerp_cutoffs_step(
         )
 
 
+def import_dnm_cohorts(cohort_paths: Dict[str, str]) -> hl.Table:
+    """
+    Read and format each DNM cohort and combine the cohorts into one Table.
+
+    Each cohort's file is read with the import arguments and formatted with the
+    function its entry in ``DNM_COHORT_FORMATS`` gives.
+
+    :param cohort_paths: Dictionary of cohort name to the path of its DNM file.
+    :return: Table from ``combine_dnm_cohorts``, with ``cohort_paths`` as the
+        cohorts' sources.
+    """
+    cohort_hts = {}
+    for cohort, path in cohort_paths.items():
+        cohort_format = DNM_COHORT_FORMATS[cohort]
+        ht = hl.import_table(path, **cohort_format.import_args)
+        cohort_hts[cohort] = cohort_format.format_dnms(ht)
+
+    return combine_dnm_cohorts(cohort_hts, cohort_paths)
+
+
 def main(args: argparse.Namespace) -> None:
     """Execute the prepare data steps of the constraint pipeline."""
     hl.init(
@@ -110,18 +131,11 @@ def main(args: argparse.Namespace) -> None:
             res = resources.import_dnms
             res.check_resource_existence()
 
-            # TODO: The Satterstrom 2026 calls aren't QC-filtered. The ASD file has
-            #  Confidence and Role columns and the DDD file has LCR and
-            #  gnomad_non_neuro_AF columns that a filter could use.
-            cohort_hts = {}
-            cohort_sources = {}
-            for cohort in constraint_res.get_dnm_paths():
-                path = getattr(res, cohort)
-                cohort_format = DNM_COHORT_FORMATS[cohort]
-                ht = hl.import_table(path, **cohort_format.import_args)
-                cohort_sources[cohort] = path
-                cohort_hts[cohort] = cohort_format.format_dnms(ht)
-            ht = combine_dnm_cohorts(cohort_hts, cohort_sources).checkpoint(
+            cohort_paths = {
+                cohort: getattr(res, cohort)
+                for cohort in constraint_res.get_dnm_paths()
+            }
+            ht = import_dnm_cohorts(cohort_paths).checkpoint(
                 res.dnm_ht.path, overwrite=overwrite
             )
             # The DNM Table is small and checkpointed, so this is cheap. A cohort with
