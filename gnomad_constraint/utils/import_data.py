@@ -177,5 +177,5 @@ DNM_COHORT_FORMATS = {
 }
 """
 Each DNM cohort's format, keyed by the names in
-:func:`~gnomad_constraint.resources.resource_utils.get_dnm_cohort_resources`.
+:func:`~gnomad_constraint.resources.resource_utils.get_dnm_paths`.
 """

@@ -562,9 +562,9 @@ def get_syn_adj_r_ht() -> TableResource:
     )
 
 
-def get_dnm_cohort_resources() -> Dict[str, str]:
+def get_dnm_paths() -> Dict[str, str]:
     """
-    Return the de novo mutation (DNM) cohorts used to train the rr models.
+    Return the paths of the de novo mutation (DNM) cohorts used to train the rr models.
 
     The cohorts, and the genome build of their positions:
 
@@ -683,7 +683,7 @@ def get_constraint_resources(
     import_dnms = PipelineStepResourceCollection(
         "prepare_data.py --import-dnms",
         output_resources={"dnm_ht": get_dnm_ht(version=version, test=test)},
-        input_resources={"published DNMs": get_dnm_cohort_resources()},
+        input_resources={"published DNMs": get_dnm_paths()},
     )
     import_genomic_features = PipelineStepResourceCollection(
         "prepare_data.py --import-genomic-features",

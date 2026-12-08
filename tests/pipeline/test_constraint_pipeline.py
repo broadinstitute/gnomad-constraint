@@ -458,9 +458,7 @@ class TestScriptResources:
         arguments and formatted with its own function, and the cohorts are combined
         with the paths they were read from as their sources.
         """
-        paths = {
-            c: f"gs://bucket/{c}.txt" for c in constraint_res.get_dnm_cohort_resources()
-        }
+        paths = {c: f"gs://bucket/{c}.txt" for c in constraint_res.get_dnm_paths()}
         resources = mock.MagicMock()
         for cohort, path in paths.items():
             setattr(resources.import_dnms, cohort, path)

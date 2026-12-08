@@ -11,7 +11,7 @@ from gnomad_constraint.resources.constants import (
     GENOMIC_FEATURE_COLUMNS,
     GENOMIC_FEATURE_MISSING,
 )
-from gnomad_constraint.resources.resource_utils import get_dnm_cohort_resources
+from gnomad_constraint.resources.resource_utils import get_dnm_paths
 from gnomad_constraint.utils.import_data import (
     DNM_COHORT_FORMATS,
     SATTERSTROM_2026_IMPORT_ARGS,
@@ -115,8 +115,8 @@ class TestDnmCohortFormats:
     EXPECTED = [hl.Struct(locus=hl.Locus("chr1", 100, "GRCh38"), alleles=["A", "G"])]
 
     def test_every_cohort_has_a_format(self) -> None:
-        """Test that every cohort in get_dnm_cohort_resources has a format, and no other."""
-        assert set(DNM_COHORT_FORMATS) == set(get_dnm_cohort_resources())
+        """Test that every cohort in get_dnm_paths has a format, and no other."""
+        assert set(DNM_COHORT_FORMATS) == set(get_dnm_paths())
 
     @pytest.mark.parametrize(
         "cohort, text, build",

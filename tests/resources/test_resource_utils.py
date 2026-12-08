@@ -30,8 +30,8 @@ from gnomad_constraint.resources.resource_utils import (
     get_constraint_resources,
     get_constraint_root,
     get_coverage_ht,
-    get_dnm_cohort_resources,
     get_dnm_ht,
+    get_dnm_paths,
     get_gencode_cds_ht,
     get_gene_quality_metrics_ht,
     get_genomic_features_ht,
@@ -751,7 +751,7 @@ class TestGetConstraintResourcesImportSteps:
         assert resources.import_dnms.satterstrom_2026_ddd == (
             f"{dnm_dir}/Satterstrom_2026_DDD_dnv_SNV_indel.txt.gz"
         )
-        cohorts = get_dnm_cohort_resources()
+        cohorts = get_dnm_paths()
         assert sorted(cohorts) == ["satterstrom_2026_asd", "satterstrom_2026_ddd"]
         for cohort, path in cohorts.items():
             assert getattr(resources.import_dnms, cohort) == path

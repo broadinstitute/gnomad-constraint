@@ -94,7 +94,7 @@ testing bucket, and with neither post-fix):
 
 | Flag | Step |
 |---|---|
-| `--import-dnms` | Import the published DNM cohorts (`get_dnm_cohort_resources`) as a Table of DNM sites, with the cohorts that list each |
+| `--import-dnms` | Import the published DNM cohorts (`get_dnm_paths`) as a Table of DNM sites, with the cohorts that list each |
 | `--import-genomic-features` | Import the Gnocchi 1kb regional genomic feature matrix (chr1-22, so chrX and chrY get no rr) |
 
 ### Release constraint metrics Table

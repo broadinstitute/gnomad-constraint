@@ -722,7 +722,7 @@ cDNM_paternal_05M, CpG_island`) at the 4 flanking scales in
 ## 14. `imported_data/dnm.ht`
 
 De novo mutation (DNM) sites from the cohorts in
-[`get_dnm_cohort_resources`](resource_utils.py):
+[`get_dnm_paths`](resource_utils.py):
 
 - Satterstrom 2026 ASD and DDD (GRCh38).
 
@@ -741,7 +741,7 @@ reference are kept; they are removed when the DNMs are joined to
 ### Rows
 - `locus: locus<GRCh38>`, `alleles: array<str>` — key.
 - `cohorts: set<str>` — the cohorts that list the variant (names as in
-  `get_dnm_cohort_resources`).
+  `get_dnm_paths`).
 
 ### Globals
 - `dnm_cohorts: dict<str, str>` — each cohort's name and the path it was read

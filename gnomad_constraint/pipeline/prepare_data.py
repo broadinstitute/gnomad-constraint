@@ -115,7 +115,7 @@ def main(args: argparse.Namespace) -> None:
             #  gnomad_non_neuro_AF columns that a filter could use.
             cohort_hts = {}
             cohort_sources = {}
-            for cohort in constraint_res.get_dnm_cohort_resources():
+            for cohort in constraint_res.get_dnm_paths():
                 path = getattr(res, cohort)
                 cohort_format = DNM_COHORT_FORMATS[cohort]
                 ht = hl.import_table(path, **cohort_format.import_args)
