@@ -616,9 +616,9 @@ intervals.*
   - DNMs: the Satterstrom 2026 ASD and DDD SNV and indel files used for rr training
     ([`get_dnm_paths`](https://github.com/broadinstitute/gnomad-constraint/blob/18edb246f16f4c6ec524f34ddd1f1d4e7320fb1b/gnomad_constraint/resources/resource_utils.py#L565-L579)),
     synonymous SNVs on the autosomes, counted per context and cohort on Dataproc by
-    `scripts/export_dnm_by_context.py` into `data/dnm_by_context.tsv`. The files hold
-    sample-level data, so they are only read on the cluster, and only per-context counts
-    are kept.
+    `scripts/export_dnm_by_context.py` into `data/dnm_by_context.tsv` (21,333 DNMs, none
+    failing the reference check). The files hold sample-level data, so they are only read
+    on the cluster, and only per-context counts are kept.
   - Roulette: its published high-quality synonymous variants, summarised in
     `data/roulette_by_context.tsv`.
   - Contexts for the DNMs and Roulette from the hg38 reference, strand-collapsed to an A

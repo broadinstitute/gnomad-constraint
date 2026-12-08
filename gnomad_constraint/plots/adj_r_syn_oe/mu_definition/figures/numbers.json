@@ -86,106 +86,6 @@
    "mu": 1.842e-09
   }
  },
- "fig2": {
-  "non-CpG fold range": 12.5,
-  "mu counting SD (%)": {
-   "max": 1.37,
-   "median": 0.24
-  },
-  "SD of log(mu_anc / mu_global), non-CpG": {
-   "afr": [
-    0.0145,
-    0.0118,
-    0.017
-   ],
-   "amr": [
-    0.0086,
-    0.0073,
-    0.0098
-   ],
-   "eas": [
-    0.0349,
-    0.0291,
-    0.0397
-   ],
-   "nfe": [
-    0.0179,
-    0.0133,
-    0.0229
-   ],
-   "sas": [
-    0.0193,
-    0.0159,
-    0.0222
-   ]
-  },
-  "ancestry variance as a share of the 1,000-exome error": {
-   "afr": 0.006,
-   "amr": 0.002,
-   "eas": 0.034,
-   "nfe": 0.009,
-   "sas": 0.01
-  },
-  "max |mu_anc / mu_global - 1|, non-CpG": {
-   "afr": 0.046,
-   "amr": 0.021,
-   "eas": 0.102,
-   "nfe": 0.089,
-   "sas": 0.059
-  },
-  "corr of log(mu_anc / mu_global) with the exome deviation": {
-   "afr": -0.137,
-   "amr": 0.053,
-   "eas": -0.052,
-   "nfe": 0.193,
-   "sas": -0.217
-  },
-  "mean mu_anc / mu_global by type, eas": {
-   "A>C": 1.019,
-   "A>G": 1.008,
-   "A>T": 1.048,
-   "C>A": 1.002,
-   "C>G": 0.974,
-   "C>T": 0.967
-  },
-  "exome per-context SD, 1,000 exomes": 0.1908,
-  "CpG share seen in all genomes, max": 0.931,
-  "SD of log(mu_all / mu_1000), non-CpG": 0.0573,
-  "exome scatter around the trend, by which mu": {
-   "global": {
-    "1000": 0.192,
-    "all": 0.128
-   },
-   "all": {
-    "1000": 0.176,
-    "all": 0.107
-   },
-   "afr": {
-    "1000": 0.195,
-    "all": 0.13
-   },
-   "amr": {
-    "1000": 0.192,
-    "all": 0.128
-   },
-   "eas": {
-    "1000": 0.197,
-    "all": 0.136
-   },
-   "nfe": {
-    "1000": 0.189,
-    "all": 0.126
-   },
-   "sas": {
-    "1000": 0.198,
-    "all": 0.131
-   }
-  },
-  "variance cut by mu from all genomes, 1,000 and all exomes": [
-   0.16,
-   0.301
-  ]
- },
  "fig3": {
   "contexts with a ppo": 100,
   "sites in the per-variant export": 1240708,
@@ -404,6 +304,106 @@
    "all": 0.884
   }
  },
+ "fig2": {
+  "non-CpG fold range": 12.5,
+  "mu counting SD (%)": {
+   "max": 1.37,
+   "median": 0.24
+  },
+  "SD of log(mu_anc / mu_global), non-CpG": {
+   "afr": [
+    0.0145,
+    0.0118,
+    0.017
+   ],
+   "amr": [
+    0.0086,
+    0.0073,
+    0.0098
+   ],
+   "eas": [
+    0.0349,
+    0.0291,
+    0.0397
+   ],
+   "nfe": [
+    0.0179,
+    0.0133,
+    0.0229
+   ],
+   "sas": [
+    0.0193,
+    0.0159,
+    0.0222
+   ]
+  },
+  "ancestry variance as a share of the 1,000-exome error": {
+   "afr": 0.006,
+   "amr": 0.002,
+   "eas": 0.034,
+   "nfe": 0.009,
+   "sas": 0.01
+  },
+  "max |mu_anc / mu_global - 1|, non-CpG": {
+   "afr": 0.046,
+   "amr": 0.021,
+   "eas": 0.102,
+   "nfe": 0.089,
+   "sas": 0.059
+  },
+  "corr of log(mu_anc / mu_global) with the exome deviation": {
+   "afr": -0.137,
+   "amr": 0.053,
+   "eas": -0.052,
+   "nfe": 0.193,
+   "sas": -0.217
+  },
+  "mean mu_anc / mu_global by type, eas": {
+   "A>C": 1.019,
+   "A>G": 1.008,
+   "A>T": 1.048,
+   "C>A": 1.002,
+   "C>G": 0.974,
+   "C>T": 0.967
+  },
+  "exome per-context SD, 1,000 exomes": 0.1908,
+  "CpG share seen in all genomes, max": 0.931,
+  "SD of log(mu_all / mu_1000), non-CpG": 0.0573,
+  "exome scatter around the trend, by which mu": {
+   "global": {
+    "1000": 0.192,
+    "all": 0.128
+   },
+   "all": {
+    "1000": 0.176,
+    "all": 0.107
+   },
+   "afr": {
+    "1000": 0.195,
+    "all": 0.13
+   },
+   "amr": {
+    "1000": 0.192,
+    "all": 0.128
+   },
+   "eas": {
+    "1000": 0.197,
+    "all": 0.136
+   },
+   "nfe": {
+    "1000": 0.189,
+    "all": 0.126
+   },
+   "sas": {
+    "1000": 0.198,
+    "all": 0.131
+   }
+  },
+  "variance cut by mu from all genomes, 1,000 and all exomes": [
+   0.16,
+   0.301
+  ]
+ },
  "fig5_d_by_n": {
   "proportional": {
    "500": [
@@ -577,7 +577,6 @@
    ]
   }
  },
- "DNMs dropped (reference mismatch or N)": 0,
  "fig6": {
   "by substitution type": [
    {
@@ -694,6 +693,11 @@
    "DDD": 4712
   },
   "roulette per-context r": 0.779,
+  "roulette within-type r": 0.785,
+  "A>C share of synonymous non-CpG DNMs, DDD and ASD": [
+   0.0429,
+   0.0834
+  ],
   "roulette slope": 1.13
  },
  "fig7": {
