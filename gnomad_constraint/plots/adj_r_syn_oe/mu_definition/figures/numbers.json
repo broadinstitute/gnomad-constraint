@@ -88,16 +88,43 @@
  },
  "fig2": {
   "non-CpG fold range": 12.5,
-  "mu 95% half-width (%)": {
-   "max": 2.69,
-   "median": 0.47
+  "mu counting SD (%)": {
+   "max": 1.37,
+   "median": 0.24
   },
   "SD of log(mu_anc / mu_global), non-CpG": {
-   "afr": 0.0145,
-   "amr": 0.0086,
-   "eas": 0.0349,
-   "nfe": 0.0179,
-   "sas": 0.0193
+   "afr": [
+    0.0145,
+    0.0118,
+    0.017
+   ],
+   "amr": [
+    0.0086,
+    0.0073,
+    0.0098
+   ],
+   "eas": [
+    0.0349,
+    0.0291,
+    0.0397
+   ],
+   "nfe": [
+    0.0179,
+    0.0133,
+    0.0229
+   ],
+   "sas": [
+    0.0193,
+    0.0159,
+    0.0222
+   ]
+  },
+  "ancestry variance as a share of the 1,000-exome error": {
+   "afr": 0.006,
+   "amr": 0.002,
+   "eas": 0.034,
+   "nfe": 0.009,
+   "sas": 0.01
   },
   "max |mu_anc / mu_global - 1|, non-CpG": {
    "afr": 0.046,
@@ -107,11 +134,11 @@
    "sas": 0.059
   },
   "corr of log(mu_anc / mu_global) with the exome deviation": {
-   "afr": -0.108,
-   "amr": 0.092,
-   "eas": -0.154,
-   "nfe": 0.189,
-   "sas": -0.104
+   "afr": -0.137,
+   "amr": 0.053,
+   "eas": -0.052,
+   "nfe": 0.193,
+   "sas": -0.217
   },
   "mean mu_anc / mu_global by type, eas": {
    "A>C": 1.019,
@@ -121,7 +148,7 @@
    "C>G": 0.974,
    "C>T": 0.967
   },
-  "exome per-context SD, all exomes": 0.1276,
+  "exome per-context SD, 1,000 exomes": 0.1908,
   "CpG share seen in all genomes, max": 0.931,
   "SD of log(mu_all / mu_1000), non-CpG": 0.0573,
   "exome scatter around the trend, by which mu": {
@@ -153,7 +180,11 @@
     "1000": 0.198,
     "all": 0.131
    }
-  }
+  },
+  "variance cut by mu from all genomes, 1,000 and all exomes": [
+   0.16,
+   0.301
+  ]
  },
  "fig3": {
   "contexts with a ppo": 100,
@@ -342,6 +373,23 @@
    }
   },
   "slope of full-data deviation on 1,000-exome deviation": 0.506,
+  "slope, noise removed": 0.615,
+  "curve elasticity: mean, least mutable 9": [
+   0.889,
+   0.967
+  ],
+  "between-type share of per-context variance": {
+   "1000": 0.253,
+   "all": 0.227
+  },
+  "trend share: alone, beyond substitution type": [
+   0.315,
+   0.089
+  ],
+  "A>T mean deviation from the trend, 1,000 and all exomes": [
+   0.963,
+   0.936
+  ],
   "log-log slope of share on mu": {
    "500": 1.05,
    "1000": 1.054,
@@ -649,8 +697,16 @@
   "roulette slope": 1.13
  },
  "fig7": {
-  "R2 of log share on log mu, 1000": 0.938,
-  "R2 of log share on log mu, all": 0.96,
+  "R2 of log share on log mu, 1000": [
+   0.938,
+   0.9,
+   0.971
+  ],
+  "R2 of log share on log mu, all": [
+   0.96,
+   0.94,
+   0.976
+  ],
   "wrong order, 1000": {
    "1-1.1": [
     38.2,
@@ -710,7 +766,15 @@
     0.0,
     0.0
    ]
-  }
+  },
+  "wrong order, constant error": [
+   40.8,
+   22.2,
+   7.0,
+   0.6,
+   0.0,
+   0.0
+  ]
  },
  "fig8": {
   "set error RMS (%)": {
@@ -734,23 +798,41 @@
    "mis": 4.3,
    "lof": 14.7
   },
-  "held-out context SD, syn": {
+  "held-out context SD, syn, gene_half": {
    "lines (released)": 0.111,
    "curves": 0.088,
    "one line per type": 0.071,
    "per-context levels, shrunk a=300": 0.009
   },
-  "held-out context SD, mis": {
+  "held-out context SD, syn, odd_chrom": {
+   "lines (released)": 0.111,
+   "curves": 0.089,
+   "one line per type": 0.072,
+   "per-context levels, shrunk a=300": 0.015
+  },
+  "held-out context SD, mis, gene_half": {
    "lines (released)": 0.104,
    "curves": 0.089,
    "one line per type": 0.091,
    "per-context levels, shrunk a=300": 0.095
   },
-  "held-out context SD, lof": {
+  "held-out context SD, mis, odd_chrom": {
+   "lines (released)": 0.104,
+   "curves": 0.089,
+   "one line per type": 0.092,
+   "per-context levels, shrunk a=300": 0.096
+  },
+  "held-out context SD, lof, gene_half": {
    "lines (released)": 0.201,
    "curves": 0.194,
    "one line per type": 0.175,
    "per-context levels, shrunk a=300": 0.172
+  },
+  "held-out context SD, lof, odd_chrom": {
+   "lines (released)": 0.201,
+   "curves": 0.194,
+   "one line per type": 0.175,
+   "per-context levels, shrunk a=300": 0.173
   }
  },
  "fig9": {
@@ -786,6 +868,10 @@
    "least mutable pooled": 0.834,
    "all sd": 0.139
   },
+  "effective contexts, random sets and least mutable, line": [
+   3.29,
+   6.55
+  ],
   "random 5% sets, line": {
    "2.5%, 50%, 97.5%": [
     0.876,
@@ -795,6 +881,10 @@
    "least mutable": 0.817,
    "share of random sets at or below": 0.0013
   },
+  "effective contexts, random sets and least mutable, curve": [
+   3.28,
+   6.66
+  ],
   "random 5% sets, curve": {
    "2.5%, 50%, 97.5%": [
     0.899,
@@ -804,23 +894,41 @@
    "least mutable": 0.983,
    "share of random sets at or below": 0.3412
   },
-  "held-out D(-mu), syn": {
+  "held-out D(-mu), syn, gene_half": {
    "lines (released)": 0.184,
    "curves": 0.017,
    "one line per type": 0.007,
    "per-context levels, shrunk a=300": 0.0
   },
-  "held-out D(-mu), mis": {
+  "held-out D(-mu), syn, odd_chrom": {
+   "lines (released)": 0.184,
+   "curves": 0.018,
+   "one line per type": 0.006,
+   "per-context levels, shrunk a=300": 0.0
+  },
+  "held-out D(-mu), mis, gene_half": {
    "lines (released)": 0.204,
    "curves": 0.041,
    "one line per type": 0.044,
    "per-context levels, shrunk a=300": 0.054
   },
-  "held-out D(-mu), lof": {
+  "held-out D(-mu), mis, odd_chrom": {
+   "lines (released)": 0.204,
+   "curves": 0.041,
+   "one line per type": 0.043,
+   "per-context levels, shrunk a=300": 0.054
+  },
+  "held-out D(-mu), lof, gene_half": {
    "lines (released)": 0.329,
    "curves": 0.174,
    "one line per type": 0.174,
    "per-context levels, shrunk a=300": 0.164
+  },
+  "held-out D(-mu), lof, odd_chrom": {
+   "lines (released)": 0.328,
+   "curves": 0.173,
+   "one line per type": 0.172,
+   "per-context levels, shrunk a=300": 0.163
   }
  },
  "fig11": {
@@ -1018,6 +1126,16 @@
     0.107
    ]
   ],
+  "line above its random band": {
+   "global": true,
+   "afr": true,
+   "amr": true,
+   "eas": true,
+   "nfe": true,
+   "sas": true,
+   "all": true,
+   "dnm": true
+  },
   "inside the 5%, line": {
    "A>C": 0.918,
    "A>T": 0.788,
@@ -1037,62 +1155,132 @@
     ],
     "0.02": [
      0.203,
-     0.054,
-     0.289
+     0.084,
+     0.268
     ],
     "0.05": [
      0.183,
-     0.061,
-     0.272
+     0.033,
+     0.257
     ],
     "0.1": [
      0.163,
-     0.039,
-     0.236
+     0.052,
+     0.243
     ],
     "0.2": [
      0.096,
-     -0.002,
-     0.181
+     0.018,
+     0.182
     ],
     "0.5": [
      0.034,
-     -0.027,
-     0.078
+     -0.019,
+     0.069
     ]
    },
    "curve": {
     "0.01": [
      0.018,
-     -0.046,
-     0.086
+     -0.053,
+     0.082
     ],
     "0.02": [
      0.018,
-     -0.056,
-     0.081
+     -0.058,
+     0.095
     ],
     "0.05": [
      0.017,
-     -0.041,
-     0.085
+     -0.053,
+     0.082
     ],
     "0.1": [
      0.017,
-     -0.041,
+     -0.051,
      0.066
     ],
     "0.2": [
      -0.009,
-     -0.049,
-     0.052
+     -0.04,
+     0.051
     ],
     "0.5": [
      0.016,
-     -0.014,
-     0.044
+     -0.015,
+     0.043
     ]
    }
-  }
+  },
+  "random band by cutoff": {
+   "line": {
+    "0.01": [
+     -0.195,
+     0.208
+    ],
+    "0.02": [
+     -0.151,
+     0.175
+    ],
+    "0.05": [
+     -0.106,
+     0.125
+    ],
+    "0.1": [
+     -0.079,
+     0.085
+    ],
+    "0.2": [
+     -0.053,
+     0.056
+    ],
+    "0.5": [
+     -0.027,
+     0.026
+    ]
+   },
+   "curve": {
+    "0.01": [
+     -0.157,
+     0.193
+    ],
+    "0.02": [
+     -0.129,
+     0.15
+    ],
+    "0.05": [
+     -0.084,
+     0.101
+    ],
+    "0.1": [
+     -0.056,
+     0.067
+    ],
+    "0.2": [
+     -0.039,
+     0.043
+    ],
+    "0.5": [
+     -0.021,
+     0.02
+    ]
+   }
+  },
+  "line above its random band, cutoffs": [
+   0.02,
+   0.05,
+   0.1,
+   0.2,
+   0.5
+  ],
+  "line interval clear of zero, cutoffs": [
+   0.01,
+   0.02,
+   0.05,
+   0.1,
+   0.2
+  ],
+  "curve above its random band, cutoffs": [],
+  "curve interval clear of zero, cutoffs": []
  }
 }

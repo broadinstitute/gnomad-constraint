@@ -38,11 +38,14 @@ Inputs, relative to ``adj_r_syn_oe/``:
   rate Table (``gs://gnomad/v4.1.3/constraint_final_fixes/mutation_rate/``), with the
   genome counts behind μ (all genomes, the 1,000-genome downsample and each genetic
   ancestry group's) flattened into columns;
+- ``mu_definition/data/dnm_by_context.tsv``: the Satterstrom 2026 synonymous SNV DNMs
+  counted per context and cohort file by ``scripts/export_dnm_by_context.py``, which runs
+  on Dataproc. The DNM files hold sample-level data, so they are never read here;
 - not committed (each is summarised per context into ``data/``, which is used when the
   input isn't there): ``syn_outliers/data/per_variant_breakdown*.tsv.bgz`` (the
-  per-variant Table's ppo), ``followup/data/dnm/Satterstrom_2026_*_dnv_SNV_indel.txt.gz``
-  (DNMs), ``followup/data/ext_roulette/all_hq_synonymous_variants.tsv.gz`` (Roulette) and
-  ``followup/data/ext_hg38/hg38.2bit`` (reference, for the DNMs' and Roulette's contexts).
+  per-variant Table's ppo), ``followup/data/ext_roulette/all_hq_synonymous_variants.tsv.gz``
+  (Roulette) and ``followup/data/ext_hg38/hg38.2bit`` (reference, for Roulette's
+  contexts).
 
 Run with ``python scripts/mu_definition.py`` from anywhere.
 """
@@ -75,10 +78,6 @@ PER_VARIANT = [
     ROOT / "syn_outliers" / "data" / f"per_variant_breakdown{s}.tsv.bgz"
     for s in ("", "_green")
 ]
-DNM = {
-    s: ROOT / "followup" / "data" / "dnm" / f"Satterstrom_2026_{s}_dnv_SNV_indel.txt.gz"
-    for s in ("ASD", "DDD")
-}
 ROULETTE = (
     ROOT / "followup" / "data" / "ext_roulette" / "all_hq_synonymous_variants.tsv.gz"
 )
@@ -142,14 +141,22 @@ RATIO_BINS = [1, 1.1, 1.25, 1.5, 2, 3, 13]
 SET_SIZES = [1, 2, 3, 5, 10, 20, 40, 60, 88]
 """Numbers of contexts in the random sets of Fig. 8a."""
 N_SETS = 4000
-HELD_OUT = {
-    "lines (released)": "released\nlines",
-    "curves": "saturating\ncurves",
-    "one line per type": "one line\nper type",
-    "per-context levels, shrunk a=300": "per-context\nlevels",
-}
-"""Models of the mu calibration report's held-out test shown in Fig. 8b."""
 NUM = {}
+LINE_C, CURVE_C, PROP_C = rs.INK, rs.SECONDARY, rs.MUTED
+"""Models are drawn in neutrals: the six type colours mean substitution types only."""
+ACCENT = rs.INK
+"""Annotations and highlights (μ's sample size, the worked example)."""
+GROUP_STYLE = {
+    "syn": (rs.INK, "o", "-"),
+    "mis": (rs.SECONDARY, "s", "--"),
+    "lof": (rs.MUTED, "^", ":"),
+}
+"""Synonymous, missense and pLoF: colour, marker and line style."""
+SPLITS = {
+    "gene_half": ("halves of the genes", True),
+    "odd_chrom": ("odd/even chromosomes", False),
+}
+"""The mu calibration report's two held-out splits: label, and filled marker or not."""
 TOTAL_MU = 1.2e-8
 """The per-base, per-generation mutation rate μ is scaled to."""
 N_GENOMES = 76156
@@ -170,7 +177,14 @@ PARAMS = {
     "one line per type": "one line per\ntype (14)",
     "per-context levels, shrunk a=300": "per-context\nlevels (~104)",
 }
-"""Fig. 10d's models with their numbers of parameters."""
+"""Models of the mu calibration report's held-out test (Figs. 8b, 10d), with parameters."""
+
+
+def sci(v: float) -> str:
+    """Write a small number as m × 10⁻ᵏ."""
+    m, e = f"{v:.0e}".split("e")
+    sup = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
+    return f"{m} × 10{str(int(e)).translate(sup)}"
 
 
 def x(n) -> float:
@@ -269,36 +283,13 @@ def ppo_by_context() -> pd.DataFrame:
 
 
 def dnm_by_context() -> pd.DataFrame:
-    """Synonymous autosomal SNV DNMs per context, per cohort file (ASD, DDD)."""
-    if not all(p.exists() for p in DNM.values()) or not TWOBIT.exists():
-        return pd.read_csv(DNM_SUMMARY, sep="\t")
-    dn = pd.concat(
-        [pd.read_csv(p, low_memory=False).assign(file=s) for s, p in DNM.items()]
-    )
-    dn = dn[
-        dn.isSyn.astype(str).str.upper().eq("TRUE")
-        & dn.isIndel.astype(str).str.upper().eq("FALSE")
-    ]
-    v = dn.Variant.str.split(":", expand=True)
-    v.columns = ["chrom", "pos", "ref", "alt"]
-    v["file"] = dn.file.to_numpy()
-    v = v[v.chrom.isin(AUTOSOMES) & v.ref.str.len().eq(1) & v.alt.str.len().eq(1)]
-    parts = []
-    for chrom, g in v.groupby("chrom", sort=False):
-        c = contexts_of(chrom, g.pos.astype(int).to_numpy(), g.ref, g.alt)
-        parts.append(c.assign(file=g.file.to_numpy()))
-    c = pd.concat(parts)
-    NUM["DNMs dropped (reference mismatch or N)"] = int((~c.ok).sum())
-    out = (
-        c[c.ok]
-        .groupby(CTX + ["file"])
-        .size()
-        .unstack("file", fill_value=0)
-        .add_prefix("dnm_")
-        .reset_index()
-    )
-    out.to_csv(DNM_SUMMARY, sep="\t", index=False)
-    return out
+    """
+    Read the synonymous autosomal SNV DNMs per context, per cohort file (ASD, DDD).
+
+    The counts come from ``scripts/export_dnm_by_context.py`` on Dataproc; the DNM files
+    themselves are never read locally.
+    """
+    return pd.read_csv(DNM_SUMMARY, sep="\t")
 
 
 def roulette_by_context() -> pd.DataFrame:
@@ -377,9 +368,9 @@ def proportional(t: pd.DataFrame, n) -> np.ndarray:
 
 
 FITS = {
-    "proportional": ("share ∝ μ (no saturation)", rs.MUTED, "o", proportional),
-    "line": ("straight line (released form)", rs.INK, "s", line),
-    "curve": ("saturating curve", rs.BLUE, "D", saturating),
+    "proportional": ("share ∝ μ (no saturation)", PROP_C, "o", proportional),
+    "line": ("straight line (released form)", LINE_C, "s", line),
+    "curve": ("saturating curve", CURVE_C, "D", saturating),
 }
 
 
@@ -515,7 +506,7 @@ def figure_ppo(t: pd.DataFrame, p: pd.DataFrame, params: dict) -> None:
         rs.note(
             a,
             f"{len(g)} contexts, {int(g.sites.sum()):,} sites\n"
-            f"max |ppo − line| = {np.abs(g.ppo - g.line).max():.0e}\n"
+            f"max |ppo − line| = {sci(np.abs(g.ppo - g.line).max())}\n"
             + (
                 f"{n_low} ringed: least mutable 5%"
                 if n_low
@@ -667,7 +658,7 @@ def figure_ppo(t: pd.DataFrame, p: pd.DataFrame, params: dict) -> None:
     rs.save(fig, FIG / "fig3_ppo.png")
 
 
-def figure_sample_size(t: pd.DataFrame, p: pd.DataFrame) -> pd.DataFrame:
+def figure_sample_size(t: pd.DataFrame, p: pd.DataFrame, params: dict) -> pd.DataFrame:
     """Draw Fig. 4: whether the context scatter is already there at μ's sample size."""
     nc = (
         t[~t.cpg & (t.pos > 100)]
@@ -732,7 +723,13 @@ def figure_sample_size(t: pd.DataFrame, p: pd.DataFrame) -> pd.DataFrame:
         capsize=0,
     )
     for v, hi, yv in zip(parts, parts_ci[1], yy):
-        a.text(hi * 100 + 2, yv, f"{v:.0%}", va="center", fontsize=13)
+        a.text(
+            hi * 100 + 2,
+            yv,
+            f"{v:.0%}" if v >= 0.01 else f"{v:.1%}",
+            va="center",
+            fontsize=13,
+        )
     a.set_yticks(yy)
     a.set_yticklabels(names, fontsize=12)
     a.set_xlim(0, 100)
@@ -750,7 +747,7 @@ def figure_sample_size(t: pd.DataFrame, p: pd.DataFrame) -> pd.DataFrame:
     # b. Deviation at 1,000 exomes against the full data.
     b = ax[1]
     e1, ea = np.exp(dev[MU_N]), np.exp(dev["all"])
-    lim = (0.55, 1.6)
+    lim = (min(e1.min(), ea.min()) * 0.92, max(e1.max(), ea.max()) * 1.08)
     b.plot(lim, lim, color=rs.SECONDARY, lw=1, ls="--", zorder=1)
     b.axhline(1, color=rs.GRID, lw=1, zorder=0)
     b.axvline(1, color=rs.GRID, lw=1, zorder=0)
@@ -777,6 +774,14 @@ def figure_sample_size(t: pd.DataFrame, p: pd.DataFrame) -> pd.DataFrame:
         )
     sd1, r1 = scatter_stats(dev[MU_N], noise[MU_N], dev["all"], noise["all"])
     slope = np.polyfit(dev[MU_N], dev["all"], 1)[0]
+    # The 1,000-exome deviations carry counting noise, which flattens a plain fit.
+    cov = np.cov(dev[MU_N], dev["all"], ddof=0)[0, 1] - noise["all"].mean()
+    slope_nc = cov / (dev[MU_N].var() - noise[MU_N].mean())
+    # What the curve's own saturation predicts: d log share / d log rate at
+    # each context.
+    a_, b_ = params[False]
+    xr = a_ + b_ * nc.mu.to_numpy() * 1e8
+    elastic = xr * np.exp(-xr) / (1 - np.exp(-xr))
     b.set_xscale("log")
     b.set_yscale("log")
     ticks = [0.6, 0.8, 1, 1.25, 1.5]
@@ -786,12 +791,13 @@ def figure_sample_size(t: pd.DataFrame, p: pd.DataFrame) -> pd.DataFrame:
     b.set_yticklabels([f"{v:g}" for v in ticks])
     b.minorticks_off()
     b.set_xlim(lim)
-    b.set_ylim(0.72, 1.4)
+    b.set_ylim(lim)
     b.set_xlabel("1,000 exomes: share / trend in μ")
     b.set_ylabel("all exomes: share / trend in μ")
     rs.note(
         b,
-        f"r = {r1:.2f} (noise removed)\nslope {slope:.2f}: saturation\ncompresses the full data",
+        f"r = {r1:.2f}, slope {slope_nc:.2f} (noise removed)\n"
+        f"the curve's saturation alone: {elastic.mean():.2f}\ndashed: equal",
         x=0.03,
         y=0.97,
         ha="left",
@@ -822,7 +828,7 @@ def figure_sample_size(t: pd.DataFrame, p: pd.DataFrame) -> pd.DataFrame:
             (
                 ax[2],
                 "c",
-                "Scatter is there from the start",
+                "The scatter is there from the start",
                 "per-context SD around the\ntrend in μ, beyond noise",
             ),
             (
@@ -838,12 +844,12 @@ def figure_sample_size(t: pd.DataFrame, p: pd.DataFrame) -> pd.DataFrame:
         vals = np.array([stats[n][k] for n in ns])
         lo = np.array([cis[n][0][k] for n in ns])
         hi = np.array([cis[n][1][k] for n in ns])
-        axk.axvline(MU_N, color=rs.ORANGE, lw=1.5, ls=":", zorder=1)
+        axk.axvline(MU_N, color=ACCENT, lw=1.2, ls=":", zorder=1)
         axk.text(
             MU_N * 1.1,
             0.03,
             "μ's sample size\n(1,000 genomes)",
-            color=rs.ORANGE,
+            color=rs.SECONDARY,
             fontsize=11,
             transform=axk.get_xaxis_transform(),
             va="bottom",
@@ -878,6 +884,43 @@ def figure_sample_size(t: pd.DataFrame, p: pd.DataFrame) -> pd.DataFrame:
     num["slope of full-data deviation on 1,000-exome deviation"] = round(
         float(slope), 3
     )
+    num["slope, noise removed"] = round(float(slope_nc), 3)
+    num["curve elasticity: mean, least mutable 9"] = [
+        round(float(elastic.mean()), 3),
+        round(float(np.sort(elastic)[::-1][:9].mean()), 3),
+    ]
+    # How much of the per-context error is shared by whole substitution types.
+    num["between-type share of per-context variance"] = {}
+    for n_ in (MU_N, "all"):
+        e_ = pd.Series(dev[n_])
+        between = e_.groupby(nc["sub"].to_numpy()).transform("mean").var(ddof=0)
+        num["between-type share of per-context variance"][str(n_)] = round(
+            float(between / (e_.var(ddof=0) - noise[n_].mean())), 3
+        )
+    # The trend in μ's share once substitution type is allowed for.
+    lm_ = np.log(nc.mu.to_numpy())
+    x0 = np.column_stack([np.ones(len(nc)), lm_, lm_**2])
+    types = pd.get_dummies(nc["sub"], drop_first=True).to_numpy(float)
+
+    def r2(xm):
+        r = y - xm @ np.linalg.lstsq(xm, y, rcond=None)[0]
+        return 1 - r.var() / y.var()
+
+    num["trend share: alone, beyond substitution type"] = [
+        round(float(r2(x0)), 3),
+        round(
+            float(
+                r2(np.column_stack([x0, types]))
+                - r2(np.column_stack([x0[:, :1], types]))
+            ),
+            3,
+        ),
+    ]
+    # A>T's deviation from the trend at each size (does saturation shrink it?).
+    num["A>T mean deviation from the trend, 1,000 and all exomes"] = [
+        round(float(np.exp(dev[n_][(nc["sub"] == "A>T").to_numpy()].mean())), 3)
+        for n_ in (MU_N, "all")
+    ]
     # How close to proportional the share is at small sample sizes (non-CpG).
     num["log-log slope of share on mu"] = {
         str(n): round(
@@ -912,10 +955,11 @@ def figure_d_by_n(t: pd.DataFrame) -> None:
         a.plot(
             off,
             vals,
-            marker + "-",
+            marker,
+            ls={"line": "-", "curve": "--", "proportional": ":"}[k],
             color=col,
             ms=7,
-            lw=1,
+            lw=1.2,
             label=label,
             zorder=3,
             mfc="white" if k == "proportional" else col,
@@ -926,12 +970,12 @@ def figure_d_by_n(t: pd.DataFrame) -> None:
             for n, v, l_, h_ in zip(SHOWN, vals, lo, hi)
         }
     a.axhline(0, color=rs.SECONDARY, lw=1, ls="--", zorder=1)
-    a.axvline(MU_N, color=rs.ORANGE, lw=1.5, ls=":", zorder=1)
+    a.axvline(MU_N, color=ACCENT, lw=1.2, ls=":", zorder=1)
     a.text(
         MU_N * 1.1,
         0.97,
         "μ's sample size",
-        color=rs.ORANGE,
+        color=rs.SECONDARY,
         fontsize=11,
         transform=a.get_xaxis_transform(),
         va="top",
@@ -985,11 +1029,19 @@ def figure_rates(nc: pd.DataFrame, dnm: pd.DataFrame, rl: pd.DataFrame) -> None:
     a.axhline(1, color=rs.SECONDARY, lw=1, ls="--", zorder=1)
     for j, (k, (label, col, marker, filled)) in enumerate(SOURCES.items()):
         xs = np.arange(len(s)) + (j - 1.5) * 0.17
+        top = 1.5
         if f"{k}_lo" in s:
-            a.vlines(xs, s[f"{k}_lo"], s[f"{k}_hi"], color=col, lw=1.5, zorder=2)
+            a.vlines(
+                xs,
+                s[f"{k}_lo"],
+                np.minimum(s[f"{k}_hi"], top),
+                color=col,
+                lw=1.5,
+                zorder=2,
+            )
         a.plot(
             xs,
-            s[k],
+            np.minimum(s[k], top),
             marker,
             ms=8,
             color=col,
@@ -999,6 +1051,19 @@ def figure_rates(nc: pd.DataFrame, dnm: pd.DataFrame, rl: pd.DataFrame) -> None:
             label=label,
             zorder=3,
         )
+        # Values above the axis (ASD A>C) are pinned to the top and labelled.
+        for x_, v in zip(xs, s[k]):
+            if v > top:
+                a.annotate(
+                    f"{v:.2f}",
+                    (x_, top),
+                    xytext=(x_ + 0.12, top - 0.06),
+                    fontsize=10.5,
+                    color=col,
+                    ha="left",
+                    va="center",
+                    arrowprops=dict(arrowstyle="-|>", color=col, lw=1),
+                )
     a.set_xticks(range(len(s)))
     a.set_xticklabels(
         [f"{r['sub']}\n{r.DDD_n:,}\n{r.ASD_n:,}" for _, r in s.iterrows()], fontsize=11
@@ -1006,7 +1071,7 @@ def figure_rates(nc: pd.DataFrame, dnm: pd.DataFrame, rl: pd.DataFrame) -> None:
     for lab, sub in zip(a.get_xticklabels(), s["sub"]):
         lab.set_color(SUBST_C[sub])
     rs.note(a, "DNMs under each type:\nDDD, then ASD", x=0.98, y=0.97)
-    a.set_ylim(0.5, 2.25)
+    a.set_ylim(0.6, 1.55)
     a.set_xlim(-0.6, len(s) - 0.4)
     a.set_ylabel("rate relative to μ\n(each source's total = 1)")
     a.legend(
@@ -1026,7 +1091,10 @@ def figure_rates(nc: pd.DataFrame, dnm: pd.DataFrame, rl: pd.DataFrame) -> None:
     ci = np.array(
         [poisson_ci(o, e * tot["exome"]) for o, e in zip(d[obs_col(MU_N)], d.e_ex)]
     )
-    lim = (0.5, 1.6)
+    lim = (
+        min(d.ex_r.min(), d.rl_r.min()) * 0.9,
+        max(d.ex_r.max(), d.rl_r.max()) * 1.1,
+    )
     b.plot(lim, lim, color=rs.SECONDARY, lw=1, ls="--", zorder=1)
     for sub, g in d.assign(lo=ci[:, 0], hi=ci[:, 1]).groupby("sub"):
         b.vlines(g.rl_r, g.lo, g.hi, color=SUBST_C[sub], lw=0.8, alpha=0.6, zorder=2)
@@ -1054,13 +1122,18 @@ def figure_rates(nc: pd.DataFrame, dnm: pd.DataFrame, rl: pd.DataFrame) -> None:
         s_(ticks)
         l_([f"{v:g}" for v in ticks])
     b.minorticks_off()
-    b.set_xlim(0.7, 1.45)
+    b.set_xlim(lim)
     b.set_ylim(lim)
     b.set_xlabel("Roulette, mean over exonic\nsynonymous sites / μ")
     b.set_ylabel("1,000 exomes: share / μ")
+    # Within substitution types: take out each type's mean, then correlate.
+    wx = lx - lx.groupby(d["sub"]).transform("mean")
+    wy = ly - ly.groupby(d["sub"]).transform("mean")
+    r_within = np.cov(wx, wy)[0, 1] / np.sqrt(wx.var() * (wy.var() - nz))
     rs.note(
         b,
-        f"{len(d)} contexts\nr = {r:.2f} (noise removed)\nslope {slope:.2f}",
+        f"{len(d)} contexts; dashed: equal\nr = {r:.2f}, within types {r_within:.2f}\n"
+        f"(noise removed); slope {slope:.2f}",
         x=0.03,
         y=0.97,
         ha="left",
@@ -1069,6 +1142,14 @@ def figure_rates(nc: pd.DataFrame, dnm: pd.DataFrame, rl: pd.DataFrame) -> None:
     rs.finish(b, grid=None)
     NUM["fig6"] |= {
         "roulette per-context r": round(float(r), 3),
+        "roulette within-type r": round(float(r_within), 3),
+        "A>C share of synonymous non-CpG DNMs, DDD and ASD": [
+            round(
+                float(d.loc[d["sub"] == "A>C", f"dnm_{k}"].sum() / d[f"dnm_{k}"].sum()),
+                4,
+            )
+            for k in ("DDD", "ASD")
+        ],
         "roulette slope": round(float(slope), 3),
     }
     rs.save(fig, FIG / "fig6_rates.png")
@@ -1095,7 +1176,7 @@ def wrong_order(lm: np.ndarray, ls: np.ndarray) -> tuple:
 
 
 def figure_order(nc: pd.DataFrame) -> None:
-    """Draw Fig. 7: μ gets large differences right and small ones only partly."""
+    """Draw Fig. 7: μ's order of contexts, and what a constant per-context error predicts."""
     rng = np.random.default_rng(2)
     lm = np.log(nc.mu.to_numpy())
     num = NUM["fig7"] = {}
@@ -1112,7 +1193,18 @@ def figure_order(nc: pd.DataFrame) -> None:
         _, res = trend_residuals(nc, ls)
         noise = np.mean(1 / o)
         r2 = 1 - (res.var() - noise) / (ls.var() - noise)
-        num[f"R2 of log share on log mu, {n}"] = round(float(r2), 3)
+
+        def r2_of(idx, ls=ls, o=o):
+            _, rr = trend_residuals(nc.iloc[idx], ls[idx])
+            nz = np.mean(1 / o[idx])
+            return 1 - (rr.var() - nz) / (ls[idx].var() - nz)
+
+        lo_, hi_ = bootstrap(r2_of, len(nc))
+        num[f"R2 of log share on log mu, {n}"] = [
+            round(float(r2), 3),
+            round(float(lo_), 3),
+            round(float(hi_), 3),
+        ]
         for sub, g in nc.assign(share=np.exp(ls)).groupby("sub"):
             a.plot(
                 g.mu * 1e8,
@@ -1131,14 +1223,19 @@ def figure_order(nc: pd.DataFrame) -> None:
     rs.note(
         a,
         f"{len(nc)} non-CpG contexts\nμ spans {nc.mu.max() / nc.mu.min():.1f}-fold\n"
-        "hollow: 1,000 exomes\nfilled: all exomes\nvariance explained\nby μ: "
-        f"{num[f'R2 of log share on log mu, {MU_N}']:.0%} / "
-        f"{num['R2 of log share on log mu, all']:.0%}",
+        "hollow: 1,000 exomes\nfilled: all exomes\nvariance explained by μ:\n"
+        + "\n".join(
+            f"{lab_}: {v[0]:.0%} ({v[1]:.0%}–{v[2]:.0%})"
+            for lab_, v in (
+                ("1,000", num[f"R2 of log share on log mu, {MU_N}"]),
+                ("all", num["R2 of log share on log mu, all"]),
+            )
+        ),
         x=0.03,
         y=0.61,
         ha="left",
     )
-    rs.panel(a, "a", "Large differences: right")
+    rs.panel(a, "a", "μ's range is large")
     rs.finish(a, grid=None)
 
     # b. Pairs in the wrong order, by how far apart μ puts them.
@@ -1198,6 +1295,28 @@ def figure_order(nc: pd.DataFrame) -> None:
             f"{lo_:g}-{hi_:g}": [round(float(v) * 100, 1), round(float(s_) * 100, 1)]
             for lo_, hi_, v, s_ in zip(RATIO_BINS[:-1], RATIO_BINS[1:], w, sims)
         }
+        if n == "all":
+            # What one constant per-context error (Fig. 4c's SD) predicts, with no
+            # dependence on how far apart two contexts are.
+            sd_ = NUM["fig4"]["by sample size"]["all"]["SD beyond noise"][0]
+            const = np.array(
+                [
+                    wrong_order(lm, fit + rng.normal(0, sd_, len(nc)))[0]
+                    for _ in range(N_POIS)
+                ]
+            ).mean(axis=0)
+            b.plot(
+                centers,
+                const * 100,
+                "--",
+                color=rs.SECONDARY,
+                lw=1.5,
+                zorder=2,
+                label=f"a constant {sd_:.0%} error per context",
+            )
+            num["wrong order, constant error"] = [
+                round(float(v) * 100, 1) for v in const
+            ]
         num["pairs per bin"] = npairs.tolist()
     labels = [f"{lo_:g}–{hi_:g}" for lo_, hi_ in zip(RATIO_BINS[:-2], RATIO_BINS[1:-1])]
     labels.append(f"> {RATIO_BINS[-2]:g}")
@@ -1208,7 +1327,7 @@ def figure_order(nc: pd.DataFrame) -> None:
     b.set_xlabel("ratio of the two contexts' μ (larger / smaller); pairs below")
     b.set_ylabel("context pairs in the wrong order (%)")
     b.legend(loc="center right", bbox_to_anchor=(1, 0.55), fontsize=11)
-    rs.panel(b, "b", "Small differences: often the wrong way")
+    rs.panel(b, "b", "Close neighbours: often the wrong way")
     rs.finish(b)
     rs.save(fig, FIG / "fig7_order.png")
 
@@ -1258,17 +1377,24 @@ def figure_sets(nc: pd.DataFrame) -> None:
         va="bottom",
     )
     move = gl["gene_move"]
-    for g, ls_ in (("lof", ":"), ("syn", "-"), ("mis", "--")):
+    for g in ("lof", "syn", "mis"):
+        col, _, ls_ = GROUP_STYLE[g]
         v = move[g]["per_context_vs_curves_sd"] * 100
         a.axhline(
             v,
-            color=rs.GROUP_C[g],
+            color=col,
             lw=1.5,
             ls=ls_,
             zorder=2,
-            label=f"genes, {rs.GROUP_LABEL[g]}: {v:.1f}%",
+            label=f"{rs.GROUP_LABEL[g]}: {v:.1f}% "
+            f"(Poisson {move[g]['poisson_sd_median'] * 100:.1f}%)",
         )
-    a.legend(loc="upper right", fontsize=11, title="SD per gene", title_fontsize=11)
+    a.legend(
+        loc="upper right",
+        fontsize=11,
+        title="genes: SD of the change\n(median gene's Poisson SD)",
+        title_fontsize=11,
+    )
     a.set_xscale("log")
     a.set_xticks(SET_SIZES)
     a.set_xticklabels([str(k) for k in SET_SIZES])
@@ -1286,33 +1412,39 @@ def figure_sets(nc: pd.DataFrame) -> None:
         g: round(move[g]["poisson_sd_median"] * 100, 1) for g in move
     }
 
-    # b. Held-out context O/E spread by model, fit on synonymous sites.
+    # b. Held-out context O/E spread by model, fit on synonymous sites, for both splits.
     b = ax[1]
-    held = gl["held_out"]["gene_half"]
-    xs = np.arange(len(HELD_OUT))
+    xs = np.arange(len(PARAMS))
     for j, g in enumerate(("syn", "mis", "lof")):
-        vals = [held[f"{g} | {m} | context_sd"] for m in HELD_OUT]
-        b.plot(
-            xs + (j - 1) * 0.12,
-            vals,
-            "o-",
-            color=rs.GROUP_C[g],
-            ms=9,
-            lw=1.2,
-            label=rs.GROUP_LABEL[g],
-            zorder=3,
-        )
-        num[f"held-out context SD, {g}"] = dict(
-            zip(HELD_OUT, [round(v, 3) for v in vals])
-        )
+        col, mk, ls_ = GROUP_STYLE[g]
+        for split, (slab, filled) in SPLITS.items():
+            held = gl["held_out"][split]
+            vals = [held[f"{g} | {m} | context_sd"] for m in PARAMS]
+            b.plot(
+                xs + (j - 1) * 0.12 + (0.04 if not filled else -0.04),
+                vals,
+                mk,
+                ls=ls_ if filled else "",
+                color=col,
+                mfc=col if filled else "white",
+                mew=1.5,
+                ms=8,
+                lw=1.2,
+                label=rs.GROUP_LABEL[g] if filled else None,
+                zorder=3,
+            )
+            num[f"held-out context SD, {g}, {split}"] = dict(
+                zip(PARAMS, [round(v, 3) for v in vals])
+            )
     b.set_xticks(xs)
-    b.set_xticklabels(HELD_OUT.values(), fontsize=12)
+    b.set_xticklabels(PARAMS.values(), fontsize=12)
     b.set_ylim(0, None)
     b.set_ylabel("held-out context O/E spread (SD)")
     b.legend(loc="center right", bbox_to_anchor=(1, 0.62), fontsize=12)
     rs.note(
         b,
-        "fit on synonymous sites in half the genes,\nscored on the other half",
+        "fit on synonymous sites in one half,\nscored on the other; filled: halves\n"
+        "of the genes, open: odd/even\nchromosomes (parameters in brackets)",
         x=0.03,
         y=0.04,
         ha="left",
@@ -1355,7 +1487,7 @@ def abstract_change(a) -> None:
     a.axis("off")
     seq = "GCAAATCG"
     for i, b in enumerate(seq):
-        fc = rs.ORANGE if i == 3 else rs.INK if i in (2, 4) else rs.GRID
+        fc = ACCENT if i == 3 else rs.SECONDARY if i in (2, 4) else rs.GRID
         tile(
             a, 0.5 + i * 1.1, 4.6, b, fc, tc=rs.SECONDARY if fc == rs.GRID else "white"
         )
@@ -1366,7 +1498,7 @@ def abstract_change(a) -> None:
             1.26,
             boxstyle="round,pad=0,rounding_size=0.2",
             fc="none",
-            ec=rs.ORANGE,
+            ec=ACCENT,
             lw=2.5,
         )
     )
@@ -1377,7 +1509,7 @@ def abstract_change(a) -> None:
         "context: AAA",
         ha="center",
         fontsize=13,
-        color=rs.ORANGE,
+        color=ACCENT,
         fontweight="bold",
     )
     for k, (alt, sub) in enumerate((("C", "A>C"), ("G", "A>G"), ("T", "A>T"))):
@@ -1432,7 +1564,7 @@ def abstract_sites(a) -> None:
         x[::4],
         4.4,
         4.4 + gerp[::4],
-        color=np.where(gerp[::4] > 0.6, rs.RED, rs.MUTED),
+        color=np.where(gerp[::4] > 0.6, rs.INK, rs.AXIS),
         lw=1.5,
     )
     a.text(
@@ -1486,7 +1618,7 @@ def abstract_sites(a) -> None:
                 x[hi - 1] - x[lo],
                 0.55,
                 boxstyle="square,pad=0",
-                fc=rs.AQUA,
+                fc=rs.SECONDARY,
                 ec="none",
             )
         )
@@ -1497,11 +1629,19 @@ def abstract_sites(a) -> None:
         ha="right",
         va="center",
         fontsize=12,
-        color=rs.AQUA,
+        color=rs.SECONDARY,
         fontweight="bold",
     )
     for xm, lab in ((2.0, "coding"), (5.85, "conserved"), (8.95, "low depth")):
-        a.text(xm, -0.2, lab, ha="center", fontsize=10.5, color=rs.RED)
+        a.text(
+            xm,
+            -0.2,
+            lab,
+            ha="center",
+            fontsize=10.5,
+            color=rs.SECONDARY,
+            style="italic",
+        )
 
 
 def abstract_genomes(a) -> None:
@@ -1511,15 +1651,16 @@ def abstract_genomes(a) -> None:
     a.axis("off")
     rows = 12
     cols = [
-        ([], False, "not\nseen", rs.SECONDARY),
-        ([3], False, "seen", rs.ORANGE),
-        ([1, 6, 9], False, "seen", rs.ORANGE),
-        ([0, 2, 3, 5, 6, 8, 9, 11], False, "AC\n> 5", rs.RED),
-        ([4, 7], True, "fails\nQC", rs.RED),
+        ([], False, "not\nseen", False),
+        ([3], False, "seen", False),
+        ([1, 6, 9], False, "seen", False),
+        ([0, 2, 3, 5, 6, 8, 9, 11], False, "AC\n> 5", True),
+        ([4, 7], True, "fails\nQC", True),
     ]
-    for j, (carriers, failed, lab, col) in enumerate(cols):
+    for j, (carriers, failed, lab, dropped) in enumerate(cols):
         xc = 0.6 + j * 2.1
-        if col == rs.RED:
+        col = rs.SECONDARY if dropped or lab.startswith("not") else ACCENT
+        if dropped:
             a.add_patch(
                 FancyBboxPatch(
                     (xc - 0.75, -0.35),
@@ -1538,7 +1679,7 @@ def abstract_genomes(a) -> None:
                     y,
                     "X" if failed else "o",
                     ms=11,
-                    color=rs.ORANGE,
+                    color=ACCENT,
                     mec=rs.INK if failed else "white",
                     mew=0.8,
                 )
@@ -1640,7 +1781,7 @@ def abstract_scale(a, mr: pd.DataFrame, scale: float) -> None:
         "o",
         ms=13,
         mfc="none",
-        mec=rs.ORANGE,
+        mec=ACCENT,
         mew=2,
         zorder=4,
     )
@@ -1650,8 +1791,31 @@ def abstract_scale(a, mr: pd.DataFrame, scale: float) -> None:
         xytext=(0.75, 0.0),
         va="center",
         fontsize=11.5,
-        color=rs.ORANGE,
-        arrowprops=dict(arrowstyle="-", color=rs.ORANGE, lw=1, shrinkA=2, shrinkB=8),
+        color=ACCENT,
+        arrowprops=dict(arrowstyle="-", color=ACCENT, lw=1, shrinkA=2, shrinkB=8),
+    )
+    a.legend(
+        handles=[
+            plt.Line2D(
+                [],
+                [],
+                ls="",
+                marker="o",
+                ms=8,
+                color=METH_GREY[m],
+                mec="white",
+                label=f"m{m}",
+            )
+            for m in (0, 1, 2)
+        ],
+        title="CpG methylation",
+        loc="center right",
+        bbox_to_anchor=(1, 0.35),
+        fontsize=10.5,
+        title_fontsize=10.5,
+        ncol=3,
+        handletextpad=0.1,
+        columnspacing=0.6,
     )
     a.set_xscale("log")
     a.set_yticks([-i for i in range(len(order))])
@@ -1728,8 +1892,8 @@ def figure_mu_schematic(mr: pd.DataFrame) -> None:
         "b": f"intronic or intergenic, genome depth 15–60,\nGERP −3.99 to 2.66: "
         f"{bases / 1e9:.2f} billion bases",
         "c": f"{seen / 1e6:.1f} million SNVs seen in all,\nan allele count of 1–5",
-        "e": f"× {scale * 1e7:.2f} × 10⁻⁷ for every context, so the average\n"
-        "over all bases is 1.2 × 10⁻⁸; ratios don't change",
+        "e": f"μ = share (as a fraction) × {scale * 1e7:.2f} × 10⁻⁷ for every\n"
+        "context, so the average over all bases is 1.2 × 10⁻⁸; ratios don't change",
     }
     for k, txt in notes.items():
         axes[k].text(
@@ -1818,13 +1982,18 @@ def figure_mu_data(mr: pd.DataFrame, t: pd.DataFrame) -> None:
 
     # b. Sampling precision of μ.
     b = ax[1]
-    half = 196 / np.sqrt(d.obs_global)
-    b.axhspan(12.8, 19.1, color=rs.ORANGE, alpha=0.15, lw=0)
+    # Both as SDs: counting noise in μ against the per-context error (Fig. 4c).
+    half = 100 / np.sqrt(d.obs_global)
+    err = [
+        NUM["fig4"]["by sample size"][k_]["SD beyond noise"][0] * 100
+        for k_ in ("all", str(MU_N))
+    ]
+    b.axhspan(min(err), max(err), color=rs.GRID, lw=0)
     b.text(
         d.obs_global.min() * 1.1,
-        15.5,
+        np.sqrt(min(err) * max(err)),
         "per-context error against the exomes (Fig. 4c)",
-        color=rs.ORANGE,
+        color=rs.SECONDARY,
         fontsize=11.5,
         va="center",
     )
@@ -1840,11 +2009,11 @@ def figure_mu_data(mr: pd.DataFrame, t: pd.DataFrame) -> None:
     b.minorticks_off()
     b.set_ylim(0.1, 40)
     b.set_xlabel("SNVs seen in the 1,000 genomes, per context")
-    b.set_ylabel("95% interval of μ, ± (%)")
+    b.set_ylabel("SD of μ from counting alone (%)")
     rs.note(
         b,
         f"median {int(d.obs_global.median()):,} seen per context;\n"
-        f"widest interval ±{half.max():.1f}%, median ±{half.median():.1f}%",
+        f"SD at most {half.max():.1f}%, median {half.median():.2f}%",
         x=0.03,
         y=0.04,
         ha="left",
@@ -1852,7 +2021,7 @@ def figure_mu_data(mr: pd.DataFrame, t: pd.DataFrame) -> None:
     b.texts[-1].set_va("bottom")
     rs.panel(b, "b", "μ's own sampling noise is small")
     rs.finish(b)
-    num["mu 95% half-width (%)"] = {
+    num["mu counting SD (%)"] = {
         "max": round(float(half.max()), 2),
         "median": round(float(half.median()), 2),
     }
@@ -1862,9 +2031,10 @@ def figure_mu_data(mr: pd.DataFrame, t: pd.DataFrame) -> None:
     rng = np.random.default_rng(4)
     c.axhline(1, color=rs.SECONDARY, lw=1, ls="--", zorder=1)
     tn = t[~t.cpg & (t.pos > 100)].reset_index(drop=True)
-    dev = deviations(tn)["all"]
-    sd_ex = float(np.sqrt(dev.var() - np.mean(1 / tn[obs_col("all")])))
-    sds, maxes, corrs = {}, {}, {}
+    # The exome column is at 1,000 exomes, the rate level, like the ancestry μs.
+    dev = deviations(tn)[MU_N]
+    sd_ex = float(np.sqrt(dev.var() - np.mean(1 / tn[obs_col(MU_N)])))
+    sds, maxes, corrs, cis = {}, {}, {}, {}
     cols = ANCESTRIES + ["exomes"]
     for k, name in enumerate(cols):
         if name == "exomes":
@@ -1873,6 +2043,8 @@ def figure_mu_data(mr: pd.DataFrame, t: pd.DataFrame) -> None:
         else:
             g_ = nc.assign(r=nc[f"mu_{name}"] / nc.mu_global)
             sds[name] = float(np.log(g_.r).std())
+            lr_ = np.log(g_.r.to_numpy())
+            cis[name] = bootstrap(lambda idx, lr_=lr_: lr_[idx].std(ddof=1), len(lr_))
             maxes[name] = float(np.abs(g_.r - 1).max())
             j_ = tn.merge(nc[KEYS + [f"mu_{name}", "mu_global"]], on=KEYS)
             corrs[name] = float(
@@ -1901,7 +2073,7 @@ def figure_mu_data(mr: pd.DataFrame, t: pd.DataFrame) -> None:
     c.set_xticks(range(len(cols)))
     c.set_xticklabels(
         [f"{n}\n{100 * sds[n]:.1f}%" for n in ANCESTRIES]
-        + [f"exomes\nvs μ\n{100 * sd_ex:.1f}%"],
+        + [f"exomes\nvs μ\n{100 * sd_ex:.0f}%"],
         fontsize=12,
     )
     c.set_xlim(-0.6, len(cols) - 0.4)
@@ -1909,7 +2081,7 @@ def figure_mu_data(mr: pd.DataFrame, t: pd.DataFrame) -> None:
     c.set_xlabel("genetic ancestry group (SD per context)")
     rs.note(
         c,
-        "last column: each context's exome\nshare ÷ the trend in μ (Fig. 4b)",
+        "last column: each context's share at\n1,000 exomes ÷ the trend in μ (Fig. 4b)",
         x=0.03,
         y=0.04,
         ha="left",
@@ -1918,7 +2090,12 @@ def figure_mu_data(mr: pd.DataFrame, t: pd.DataFrame) -> None:
     rs.panel(c, "c", "Which 1,000 genomes, to scale")
     rs.finish(c)
     num["SD of log(mu_anc / mu_global), non-CpG"] = {
-        a: round(v, 4) for a, v in sds.items() if a != "exomes"
+        a: [round(v, 4), round(float(cis[a][0]), 4), round(float(cis[a][1]), 4)]
+        for a, v in sds.items()
+        if a != "exomes"
+    }
+    num["ancestry variance as a share of the 1,000-exome error"] = {
+        a: round((v / sd_ex) ** 2, 3) for a, v in sds.items() if a != "exomes"
     }
     num["max |mu_anc / mu_global - 1|, non-CpG"] = {
         a: round(v, 3) for a, v in maxes.items()
@@ -1933,7 +2110,7 @@ def figure_mu_data(mr: pd.DataFrame, t: pd.DataFrame) -> None:
         .apply(lambda v: round(float(np.exp(v)), 3))
         .to_dict()
     )
-    num["exome per-context SD, all exomes"] = round(sd_ex, 4)
+    num["exome per-context SD, 1,000 exomes"] = round(sd_ex, 4)
 
     # d. Share seen in all genomes against 1,000.
     e = ax[3]
@@ -1981,6 +2158,10 @@ def figure_mu_data(mr: pd.DataFrame, t: pd.DataFrame) -> None:
             )
         fitn[n] = row
     num["exome scatter around the trend, by which mu"] = fitn
+    num["variance cut by mu from all genomes, 1,000 and all exomes"] = [
+        round(1 - (fitn["all"][k_] / fitn["global"][k_]) ** 2, 3)
+        for k_ in (str(MU_N), "all")
+    ]
     rs.save(fig, FIG / "fig2_mu_data.png")
 
 
@@ -2035,7 +2216,12 @@ def figure_toy(params: dict) -> None:
         a_, b_ = params[False]
         if scatter:
             top.plot(
-                xs, 1 - np.exp(-(a_ + b_ * xs)), color=rs.BLUE, lw=2.5, label="model"
+                xs,
+                1 - np.exp(-(a_ + b_ * xs)),
+                color=CURVE_C,
+                lw=2.5,
+                ls="--",
+                label="model (the true curve)",
             )
         else:
             top.plot(
@@ -2048,7 +2234,7 @@ def figure_toy(params: dict) -> None:
             )
             xm = np.column_stack([np.ones(N_TOY), mu8])
             c0, c1 = np.linalg.lstsq(xm, share, rcond=None)[0]
-            top.plot(xs, c0 + c1 * xs, color=rs.INK, lw=2.5, label="model")
+            top.plot(xs, c0 + c1 * xs, color=LINE_C, lw=2.5, label="model (a line)")
         top.plot(
             mu8[k:],
             share[k:],
@@ -2063,10 +2249,20 @@ def figure_toy(params: dict) -> None:
             mu8[:k],
             share[:k],
             "o",
-            ms=6,
-            color=rs.ORANGE,
+            ms=4.5,
+            color=rs.SECONDARY,
+            mec="white",
+            mew=0.4,
+            zorder=3,
+        )
+        top.plot(
+            mu8[:k],
+            share[:k],
+            "o",
+            ms=11,
+            mfc="none",
             mec=rs.INK,
-            mew=1,
+            mew=RING["full"],
             zorder=4,
             label="least mutable 5%",
         )
@@ -2074,7 +2270,7 @@ def figure_toy(params: dict) -> None:
         abs_low = np.mean(np.abs(share[:k] - pred[:k]))
         rs.note(
             top,
-            f"{desc}\n\nmiss in share: typical {abs_all:.3f},\nleast mutable 5% {abs_low:.3f}",
+            f"{desc}\n\nmade-up miss in share: typical\n{abs_all:.3f}, least mutable 5% {abs_low:.3f}",
             x=0.97,
             y=0.04,
         )
@@ -2092,15 +2288,21 @@ def figure_toy(params: dict) -> None:
         bot.axvspan(
             mu8[0] * 0.95,
             (mu8[k - 1] * mu8[k]) ** 0.5,
-            color=rs.ORANGE,
-            alpha=0.15,
+            color=rs.GRID,
             lw=0,
         )
         bot.plot(
             mu8, oe, "o", ms=4.5, color=rs.SECONDARY, mec="white", mew=0.4, zorder=3
         )
         bot.plot(
-            mu8[:k], oe[:k], "o", ms=6, color=rs.ORANGE, mec=rs.INK, mew=1, zorder=4
+            mu8[:k],
+            oe[:k],
+            "o",
+            ms=11,
+            mfc="none",
+            mec=rs.INK,
+            mew=RING["full"],
+            zorder=4,
         )
         d_ = toy_d(share, pred)
         lo_, hi_ = np.percentile(many, [2.5, 97.5])
@@ -2111,7 +2313,8 @@ def figure_toy(params: dict) -> None:
         )
         rs.note(
             bot,
-            f"spread of O/E: SD {np.std(oe):.2f}\n" f"D(−μ) = {d_:.2f} here;\n{spread}",
+            f"made up: spread of O/E, SD {np.std(oe):.2f}\n"
+            f"D(−μ) = {d_:.2f} here;\n{spread}",
             x=0.97,
             y=0.04,
         )
@@ -2206,21 +2409,35 @@ def figure_why_5pct(t: pd.DataFrame, params: dict) -> None:
     bins = np.linspace(0.6, 1.4, 81)
     peak = 0
     labels = []
-    for name, colr in (("line", rs.INK), ("curve", rs.BLUE)):
+    for name, colr, ls_ in (("line", LINE_C, "-"), ("curve", CURVE_C, "--")):
         e = pos * preds[name]
         tot = o.sum() / e.sum()
         vals = np.empty(N_NULL)
+        eff = np.empty(N_NULL)
         for i in range(N_NULL):
             perm = rng.permutation(len(t))
             hi = np.cumsum(pos[perm]) / tot_pos
             lo = hi - pos[perm] / tot_pos
             fr = np.clip((np.minimum(hi, LOW) - lo) / np.maximum(hi - lo, 1e-12), 0, 1)
             vals[i] = (o[perm] * fr).sum() / (e[perm] * fr).sum() / tot
+            w_ = e[perm] * fr / (e[perm] * fr).sum()
+            eff[i] = 1 / (w_**2).sum()
         f_ = t.frac.to_numpy()
         actual = (o * f_).sum() / (e * f_).sum() / tot
+        w_ = e * f_ / (e * f_).sum()
         counts, _, _ = c.hist(
-            vals, bins=bins, color=colr, alpha=0.35, label=f"random 5% sets, {name}"
+            vals,
+            bins=bins,
+            color=colr,
+            histtype="step",
+            lw=2,
+            ls=ls_,
+            label=f"random 5% sets, {name}",
         )
+        num[f"effective contexts, random sets and least mutable, {name}"] = [
+            round(float(np.mean(eff)), 2),
+            round(float(1 / (w_**2).sum()), 2),
+        ]
         peak = max(peak, counts.max())
         labels.append((name, colr, actual, (vals <= actual).mean()))
         num[f"random 5% sets, {name}"] = {
@@ -2232,7 +2449,9 @@ def figure_why_5pct(t: pd.DataFrame, params: dict) -> None:
         }
     c.set_ylim(0, peak * 1.65)
     for j, (name, colr, actual, below) in enumerate(labels):
-        c.axvline(actual, ymax=0.66, color=colr, lw=2.5)
+        c.axvline(
+            actual, ymax=0.66, color=colr, lw=2.5, ls="-" if name == "line" else "--"
+        )
         c.text(
             0.02,
             0.97 - 0.14 * j,
@@ -2249,29 +2468,44 @@ def figure_why_5pct(t: pd.DataFrame, params: dict) -> None:
     rs.panel(c, "c", "Random 5% sets vs the least mutable")
     rs.finish(c, grid=None)
 
-    # d. D(−μ) held out, by model.
+    # d. D(−μ) held out, by model, for both of the mu calibration report's splits.
     e_ = ax[3]
-    held = gl["held_out"]["gene_half"]
     xs = np.arange(len(PARAMS))
     e_.axhline(0, color=rs.SECONDARY, lw=1, ls="--", zorder=1)
     for j, g in enumerate(("syn", "mis", "lof")):
-        vals = [held[f"{g} | {m} | D_minus_mu_5pct"] for m in PARAMS]
-        e_.plot(
-            xs + (j - 1) * 0.1,
-            vals,
-            "o-",
-            color=rs.GROUP_C[g],
-            ms=9,
-            lw=1.2,
-            label=rs.GROUP_LABEL[g],
-            zorder=3,
-        )
-        num[f"held-out D(-mu), {g}"] = dict(zip(PARAMS, [round(v, 3) for v in vals]))
+        col, mk, ls_ = GROUP_STYLE[g]
+        for split, (slab, filled) in SPLITS.items():
+            held = gl["held_out"][split]
+            vals = [held[f"{g} | {m} | D_minus_mu_5pct"] for m in PARAMS]
+            e_.plot(
+                xs + (j - 1) * 0.1 + (0.035 if not filled else -0.035),
+                vals,
+                mk,
+                ls=ls_ if filled else "",
+                color=col,
+                mfc=col if filled else "white",
+                mew=1.5,
+                ms=8,
+                lw=1.2,
+                label=rs.GROUP_LABEL[g] if filled else None,
+                zorder=3,
+            )
+            num[f"held-out D(-mu), {g}, {split}"] = dict(
+                zip(PARAMS, [round(v, 3) for v in vals])
+            )
     e_.set_xticks(xs)
     e_.set_xticklabels(PARAMS.values(), fontsize=12)
     e_.set_xlabel("model (parameters)")
-    e_.set_ylabel("D(−μ), held-out half of the genes")
+    e_.set_ylabel("D(−μ), held out")
     e_.legend(loc="upper right", fontsize=11)
+    rs.note(
+        e_,
+        "filled: halves of the genes;\nopen: odd/even chromosomes",
+        x=0.97,
+        y=0.3,
+        ha="right",
+    )
+    e_.texts[-1].set_va("bottom")
     rs.panel(e_, "d", "More parameters, no more gain")
     rs.finish(e_)
     rs.save(fig, FIG / "fig10_why_5pct.png")
@@ -2369,20 +2603,20 @@ def figure_fragile(t: pd.DataFrame, mr: pd.DataFrame) -> None:
     for fit in ("line", "curve"):
         pred = line(tg, "all") if fit == "line" else saturating(tg, "all")
         band.append(random_set_band(tg, pred, LOW, rng))
-    b_.axhspan(*band[1], color=rs.GRID, lw=0, zorder=0)
-    b_.text(
-        -0.5,
-        band[1][0] + 0.005,
-        "random 5% sets (curve), 95%",
-        ha="left",
-        va="bottom",
-        fontsize=10.5,
-        color=rs.SECONDARY,
-    )
+    b_.axhspan(*band[0], color=rs.GRID, lw=0, zorder=0, label="random 5% sets, line")
+    for j_, y_ in enumerate(band[1]):
+        b_.axhline(
+            y_,
+            color=CURVE_C,
+            lw=1,
+            ls="--",
+            zorder=1,
+            label="random 5% sets, curve" if j_ == 0 else None,
+        )
     b_.axhline(0, color=rs.SECONDARY, lw=1, ls="--", zorder=1)
     num["D by mu definition"] = {}
     for k, (fit, col, mk) in enumerate(
-        (("line", rs.INK, "s"), ("curve", rs.BLUE, "D"))
+        (("line", LINE_C, "s"), ("curve", CURVE_C, "D"))
     ):
         vals, los, his = [], [], []
         for d in MU_DEFS:
@@ -2422,7 +2656,28 @@ def figure_fragile(t: pd.DataFrame, mr: pd.DataFrame) -> None:
     b_.set_xlim(-0.6, len(MU_DEFS) - 0.4)
     b_.set_ylabel("D(−μ), least mutable 5%")
     b_.set_xlabel("definition of μ (intervals: resampling contexts)")
-    b_.legend(loc="upper right", fontsize=11)
+    b_.set_ylim(-0.23, 0.31)
+    h_, l_ = b_.get_legend_handles_labels()
+    order = [
+        l_.index(k)
+        for k in (
+            "straight line",
+            "saturating curve",
+            "random 5% sets, line",
+            "random 5% sets, curve",
+        )
+    ]
+    b_.legend(
+        [h_[i] for i in order],
+        [l_[i] for i in order],
+        loc="lower left",
+        fontsize=11,
+        ncol=2,
+        bbox_to_anchor=(0, -0.01),
+    )
+    num["line above its random band"] = {
+        d: bool(v[0] > band[0][1]) for d, v in num["D by mu definition"]["line"].items()
+    }
     rs.panel(b_, "b", "D(−μ) under each definition of μ")
     rs.finish(b_)
 
@@ -2431,17 +2686,19 @@ def figure_fragile(t: pd.DataFrame, mr: pd.DataFrame) -> None:
     preds = {"line": line(tg, "all"), "curve": saturating(tg, "all")}
     low = tg[tg.frac > 0].sort_values("mu")
     c.axvline(1, color=rs.SECONDARY, lw=1, ls="--", zorder=1)
-    for fit, mk in (("line", "s"), ("curve", "D")):
+    for fit, mk, dy in (("line", "s", 0.17), ("curve", "D", -0.17)):
         e = tg.pos * preds[fit]
         tot = tg[obs_col("all")].sum() / e.sum()
         oe = (tg[obs_col("all")] / e / tot).loc[low.index]
         for i, (idx, r) in enumerate(low.iterrows()):
             col = SUBST_C[r["sub"]]
+            lo_, hi_ = poisson_ci(tg.loc[idx, obs_col("all")], e[idx] * tot)
+            c.hlines(-i + dy, lo_, hi_, color=col, lw=1.3, zorder=2)
             c.plot(
                 oe[idx],
-                -i,
+                -i + dy,
                 mk,
-                ms=9,
+                ms=8,
                 color=col if fit == "curve" else "white",
                 mec=col,
                 mew=1.5,
@@ -2479,7 +2736,9 @@ def figure_fragile(t: pd.DataFrame, mr: pd.DataFrame) -> None:
     )
     c.set_xlim(0.6, 1.2)
     c.set_ylim(-len(low) - 0.9, 0.6)
-    c.set_xlabel("O/E relative to all sites (open: line; filled: curve)")
+    c.set_xlabel(
+        "O/E relative to all sites, 95% Poisson interval\n(open: line; filled: curve)"
+    )
     rs.panel(c, "c", "The curve passes by cancelling")
     rs.finish(c, grid="x")
     c.tick_params(axis="y", length=0)
@@ -2489,9 +2748,10 @@ def figure_fragile(t: pd.DataFrame, mr: pd.DataFrame) -> None:
     d_.axhline(0, color=rs.SECONDARY, lw=1, ls="--", zorder=1)
     num["D by cutoff"] = {}
     for k, (fit, col, mk) in enumerate(
-        (("line", rs.INK, "s"), ("curve", rs.BLUE, "D"))
+        (("line", LINE_C, "s"), ("curve", CURVE_C, "D"))
     ):
         vals, los, his, blo, bhi = [], [], [], [], []
+        pred_ = preds[fit]
         for q in CUTOFFS:
             vals.append(d_for(tg, fit, q))
             boots = [
@@ -2505,12 +2765,11 @@ def figure_fragile(t: pd.DataFrame, mr: pd.DataFrame) -> None:
             lo, hi = np.percentile(boots, [2.5, 97.5])
             los.append(lo)
             his.append(hi)
-            if fit == "curve":
-                bl, bh = random_set_band(tg, preds["curve"], q, rng)
-                blo.append(bl)
-                bhi.append(bh)
+            bl, bh = random_set_band(tg, pred_, q, rng)
+            blo.append(bl)
+            bhi.append(bh)
         x_ = np.array(CUTOFFS) * (1.06 ** (2 * k - 1))
-        if fit == "curve":
+        if fit == "line":
             d_.fill_between(
                 np.array(CUTOFFS) * 100,
                 blo,
@@ -2518,8 +2777,31 @@ def figure_fragile(t: pd.DataFrame, mr: pd.DataFrame) -> None:
                 color=rs.GRID,
                 lw=0,
                 zorder=0,
-                label="random sets of that size (curve), 95%",
+                label="random sets of that size, line",
             )
+        else:
+            for b_edge in (blo, bhi):
+                d_.plot(
+                    np.array(CUTOFFS) * 100,
+                    b_edge,
+                    color=CURVE_C,
+                    lw=1,
+                    ls="--",
+                    zorder=1,
+                    label="random sets of that size, curve" if b_edge is blo else None,
+                )
+        num["random band by cutoff"] = num.get("random band by cutoff", {}) | {
+            fit: {
+                str(q): [round(float(a_), 3), round(float(b2), 3)]
+                for q, a_, b2 in zip(CUTOFFS, blo, bhi)
+            }
+        }
+        num[f"{fit} above its random band, cutoffs"] = [
+            q for q, v, b2 in zip(CUTOFFS, vals, bhi) if v > b2
+        ]
+        num[f"{fit} interval clear of zero, cutoffs"] = [
+            q for q, l_ in zip(CUTOFFS, los) if l_ > 0
+        ]
         d_.vlines(x_ * 100, los, his, color=col, lw=1.5, zorder=2)
         d_.plot(
             x_ * 100,
@@ -2542,6 +2824,7 @@ def figure_fragile(t: pd.DataFrame, mr: pd.DataFrame) -> None:
     d_.minorticks_off()
     d_.set_xlabel("share of sites, least mutable first (log scale)")
     d_.set_ylabel("D(−μ)")
+    d_.set_ylim(-0.33, None)
     d_.legend(loc="lower right", fontsize=11)
     rs.panel(d_, "d", "D(−μ) at other cutoffs")
     rs.finish(d_)
@@ -2588,10 +2871,10 @@ def main() -> None:
     )
     mr = load_mutation_rate()
     figure_mu_schematic(mr)
-    figure_mu_data(mr, t)
     p = ppo_by_context()
     figure_ppo(t, p, params)
-    nc = figure_sample_size(t, p)
+    nc = figure_sample_size(t, p, params)
+    figure_mu_data(mr, t)  # uses Fig. 4's per-context error
     figure_d_by_n(t)
     figure_rates(nc, dnm_by_context(), roulette_by_context())
     figure_order(nc)
