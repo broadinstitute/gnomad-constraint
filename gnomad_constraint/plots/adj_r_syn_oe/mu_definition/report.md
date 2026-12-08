@@ -119,9 +119,11 @@ contexts.*
 
 - **a:** μ spans 12.5-fold over the 92 non-CpG contexts (0.09–1.14 × 10⁻⁸) and runs to
   14 × 10⁻⁸ at the most methylated CpG transitions.
-- **b: μ's own sampling noise is negligible.** Every context has at least 5,290 seen
-  SNVs (median 171,511), so μ's 95% interval is at most ±2.7% and usually ±0.5%, far
-  below the 13–19% by which contexts miss the exomes.
+- **b: μ isn't noisy, it's off.** μ is a ratio of counts, and the counts are large: even
+  the rarest context has 5,290 SNVs seen (the median context 171,511). Counting alone
+  would move μ by at most ±2.7%, and usually ±0.5%. Contexts miss the exomes by 13–19%,
+  so that miss isn't counting noise in μ. It's μ measuring something slightly different
+  from the rate at coding sites.
 - **c: which 1,000 genomes matters little.** μ from one genetic ancestry group's 1,000
   genomes differs from the global one by an SD of 0.9–3.5% per context (most for eas),
   and fits the exomes about as well (per-context scatter 12.6–13.6% in the full exome
