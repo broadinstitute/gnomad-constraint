@@ -6,65 +6,139 @@ not a function of μ, and is still there after the saturating curve
 ([What neither model fixes](../mu_calibration/report.md#what-neither-model-fixes-and-whether-fixing-it-would-overfit)).
 This one asks how much of that spread comes from the way μ itself is measured: the share
 of intronic and intergenic sites with a rare variant in a 1,000-genome downsample of
-gnomAD genomes.
+gnomAD genomes. The worry behind it: the calibration step takes every difference in μ
+between contexts as exact, in size and direction, rather than allowing that μ itself may
+be off ([Section 4](#4-does-the-calibration-lean-too-hard-on-μ) takes this point by point,
+with the mu calibration report's figures repeated so it reads in one place).
 
 ## Summary
 
+- **How μ is made (Figs. 1–2).** μ is the share of non-coding sites in 1,000 gnomAD
+  genomes that carry a rare variant, per context, scaled to 1.2 × 10⁻⁸. Its own sampling
+  noise is at most ±2.7% per context, and which 1,000 genomes are used moves it by only
+  1–4%.
 - **The per-variant ppo is the plateau line, one value per context.** Every variant in a
   context gets the same predicted proportion observed, within 6 × 10⁻⁵ of the released
   line, so all of the spread in observed / ppo (0.57 to 1.44 by context) is in how each
-  context's observed share differs from the line (Fig. 1).
+  context's observed share differs from the line (Fig. 3).
 - **The 1,000-sample size doesn't distort μ.** With the exomes downsampled to 1,000
   samples, the share observed rises almost exactly in proportion to μ (log-log slope
   1.05), so μ is measured before saturation matters.
 - **The scatter is there from the start.** At 1,000 exomes the contexts already scatter
   around the trend in μ by 19% (SD beyond noise), and it is the same scatter as in the
   full data (correlation 0.92 with noise removed). Saturation then shrinks it to 13%
-  (Fig. 2).
+  (Fig. 4).
 - **How much is μ:** of the context-to-context variance of observed / ppo on non-CpG
   sites, 31% is the trend in μ (the straight line's shape, which the curve removes), 58%
   is per-context scatter already present at 1,000 exomes, 10% is per-context scatter that
   only appears in larger samples, and under 1% is noise.
+- **μ is right about large differences, not small ones.** μ explains 96% of the
+  variance of log share observed between non-CpG contexts, and pairs more than 1.5×
+  apart in μ are almost never in the wrong order. But pairs μ puts within 10% of each
+  other are in the wrong order 35% of the time in the full data, where noise alone gives
+  5%; within 10–25%, 23% against 0% (Fig. 7).
 - **The DNMs side with the exomes, so μ is what's off.** For the two biggest deviations,
   the DDD de novo mutations, which don't involve gnomAD, agree with the exomes: C>A 0.81
   (exomes 0.79) and A>T 0.88 (0.90) of what μ predicts. C>G is high in both (1.23 and
   1.07). μ, measured on non-coding genome sites, overstates C>A by about 20% and A>T by
-  about 10% at coding synonymous sites (Fig. 4).
+  about 10% at coding synonymous sites (Fig. 6).
 - **D(−μ) is almost all the line.** At 1,000–10,000 exomes D(−μ) is about 0.05 or less
   under any fit. In the full data the straight line gives 0.18 and the saturating curve
   0.02. μ's own error in the least mutable contexts (mostly A>T) is the 0.05 at small
-  sample sizes, and about 0.02 at full size once saturation compresses it (Fig. 3).
+  sample sizes, and about 0.02 at full size once saturation compresses it (Fig. 5).
+- **Genes average the error out; small sets don't.** A set of variants in one context
+  carries a 12% error in its expected count, 10 contexts 3%; per gene, correcting each
+  context moves expected counts by only 0.5–1.2% (Fig. 8).
+- **Why the 5% test matters even though those contexts look close to the line (Figs.
+  9–10).** In share observed the least mutable 5% miss the line by only 0.011, a third of
+  the typical miss, but as a ratio that is 17%, and they all miss the same way. Random 5%
+  sets of sites land within about 0.88–1.11 from per-context scatter alone; the least
+  mutable 5% (0.82) are lower than 99.9% of them. The test doesn't ask for every context
+  on the line: it asks that the misses not line up with μ, which the curve achieves with
+  no extra parameters.
 - **What is left after the curve is a rate problem, not a shape problem.** Rates that
   match coding sites by substitution type would be the next step. Roulette's mean over
   exonic synonymous sites already follows the exomes' per-context deviations (correlation
   0.78), and catches C>A and C>G, but not A>T. Not tested in the pipeline here.
 - **Caveat on the DNMs:** the ASD DNMs have twice the DDD share of A>C (5.4% against 2.8%
-  of synonymous DNMs), which looks like a calling artifact, so Fig. 4 leans on DDD. Worth
+  of synonymous DNMs), which looks like a calling artifact, so Fig. 6 leans on DDD. Worth
   checking before they're used for anything that splits by substitution type.
 
 ---
 
-## What μ is
+## How μ is computed
 
-μ ([`get_annotations_for_computing_mu`](https://github.com/broadinstitute/gnomad-constraint/blob/7ad38b51e488ffc6d4910fbd4f4f863b2de1e346/gnomad_constraint/utils/constraint.py#L229-L374),
-[`calculate_mu_by_downsampling`](https://github.com/broadinstitute/gnomad-constraint/blob/7ad38b51e488ffc6d4910fbd4f4f863b2de1e346/gnomad_constraint/utils/constraint.py#L1221-L1274)):
-for each context (trinucleotide, ref, alt, and methylation level at CpG transitions), the
-share of possible autosomal intronic and intergenic sites in gnomAD v3.1.2 genomes
-(genome depth 15–60, GERP between −3.99 and 2.66) that carry a passing variant seen in
-the 1,000-genome downsample. Sites whose variant fails filters or has AC > 5 in the
-downsample are left out of both counts. The shares are scaled so the genome-wide
-average is 1.2 × 10⁻⁸ per base per generation. v4.1.1 and v4.1.3 use the same μ.
-
-So μ differs from the exome data in four ways: genomes rather than exomes, non-coding
-rather than coding sites, 1,000 samples rather than 730,947, and AC ≤ 5 in the
-downsample rather than AF ≤ 0.1% in the full exomes. The exome downsamplings stored in the training Table separate the sample size
-from the other three.
-
-## 1. The per-variant ppo is the plateau line
+μ is computed once, from gnomAD v3.1.2 genomes, by
+[`get_annotations_for_computing_mu`](https://github.com/broadinstitute/gnomad-constraint/blob/7ad38b51e488ffc6d4910fbd4f4f863b2de1e346/gnomad_constraint/utils/constraint.py#L229-L374)
+(which sites and variants count) and
+[`calculate_mu_by_downsampling`](https://github.com/broadinstitute/gnomad-constraint/blob/7ad38b51e488ffc6d4910fbd4f4f863b2de1e346/gnomad_constraint/utils/constraint.py#L1221-L1274)
+(the counts and the scaling). v4.1.1 and v4.1.3 use the same μ.
 
 <a id="fig1"></a>
 
-![Per-variant ppo against mu, against the share observed, their ratio and the sites per context, with the least mutable 5% ringed](figures/fig1_ppo.png)
+![How mu is computed: every possible change, the neutral sites kept, which variants count in 1,000 genomes, the share seen per context, and the one factor that turns shares into mu](figures/fig1_mu_abstract.png)
+
+*Data: the v4.1.3 mutation rate Table; a–c are drawings, d–e are the real numbers. A
+context is the trinucleotide, ref and alt, with the reference written as A or C (a G or T
+reference is counted as its reverse complement) and, at CpG transitions only, the
+methylation level. d: each square is 1 in 1,000 of that context's possible SNVs. e: all
+104 contexts, with μ on the top axis and the share seen on the bottom one.*
+
+- **a, every possible change:** each base can change to any of the other three, and a
+  context is the base with its two neighbours plus the new base (here AAA, A>C).
+- **b, keep neutral sites:** only intronic and intergenic sites count, with mean genome
+  depth 15–60 and a GERP score between −3.99 and 2.66, meant to leave out conserved
+  sites: 1.94 billion bases, 5.8 billion possible SNVs.
+- **c, look in 1,000 genomes:** a site counts as seen if a passing variant is there in 1
+  to 5 copies among the 1,000-genome downsample. A site whose variant is in more than 5
+  copies, or fails filters, is dropped from both counts. 26.4 million SNVs are seen.
+- **d, share seen per context:** seen over possible. For AAA, A>C it is 316,894 of
+  151,578,272, or 0.21%; for the most mutable context, a methylated CpG transition, 16%.
+- **e, one factor turns shares into μ:** every share is multiplied by the same
+  8.81 × 10⁻⁷, so that the average over all bases is 1.2 × 10⁻⁸ per generation
+  (AAA, A>C: 1.84 × 10⁻⁹). The factor doesn't change any ratio between contexts: those
+  come from the shares alone.
+- **So μ differs from the exome data in four ways:** genomes rather than exomes,
+  non-coding rather than coding sites, 1,000 samples rather than 730,947, and up to 5
+  copies in those 1,000 rather than AF ≤ 0.1% in the full exomes. The exome downsamplings
+  stored in the training Table separate the sample size from the other three
+  (Section 2).
+
+<a id="fig2"></a>
+
+![Mu per context, its sampling precision, mu from each genetic ancestry group's 1,000 genomes, and the share seen in all genomes against 1,000](figures/fig2_mu_data.png)
+
+*Data: all 104 contexts of the mutation rate Table, coloured by substitution type, CpG
+transitions by methylation level (m0–m2). b: the 95% interval of μ from the Poisson count
+of seen SNVs alone; the shaded band is the per-context error against the exomes measured
+in [Fig. 4c](#fig4) (13–19%). c: μ computed the same way from each genetic ancestry
+group's own 1,000-genome downsample, over μ from the global one; SD over non-CpG contexts
+under each group. d: the share seen among all 76,156 genomes against the share seen among
+the 1,000 (same sites); dashed: proportional to the 1,000, fitted on the 20 least mutable
+contexts.*
+
+- **a:** μ spans 12.5-fold over the 92 non-CpG contexts (0.09–1.14 × 10⁻⁸) and runs to
+  14 × 10⁻⁸ at the most methylated CpG transitions.
+- **b: μ's own sampling noise is negligible.** Every context has at least 5,290 seen
+  SNVs (median 171,511), so μ's 95% interval is at most ±2.7% and usually ±0.5%, far
+  below the 13–19% by which contexts miss the exomes.
+- **c: which 1,000 genomes matters little.** μ from one genetic ancestry group's 1,000
+  genomes differs from the global one by an SD of 0.9–3.5% per context (most for eas),
+  and fits the exomes about as well (per-context scatter 12.6–13.6% in the full exome
+  data, against 12.8% with the global μ).
+- **d: why 1,000 genomes.** In all 76,156 genomes the most mutable sites saturate (CpG
+  transitions up to 93% seen), so the share stops tracking the rate; in 1,000 genomes it
+  is still proportional. Even outside CpG, μ from all genomes would differ from μ from the
+  1,000 by an SD of 6% per context. It also fits the full exome data a little better
+  (per-context scatter around the trend 11% instead of 13%), so a little of the scatter
+  comes from measuring at 1,000 samples rather than at a size closer to the exomes', but
+  most of it doesn't.
+
+## 1. The per-variant ppo is the plateau line
+
+<a id="fig3"></a>
+
+![Per-variant ppo against mu, against the share observed, their ratio and the sites per context, with the least mutable 5% ringed](figures/fig3_ppo.png)
 
 *Data: a, b: the per-variant Table's `predicted_proportion_observed` for the MANE Select
 synonymous sites of 917 autosomal transcripts (1,240,708 sites), one point per context.
@@ -93,9 +167,9 @@ the v4.1 exomes. At 1,000 exomes, μ's own sample size, saturation hasn't starte
 context-by-context mismatch with μ that is already there can't come from the plateau
 model's shape or from saturation.
 
-<a id="fig2"></a>
+<a id="fig4"></a>
 
-![Variance split of the per-context scatter, 1,000 exomes against all exomes, and the scatter and its correlation by sample size](figures/fig2_sample_size.png)
+![Variance split of the per-context scatter, 1,000 exomes against all exomes, and the scatter and its correlation by sample size](figures/fig4_sample_size.png)
 
 *Data: the 88 non-CpG contexts of the training sites with at least 100 sites. Deviation
 from the trend in μ: the residual of log(share observed) on a quadratic in log μ,
@@ -120,11 +194,11 @@ deviations.*
   exomes and drops to 0.88 in the full data. μ is measured where share is proportional to
   the rate.
 
-<a id="fig3"></a>
+<a id="fig5"></a>
 
-![D(-mu) by exome sample size under a fit proportional to mu, the straight line and the saturating curve](figures/fig3_d_by_sample_size.png)
+![D(-mu) by exome sample size under a fit proportional to mu, the straight line and the saturating curve](figures/fig5_d_by_sample_size.png)
 
-*Data: all 101 training contexts, the least mutable 5% of sites as in Fig. 1. Each fit is
+*Data: all 101 training contexts, the least mutable 5% of sites as in Fig. 3. Each fit is
 redone at each sample size, separately for CpG transitions and the rest: share
 proportional to μ, the straight line (unweighted least squares, as in the pipeline), and
 the saturating curve 1 − exp(−(a + b·μ)) (binomial likelihood). Bars: 95% intervals from
@@ -138,16 +212,16 @@ sideways a little to keep them apart.*
 - **With more samples,** the straight line's D(−μ) climbs to 0.18 and a share
   proportional to μ falls to −0.20, both from saturation. The curve stays at 0.01–0.03.
   So nearly all of the released line's 0.18 is its shape. The curve's 0.02 is about what
-  the 5% rate error comes to once saturation roughly halves it (Fig. 2b's slope, 0.51).
+  the 5% rate error comes to once saturation roughly halves it (Fig. 4b's slope, 0.51).
 
 ## 3. Is μ off, or the exome data?
 
 If the exome scatter came from the exomes (calling, coverage or selection on synonymous
 sites), mutation rates measured another way would side with μ. They don't.
 
-<a id="fig4"></a>
+<a id="fig6"></a>
 
-![Exomes, DNMs and Roulette against mu by substitution type, and Roulette against the exomes per context](figures/fig4_rates.png)
+![Exomes, DNMs and Roulette against mu by substitution type, and Roulette against the exomes per context](figures/fig6_rates.png)
 
 *Data: the 88 non-CpG contexts. Each source's rate relative to μ, scaled so its total
 over these contexts is 1. Exomes: observed at 1,000 exomes over possible × μ
@@ -188,6 +262,212 @@ includes T>A, and so on).
 
 </details>
 
+## 4. Does the calibration lean too hard on μ?
+
+The plateau model gives each context an expected share f(μ), with two parameters per
+group (CpG transitions, everything else) and nothing per context. So it takes every
+difference in μ between two contexts as exact, in size and in direction. Point by point:
+
+### The model has no per-context freedom
+
+[Fig. 3a, b](#fig3): every context's ppo is the line at its μ, with no spread within a
+context and no per-context term.
+
+### μ gets the large differences right, and the small ones only partly
+
+<a id="fig7"></a>
+
+![Share observed against mu at 1,000 and all exomes, and the share of context pairs in the wrong order by how far apart mu puts them](figures/fig7_order.png)
+
+*Data: the 88 non-CpG contexts of Fig. 4. a: share of possible sites observed against μ,
+coloured by substitution type as in Fig. 4b; variance explained: 1 minus the variance of
+the residual around a quadratic in log μ over the variance of log share, both less the
+binomial variance. b: for every pair of contexts, whether their share observed is in the
+opposite order to their μ, binned by the ratio of their μ (pairs per bin under the
+labels). Bars: 95% bootstrap over contexts (200 resamples). Open markers: the same with
+counts drawn from a smooth trend in μ (Poisson, 200 draws), that is, if μ were exactly
+right.*
+
+- **a:** μ spans 12.5-fold over these contexts and explains 94% (1,000 exomes) and 96%
+  (all exomes) of the variance of log share observed, beyond noise. On that scale μ is
+  good.
+- **b:** contexts more than 1.5× apart in μ are almost never in the wrong order (1.3% of
+  pairs 1.5–2× apart, none further apart). Contexts μ puts within 10% of each other are
+  in the wrong order 35% of the time in the full data, where noise alone gives 5%;
+  within 10–25%, 23% against 0%; within 25–50%, 7% against 0%. 50% would mean μ says
+  nothing about their order.
+- **At 1,000 exomes** noise alone already puts 29% of the closest pairs in the wrong
+  order, so the full data is the cleaner test. The size of the error is in
+  [Fig. 4c](#fig4): 19% per context at 1,000 exomes, 13% in the full data.
+
+<a id="mc-fig2"></a>
+
+![From the mu calibration report: synonymous O/E of every mutation context against its mutation rate, in v2.1.1, v4.1.1 and v4.1.3](../mu_calibration/figures/fig2_contexts_by_mu.png)
+
+*From the mu calibration report ([its Fig. 2](../mu_calibration/report.md#3-on-synonymous-sites-in-every-release)):
+each release's plateau model on the high-coverage synonymous training sites it was fit
+on, one point per context with at least 1,000 possible sites, sized by sites, with 95%
+Poisson intervals; O/E relative to the total. Coloured by transversion, non-CpG
+transition and CpG, not by substitution type.*
+
+- **The per-context scatter is there in every release,** v2.1.1 included, with a similar
+  pattern: it isn't specific to the v4 exomes.
+
+### It's μ, not the exomes
+
+[Fig. 6a](#fig6): the DDD DNMs agree with the exomes for C>A and A>T, so μ is what's off.
+
+### The errors show up as scatter, not as a trend
+
+[Fig. 4a](#fig4) (31% trend, 58% per-context) and [Fig. 5](#fig5) (the curve takes D(−μ)
+to 0.02). Because the line or curve is fit against μ as measured, it is right on average
+at each μ; errors in μ don't tilt it, they scatter around it.
+
+<a id="mc-fig6"></a>
+
+![From the mu calibration report: each context's synonymous O/E along the ranking by mutation rate, with what mu alone predicts, under the lines and the curves](../mu_calibration/figures/fig6_calibration.png)
+
+*From the mu calibration report ([its Fig. 6](../mu_calibration/report.md#6-why-only-the-first-5-a-continuous-view)):
+v4.1.3 training sites, all 101 contexts, sized by sites and coloured by substitution
+type. a, b: x is the percentile of sites ranked by μ; c, d: μ on a log scale. Line: O/E of
+all sites near each point of the ranking, what a ranking by μ alone picks up. a, c:
+released lines; b, d: saturating curves.*
+
+- **Under the curves (b, d) the line is close to flat,** so μ alone predicts little, but
+  the contexts still scatter around it (SD 0.088, against 0.110 under the lines): that
+  scatter is mostly μ's per-context error.
+
+### Genes average it out; small sets don't
+
+<a id="fig8"></a>
+
+![Error in a set's expected count against the number of contexts it spans, and held-out context O/E spread by model for synonymous, missense and pLoF](figures/fig8_sets_missense.png)
+
+*Data: a: each non-CpG context's error is its full-data deviation from the trend in μ
+(Fig. 4), scaled so the expected-weighted mean is 1; a set's error is the
+expected-weighted mean over its contexts, minus 1. 4,000 random sets of each size. Lines:
+the SD of the change in each gene's expected count when per-context levels are put on top
+of the curves (mu calibration report, unflagged MANE Select genes). b: the mu calibration
+report's held-out test ([What neither model fixes](../mu_calibration/report.md#what-neither-model-fixes-and-whether-fixing-it-would-overfit)):
+each model fit on synonymous sites in a random half of the genes, context O/E spread
+measured on the other half; per-context levels shrunk by 300 expected variants.*
+
+- **a:** a set of variants in one context carries a 12% error in its expected count
+  (RMS), 5 contexts 5%, 10 contexts 3.4%, 40 contexts 1.2%. Genes span most contexts in
+  similar proportions, so per-context corrections move them by an SD of only 0.6%
+  (synonymous), 0.5% (missense) and 1.2% (pLoF), against a median Poisson SD of each
+  gene's own count of 6.9%, 4.3% and 14.7%.
+- **Real small sets can be worse than random ones:** a set drawn from one substitution
+  type shares that type's offset (C>A about −20% at the rate level, Fig. 6a) rather than
+  averaging it out.
+
+<a id="mc-fig15"></a>
+
+![From the mu calibration report: gene-level O/E and LOEUF under the saturating curves against the released lines](../mu_calibration/figures/fig15_gene_level.png)
+
+*From the mu calibration report ([its Fig. 15](../mu_calibration/report.md#what-the-curve-changes-for-genes)):
+per-transcript O/E and O/E upper 95% interval under the saturating curves against the
+released lines, unflagged MANE Select transcripts with at least 10 expected. This is a
+different change (curve instead of line, not per-context levels), shown for how little
+gene-level metrics move against each other when expected counts change by context.*
+
+### Synonymous levels don't carry over to missense
+
+- **[Fig. 8b](#fig8):** per-context levels fit on synonymous sites take the held-out
+  synonymous spread from 0.088 (curves) to 0.009, but leave missense at 0.095 (curves
+  0.089) and take pLoF only from 0.194 to 0.172.
+- **So part of each synonymous offset is specific to synonymous sites,** or missense has
+  its own per-context pattern (selection differs by context). Either way, a correction
+  for μ should come from an independent rate, such as DNMs, rather than from synonymous
+  O/E.
+
+<a id="mc-fig16"></a>
+
+![From the mu calibration report: context O/E with gene-bootstrap intervals, the spread of per-gene O/E within each context, and overdispersion by context](../mu_calibration/figures/fig16_variance.png)
+
+*From the mu calibration report ([its Fig. 16](../mu_calibration/report.md#what-neither-model-fixes-and-whether-fixing-it-would-overfit)):
+high-coverage sites. a–c: context O/E under the released lines with 95% intervals from
+resampling genes; d–f: the 10th–90th percentile of per-gene O/E within each context,
+next to binomial sampling alone (grey); g–i: per-gene variance within each context over
+the binomial variance.*
+
+- **The per-context offsets are as large on missense as on synonymous sites (a–c), and
+  none of it is noise:** gene-bootstrap intervals are barely wider than binomial ones.
+
+## 5. Why the 5% test matters when the least mutable contexts aren't further off
+
+On the share-observed plot the least mutable contexts sit just under the line, closer to
+it than many other contexts ([Fig. 3c](#fig3), and Fig. 10a below), and no model should be expected to put
+every context on its line: that would be overfitting. So why does a test on the least
+mutable 5% weigh so much? Because it asks a different question: not whether each context
+is on the line, but whether the misses line up with μ.
+
+<a id="fig9"></a>
+
+![Illustration with made-up contexts: scatter around the right shape passes the 5% test, no scatter around the wrong shape fails it](figures/fig9_scatter_vs_trend.png)
+
+*An illustration with made-up data: 180 contexts with μ spread evenly on a log scale over
+the real non-CpG range and equal sites each, so the least mutable 5% is 9 contexts, as in
+the real data. The true share follows the saturating curve fit to the real v4.1.3 data.
+a, c: each context's share is the truth times a random ±12% (log-normal SD 0.12, about
+the real per-context error); the model is the true curve. b, d: every context is exactly
+on the truth; the model is the straight line fit to them as in the pipeline (unweighted).
+Spread of D(−μ) over 1,000 redraws of a's scatter.*
+
+- **a, c: big misses, no trend.** Contexts miss the model by 0.030 in share on average,
+  three times more than in b, but in every direction at every μ. The least mutable 5%
+  pool to D(−μ) near 0; over redraws D(−μ) stays within about ±0.08. The test passes.
+- **b, d: small misses, all the same way.** Contexts miss the line by only 0.011 in share
+  on average (0.014 for the least mutable 5%), but the line is the wrong shape, so the least mutable contexts are all
+  below it. As a ratio that small gap is 17–20%, and it is there in every redraw:
+  D(−μ) = 0.17. The test fails.
+- **So the 5% test isn't asking for every point on the line.** Scatter that has nothing
+  to do with μ passes it; a model that is the wrong shape fails it, however close its
+  points look.
+
+<a id="fig10"></a>
+
+![The real contexts: miss in share and in O/E, the least mutable 5% against random 5% sets of sites, and held-out D(-mu) by model](figures/fig10_why_5pct.png)
+
+*Data: the v4.1.3 training sites, contexts with more than 100 sites, coloured as in
+Fig. 3, the least mutable 5% ringed. a, b: the released line's miss for each context, as
+a difference in share observed and as a ratio. c: O/E of the least mutable 5% of sites,
+relative to all sites, against 10,000 random sets of contexts that also cover 5% of sites
+(contexts drawn in random order until 5% of sites, the last one in part), under the
+released line and the saturating curve. d: the mu calibration report's held-out test
+(fit on synonymous sites in half the genes, scored on the other half), D(−μ) by model;
+parameters in brackets, per-context levels shrunk by 300 expected variants.*
+
+- **a, b: a small miss in share is a large one in O/E.** The least mutable 5% sit 0.011
+  below the line in share, a third of the typical miss (SD 0.030). But their shares are
+  only about 0.06, so as a ratio that is 17% (pooled O/E 0.83), against a typical
+  per-context spread of 14%. The line is fit to the share, without weights, so it trades
+  small absolute misses at the low end for better fits higher up; O/E, LOEUF and every
+  enrichment are ratios.
+- **c: random 5% sets vary, but not that much.** Because each context is off by about
+  13%, any 5% of sites, which is only a handful of contexts, has an O/E within roughly 0.88–1.11
+  of the total (95% of random sets). The least mutable 5% under the line, 0.82, is lower
+  than all but 0.1% of them: the misses line up with μ. Under the curve it is 0.98, in
+  the middle of the random sets.
+- **d: the trend is fixed with no extra parameters; more parameters don't carry over.**
+  The curve has the same four parameters as the lines and takes held-out D(−μ) from 0.18
+  to 0.02 on synonymous and from 0.20 to 0.04 on missense. Fourteen or about 104
+  parameters fit synonymous sites further but don't improve missense (0.04–0.05) or pLoF
+  (0.16–0.17 under every model but the lines, so something other than the plateau shape
+  is behind pLoF's).
+- **Why a trend matters more than scatter.** Per-context scatter averages out over any
+  set that mixes many contexts (Fig. 8a). A trend with μ doesn't: it biases every
+  comparison between sets that differ in μ, whatever their size, and any set chosen by
+  something that correlates with substitution type, CpG content or base composition
+  differs in μ. A random-looking scatter of ±13% per context is what
+  we should expect and carry as uncertainty; a systematic 17% at one end of μ is a
+  calibration error.
+- **How much it matters in practice:** little for gene-level constraint (genes mix
+  contexts) and for how the Genetics Gym methods rank, as the
+  [mu calibration report](../mu_calibration/report.md#7-how-much-it-matters-and-when)
+  found; more for small sets at either end of μ. The fix is cheap, which is the main
+  reason to make it.
+
 ## What it means
 
 - **Two problems, two fixes.** The straight line's shape gives almost all of D(−μ) and
@@ -208,6 +488,11 @@ includes T>A, and so on).
 ## How this was made
 
 - **Data:**
+  - μ and its genome counts: the rows of the v4.1.3 mutation rate Table,
+    `gs://gnomad/v4.1.3/constraint_final_fixes/mutation_rate/gnomad.v4.1.3.mutation_rate.ht`,
+    flattened into `data/mutation_rate_by_context.tsv` (possible SNVs, and seen SNVs and
+    μ for all genomes, the global 1,000-genome downsample and each genetic ancestry
+    group's).
   - Training sites: `../mu_calibration/data/training_v4.1.3.tsv.bgz` (the v4.1.3
     training Table, as in the mu calibration report). Its `observed_variants` arrays
     follow the Table's `exomes_freq_meta`: the full exomes, five genetic ancestry
@@ -222,10 +507,13 @@ includes T>A, and so on).
   - Contexts for the DNMs and Roulette from the UCSC hg38 reference, strand-collapsed to
     an A or C reference as in the training Table.
   - The saturating curve's a and b: `../v413_comparison/data/saturating_curve_v4.1.3.json`.
-- **Scope:** autosomes, synonymous sites, full-cohort (adj) counts. Figs. 2 and 4 are
-  non-CpG only: CpG transitions saturate by 10,000 exomes, and the DNMs have no
+- **Scope:** autosomes, synonymous sites, full-cohort (adj) counts. Figs. 4, 6, 7 and 8a
+  are non-CpG only: CpG transitions saturate by 10,000 exomes, and the DNMs have no
   methylation level.
-- **Code:** `scripts/mu_definition.py` makes every figure and `figures/numbers.json`. The
-  per-variant exports, DNM files, Roulette file and reference aren't committed; without
+- **Gene-level and held-out numbers (Figs. 8 and 10d):** read from the mu calibration report's
+  `../mu_calibration/figures/numbers_gene_level.json`. The figures labelled "from the mu
+  calibration report" in Section 4 are that report's, shown here unchanged.
+- **Code:** `scripts/mu_definition.py` makes Figs. 1–10 and `figures/numbers.json`
+  (the figures from the mu calibration report are that report's). The per-variant exports, DNM files, Roulette file and reference aren't committed; without
   them the script uses the summaries in `data/`. Figure style:
   `../mu_calibration/scripts/report_style.py`.

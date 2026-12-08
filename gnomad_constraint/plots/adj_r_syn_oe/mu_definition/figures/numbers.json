@@ -75,6 +75,64 @@
  ],
  "D(-mu), released line, all exomes": 0.183,
  "fig1": {
+  "bases": 1940309508,
+  "possible SNVs": 5820928525,
+  "seen in 1,000 genomes": 26420111,
+  "scale factor": 8.813e-07,
+  "example": {
+   "possible": 151578272,
+   "seen": 316894,
+   "share": 0.002091,
+   "mu": 1.842e-09
+  }
+ },
+ "fig2": {
+  "non-CpG fold range": 12.5,
+  "mu 95% half-width (%)": {
+   "max": 2.69,
+   "median": 0.47
+  },
+  "SD of log(mu_anc / mu_global), non-CpG": {
+   "afr": 0.0145,
+   "amr": 0.0086,
+   "eas": 0.0349,
+   "nfe": 0.0179,
+   "sas": 0.0193
+  },
+  "CpG share seen in all genomes, max": 0.931,
+  "SD of log(mu_all / mu_1000), non-CpG": 0.0573,
+  "exome scatter around the trend, by which mu": {
+   "global": {
+    "1000": 0.192,
+    "all": 0.128
+   },
+   "all": {
+    "1000": 0.176,
+    "all": 0.107
+   },
+   "afr": {
+    "1000": 0.195,
+    "all": 0.13
+   },
+   "amr": {
+    "1000": 0.192,
+    "all": 0.128
+   },
+   "eas": {
+    "1000": 0.197,
+    "all": 0.136
+   },
+   "nfe": {
+    "1000": 0.189,
+    "all": 0.126
+   },
+   "sas": {
+    "1000": 0.198,
+    "all": 0.131
+   }
+  }
+ },
+ "fig3": {
   "contexts with a ppo": 100,
   "sites in the per-variant export": 1240708,
   "transcripts": 917,
@@ -90,7 +148,7 @@
    1.435
   ]
  },
- "fig2": {
+ "fig4": {
   "non-CpG contexts": 88,
   "variance split of log(share/ppo)": {
    "trend in \u03bc (the line's shape)": [
@@ -275,7 +333,7 @@
    "all": 0.884
   }
  },
- "fig3_d_by_n": {
+ "fig5_d_by_n": {
   "proportional": {
    "500": [
     0.077,
@@ -449,7 +507,7 @@
   }
  },
  "DNMs dropped (reference mismatch or N)": 0,
- "fig4": {
+ "fig6": {
   "by substitution type": [
    {
     "sub": "A>C",
@@ -566,5 +624,180 @@
   },
   "roulette per-context r": 0.779,
   "roulette slope": 1.13
+ },
+ "fig7": {
+  "R2 of log share on log mu, 1000": 0.938,
+  "R2 of log share on log mu, all": 0.96,
+  "wrong order, 1000": {
+   "1-1.1": [
+    38.2,
+    28.9
+   ],
+   "1.1-1.25": [
+    29.3,
+    8.3
+   ],
+   "1.25-1.5": [
+    13.8,
+    1.4
+   ],
+   "1.5-2": [
+    2.4,
+    0.1
+   ],
+   "2-3": [
+    0.0,
+    0.0
+   ],
+   "3-13": [
+    0.0,
+    0.0
+   ]
+  },
+  "pairs per bin": [
+   288,
+   335,
+   509,
+   718,
+   837,
+   1141
+  ],
+  "wrong order, all": {
+   "1-1.1": [
+    34.7,
+    4.6
+   ],
+   "1.1-1.25": [
+    23.0,
+    0.0
+   ],
+   "1.25-1.5": [
+    7.3,
+    0.0
+   ],
+   "1.5-2": [
+    1.3,
+    0.0
+   ],
+   "2-3": [
+    0.0,
+    0.0
+   ],
+   "3-13": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "fig8": {
+  "set error RMS (%)": {
+   "1": 11.98,
+   "2": 8.6,
+   "3": 6.89,
+   "5": 5.06,
+   "10": 3.39,
+   "20": 2.14,
+   "40": 1.23,
+   "60": 0.74,
+   "88": 0.0
+  },
+  "genes, per-context levels vs curves, SD (%)": {
+   "syn": 0.6,
+   "mis": 0.48,
+   "lof": 1.24
+  },
+  "genes, median Poisson SD (%)": {
+   "syn": 6.9,
+   "mis": 4.3,
+   "lof": 14.7
+  },
+  "held-out context SD, syn": {
+   "lines (released)": 0.111,
+   "curves": 0.088,
+   "one line per type": 0.071,
+   "per-context levels, shrunk a=300": 0.009
+  },
+  "held-out context SD, mis": {
+   "lines (released)": 0.104,
+   "curves": 0.089,
+   "one line per type": 0.091,
+   "per-context levels, shrunk a=300": 0.095
+  },
+  "held-out context SD, lof": {
+   "lines (released)": 0.201,
+   "curves": 0.194,
+   "one line per type": 0.175,
+   "per-context levels, shrunk a=300": 0.172
+  }
+ },
+ "fig9": {
+  "scatter": {
+   "abs miss rms": 0.0299,
+   "abs miss least mutable": 0.0049,
+   "oe sd": 0.112,
+   "D": 0.006,
+   "D over draws mean, 2.5%, 97.5%": [
+    0.001,
+    -0.076,
+    0.075
+   ]
+  },
+  "wrong shape": {
+   "abs miss rms": 0.0106,
+   "abs miss least mutable": 0.0136,
+   "oe sd": 0.069,
+   "D": 0.17,
+   "D over draws mean, 2.5%, 97.5%": [
+    0.17,
+    0.17,
+    0.17
+   ]
+  }
+ },
+ "fig10": {
+  "abs miss": {
+   "least mutable mean": -0.011,
+   "all sd": 0.0302
+  },
+  "oe": {
+   "least mutable pooled": 0.834,
+   "all sd": 0.139
+  },
+  "random 5% sets, line": {
+   "2.5%, 50%, 97.5%": [
+    0.876,
+    1.001,
+    1.11
+   ],
+   "least mutable": 0.817,
+   "share of random sets at or below": 0.0013
+  },
+  "random 5% sets, curve": {
+   "2.5%, 50%, 97.5%": [
+    0.899,
+    1.003,
+    1.082
+   ],
+   "least mutable": 0.983,
+   "share of random sets at or below": 0.3412
+  },
+  "held-out D(-mu), syn": {
+   "lines (released)": 0.184,
+   "curves": 0.017,
+   "one line per type": 0.007,
+   "per-context levels, shrunk a=300": 0.0
+  },
+  "held-out D(-mu), mis": {
+   "lines (released)": 0.204,
+   "curves": 0.041,
+   "one line per type": 0.044,
+   "per-context levels, shrunk a=300": 0.054
+  },
+  "held-out D(-mu), lof": {
+   "lines (released)": 0.329,
+   "curves": 0.174,
+   "one line per type": 0.174,
+   "per-context levels, shrunk a=300": 0.164
+  }
  }
 }
