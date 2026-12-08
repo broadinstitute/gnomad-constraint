@@ -124,6 +124,11 @@ class TestDnmCohortFormats:
             ),
             ("satterstrom_2026_ddd", "Variant,LCR\nchr1:100:A:G,False\n", "GRCh38"),
             ("decode_psychencode", "locus\tref\talt\nchr1:100\tA\tG\n", "GRCh38"),
+            (
+                "ofc_2020",
+                "Chromosome\tPosition (build 38)\tRef\tAlt\n1\t100\tA\tG\n",
+                "GRCh38",
+            ),
         ],
     )
     def test_cohorts(

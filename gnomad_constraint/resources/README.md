@@ -730,6 +730,7 @@ De novo mutation (DNM) sites from the cohorts in
   both allele orientations; the one that doesn't match the reference is
   removed with the other mismatches.
 - the gnomAD v4.1 high-quality coding de novos (a GRCh38 Hail Table).
+- Orofacial cleft (2020), with GRCh38 positions.
 
 Produced by `--import-dnms`. Each cohort's file is keyed by GRCh38 variant with its
 own `format_*` function ([`DNM_COHORT_FORMATS`](../utils/import_data.py)), which

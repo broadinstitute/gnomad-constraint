@@ -108,6 +108,27 @@ def format_gnomad_v4_1_de_novos(ht: hl.Table) -> hl.Table:
     return ht.key_by("locus", "alleles").select()
 
 
+def format_ofc_2020_dnms(ht: hl.Table) -> hl.Table:
+    """
+    Key the 2020 orofacial cleft de novo mutations (DNMs) by GRCh38 variant.
+
+    The file has ``Chromosome`` (without "chr"), ``Position (build 38)``, ``Ref`` and
+    ``Alt``. It sits in the GRCh37 folder, but its positions are GRCh38, so it isn't
+    lifted over.
+
+    :param ht: Imported orofacial cleft file.
+    :return: Table keyed by ``locus`` and ``alleles`` (GRCh38) with no other fields.
+    """
+    return ht.key_by(
+        locus=hl.locus(
+            "chr" + hl.str(ht.Chromosome),
+            hl.int32(ht["Position (build 38)"]),
+            reference_genome="GRCh38",
+        ),
+        alleles=hl.array([ht.Ref, ht.Alt]),
+    ).select()
+
+
 def combine_dnm_cohorts(
     cohort_hts: Dict[str, hl.Table], cohort_sources: Dict[str, str]
 ) -> hl.Table:
@@ -212,6 +233,7 @@ DNM_COHORT_FORMATS = {
         format_decode_psychencode_dnms, {"impute": True}
     ),
     "gnomad_v4_1": DnmCohortFormat(format_gnomad_v4_1_de_novos, None),
+    "ofc_2020": DnmCohortFormat(format_ofc_2020_dnms, {"impute": True}),
 }
 """
 Each DNM cohort's format, keyed by the names in
