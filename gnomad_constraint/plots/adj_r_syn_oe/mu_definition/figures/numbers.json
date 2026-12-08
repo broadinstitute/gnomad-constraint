@@ -99,6 +99,29 @@
    "nfe": 0.0179,
    "sas": 0.0193
   },
+  "max |mu_anc / mu_global - 1|, non-CpG": {
+   "afr": 0.046,
+   "amr": 0.021,
+   "eas": 0.102,
+   "nfe": 0.089,
+   "sas": 0.059
+  },
+  "corr of log(mu_anc / mu_global) with the exome deviation": {
+   "afr": -0.108,
+   "amr": 0.092,
+   "eas": -0.154,
+   "nfe": 0.189,
+   "sas": -0.104
+  },
+  "mean mu_anc / mu_global by type, eas": {
+   "A>C": 1.019,
+   "A>G": 1.008,
+   "A>T": 1.048,
+   "C>A": 1.002,
+   "C>G": 0.974,
+   "C>T": 0.967
+  },
+  "exome per-context SD, all exomes": 0.1276,
   "CpG share seen in all genomes, max": 0.931,
   "SD of log(mu_all / mu_1000), non-CpG": 0.0573,
   "exome scatter around the trend, by which mu": {

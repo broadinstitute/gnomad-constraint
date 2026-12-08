@@ -15,8 +15,9 @@ with the mu calibration report's figures repeated so it reads in one place).
 
 - **How μ is made (Figs. 1–2).** μ is the share of non-coding sites in 1,000 gnomAD
   genomes that carry a rare variant, per context, scaled to 1.2 × 10⁻⁸. Its own sampling
-  noise is at most ±2.7% per context, and which 1,000 genomes are used moves it by only
-  1–4%.
+  noise is at most ±2.7% per context. Which 1,000 genomes are used moves it by an SD of
+  1–3.5% per context (up to 10% for a single context), against the 13% by which contexts
+  miss the exomes, and no group's μ fits the exomes better.
 - **The per-variant ppo is the plateau line, one value per context.** Every variant in a
   context gets the same predicted proportion observed, within 6 × 10⁻⁵ of the released
   line, so all of the spread in observed / ppo (0.57 to 1.44 by context) is in how each
@@ -111,9 +112,11 @@ methylation level. d: each square is 1 in 1,000 of that context's possible SNVs.
 *Data: all 104 contexts of the mutation rate Table, coloured by substitution type, CpG
 transitions by methylation level (m0–m2). b: the 95% interval of μ from the Poisson count
 of seen SNVs alone; the shaded band is the per-context error against the exomes measured
-in [Fig. 4c](#fig4) (13–19%). c: μ computed the same way from each genetic ancestry
-group's own 1,000-genome downsample, over μ from the global one; SD over non-CpG contexts
-under each group. d: the share seen among all 76,156 genomes against the share seen among
+in [Fig. 4c](#fig4) (13–19%). c: non-CpG contexts only. The first five columns are μ
+computed the same way from each genetic ancestry group's own 1,000-genome downsample,
+over μ from the global one. The last, shaded column puts the exomes' miss on the same
+scale: each context's share observed in all exomes over the trend in μ, as in
+[Fig. 4b](#fig4). SD per context under each column. d: the share seen among all 76,156 genomes against the share seen among
 the 1,000 (same sites); dashed: proportional to the 1,000, fitted on the 20 least mutable
 contexts.*
 
@@ -124,10 +127,15 @@ contexts.*
   would move μ by at most ±2.7%, and usually ±0.5%. Contexts miss the exomes by 13–19%,
   so that miss isn't counting noise in μ. It's μ measuring something slightly different
   from the rate at coding sites.
-- **c: which 1,000 genomes matters little.** μ from one genetic ancestry group's 1,000
-  genomes differs from the global one by an SD of 0.9–3.5% per context (most for eas),
-  and fits the exomes about as well (per-context scatter 12.6–13.6% in the full exome
-  data, against 12.8% with the global μ).
+- **c: which 1,000 genomes matters, but much less than the exome miss.** μ from one
+  genetic ancestry group's 1,000 genomes differs from the global one by an SD of 0.9–3.5%
+  per context, against 12.8% for the exomes (last column). The changes aren't nothing:
+  single contexts move by up to 10% (eas and nfe), and eas shifts whole substitution
+  types by 3–5% (A>T +5%, C>T −3%, C>G −3%). In variance, the most different group (eas)
+  is 7% of the exome miss and the others 0.5–2%.
+- **No group's μ is closer to the exomes.** The shifts don't line up with the exome miss
+  (correlation −0.15 to 0.19 per context), and the per-context scatter against the exomes
+  stays at 12.6–13.6% with any group's μ, against 12.8% with the global one.
 - **d: why 1,000 genomes.** In all 76,156 genomes the most mutable sites saturate (CpG
   transitions up to 93% seen), so the share stops tracking the rate; in 1,000 genomes it
   is still proportional. Even outside CpG, μ from all genomes would differ from μ from the

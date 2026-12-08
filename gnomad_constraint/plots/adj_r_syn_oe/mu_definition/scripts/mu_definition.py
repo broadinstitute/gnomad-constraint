@@ -1838,29 +1838,83 @@ def figure_mu_data(mr: pd.DataFrame, t: pd.DataFrame) -> None:
         "median": round(float(half.median()), 2),
     }
 
-    # c. Which 1,000 genomes.
+    # c. Which 1,000 genomes, on the same scale as the exomes' miss.
     c = ax[2]
     rng = np.random.default_rng(4)
     c.axhline(1, color=rs.SECONDARY, lw=1, ls="--", zorder=1)
-    sds = {}
-    for k, anc in enumerate(ANCESTRIES):
-        r = d[f"mu_{anc}"] / d.mu_global
-        sds[anc] = float(np.log(r[~d.cpg]).std())
-        jit = k + rng.uniform(-0.25, 0.25, len(d))
-        for (sub, meth), g in d.assign(r=r, j=jit).groupby(
-            ["sub", "methylation_level"]
-        ):
-            col, ms = style(sub, meth)
-            c.plot(g.j, g.r, "o", ms=ms - 1, color=col, mec="white", mew=0.4, zorder=3)
-    c.set_xticks(range(len(ANCESTRIES)))
-    c.set_xticklabels([f"{a}\nSD {100 * sds[a]:.1f}%" for a in ANCESTRIES])
+    tn = t[~t.cpg & (t.pos > 100)].reset_index(drop=True)
+    dev = deviations(tn)["all"]
+    sd_ex = float(np.sqrt(dev.var() - np.mean(1 / tn[obs_col("all")])))
+    sds, maxes, corrs = {}, {}, {}
+    cols = ANCESTRIES + ["exomes"]
+    for k, name in enumerate(cols):
+        if name == "exomes":
+            g_ = tn.assign(r=np.exp(dev))
+            sds[name] = sd_ex
+        else:
+            g_ = nc.assign(r=nc[f"mu_{name}"] / nc.mu_global)
+            sds[name] = float(np.log(g_.r).std())
+            maxes[name] = float(np.abs(g_.r - 1).max())
+            j_ = tn.merge(nc[KEYS + [f"mu_{name}", "mu_global"]], on=KEYS)
+            corrs[name] = float(
+                np.corrcoef(np.log(j_[f"mu_{name}"] / j_.mu_global), dev)[0, 1]
+            )
+        g_ = g_.assign(j=k + rng.uniform(-0.28, 0.28, len(g_)))
+        if name == "exomes":
+            c.axvspan(k - 0.45, k + 0.45, color=rs.GRID, lw=0, zorder=0)
+        for sub, gs in g_.groupby("sub"):
+            c.plot(
+                gs.j,
+                gs.r,
+                "o",
+                ms=5,
+                color=SUBST_C[sub],
+                mec="white",
+                mew=0.4,
+                zorder=3,
+            )
+    c.set_yscale("log")
+    ticks = [0.7, 0.8, 0.9, 1, 1.1, 1.25, 1.4]
+    c.set_yticks(ticks)
+    c.set_yticklabels([f"{v:g}" for v in ticks])
+    c.minorticks_off()
+    c.set_ylim(0.62, 1.55)
+    c.set_xticks(range(len(cols)))
+    c.set_xticklabels(
+        [f"{n}\n{100 * sds[n]:.1f}%" for n in ANCESTRIES]
+        + [f"exomes\nvs μ\n{100 * sd_ex:.1f}%"],
+        fontsize=12,
+    )
+    c.set_xlim(-0.6, len(cols) - 0.4)
     c.set_ylabel("μ from that group's 1,000 genomes\n÷ μ from the global 1,000")
-    c.set_xlabel("genetic ancestry group (SD: non-CpG contexts)")
-    rs.panel(c, "c", "Which 1,000 genomes: ±1–4%")
+    c.set_xlabel("genetic ancestry group (SD per context)")
+    rs.note(
+        c,
+        "last column: each context's exome\nshare ÷ the trend in μ (Fig. 4b)",
+        x=0.03,
+        y=0.04,
+        ha="left",
+    )
+    c.texts[-1].set_va("bottom")
+    rs.panel(c, "c", "Which 1,000 genomes, to scale")
     rs.finish(c)
     num["SD of log(mu_anc / mu_global), non-CpG"] = {
-        a: round(v, 4) for a, v in sds.items()
+        a: round(v, 4) for a, v in sds.items() if a != "exomes"
     }
+    num["max |mu_anc / mu_global - 1|, non-CpG"] = {
+        a: round(v, 3) for a, v in maxes.items()
+    }
+    num["corr of log(mu_anc / mu_global) with the exome deviation"] = {
+        a: round(v, 3) for a, v in corrs.items()
+    }
+    num["mean mu_anc / mu_global by type, eas"] = (
+        nc.assign(r=np.log(nc.mu_eas / nc.mu_global))
+        .groupby("sub")
+        .r.mean()
+        .apply(lambda v: round(float(np.exp(v)), 3))
+        .to_dict()
+    )
+    num["exome per-context SD, all exomes"] = round(sd_ex, 4)
 
     # d. Share seen in all genomes against 1,000.
     e = ax[3]
