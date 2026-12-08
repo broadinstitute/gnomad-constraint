@@ -334,19 +334,26 @@ def _script_path(script: str) -> str:
     return os.path.join(os.path.dirname(pipeline.__file__), f"{script}.py")
 
 
-def _run_script(monkeypatch: pytest.MonkeyPatch, script: str, flags: List[str]) -> None:
+def _run_script(
+    monkeypatch: pytest.MonkeyPatch, script: str, flags: List[str], stop: bool = True
+) -> None:
     """
-    Run a pipeline script as ``__main__`` until a stand-in raises ``_StopRun``.
+    Run a pipeline script as ``__main__``, until a stand-in raises ``_StopRun``.
 
     :param monkeypatch: pytest monkeypatch fixture.
     :param script: Script name, without ``.py``.
     :param flags: Command line flags.
+    :param stop: Whether a stand-in ends the run by raising ``_StopRun``. If False,
+        the script runs to its end. Default is True.
     :return: None.
     """
     monkeypatch.setattr(hl, "init", lambda *args, **kwargs: None)
     monkeypatch.setattr(hl, "copy_log", lambda *args, **kwargs: None)
     monkeypatch.setattr(sys, "argv", [f"{script}.py"] + flags)
-    with pytest.raises(_StopRun):
+    if stop:
+        with pytest.raises(_StopRun):
+            runpy.run_path(_script_path(script), run_name="__main__")
+    else:
         runpy.run_path(_script_path(script), run_name="__main__")
 
 
@@ -450,24 +457,37 @@ class TestScriptResources:
 
         assert calls[0]["skip_coverage_model"] == skip_coverage_model
 
-    def test_import_dnms(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    @pytest.mark.parametrize("overwrite", [False, True])
+    def test_import_dnms(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+        overwrite: bool,
+    ) -> None:
         """
-        Test that ``prepare_data.py --import-dnms`` reads and formats every DNM cohort.
+        Test what ``prepare_data.py --import-dnms`` checks, reads, combines and writes.
 
-        Each cohort's file is read from its own input path with its own import
-        arguments and formatted with its own function, and the cohorts are combined
-        with the paths they were read from as their sources.
+        The step's inputs are checked before any cohort is read. Each cohort's file is
+        read from its own input path with its own import arguments and formatted with
+        its own function, and the cohorts are combined with the paths they were read
+        from as their sources. The result is written to the step's output path, with
+        ``--overwrite`` passed on, and its variants are then counted per cohort.
         """
         paths = {c: f"gs://bucket/{c}.txt" for c in constraint_res.get_dnm_paths()}
+        events = []
         resources = mock.MagicMock()
+        res = resources.import_dnms
+        res.check_resource_existence.side_effect = lambda: events.append("check")
+        res.dnm_ht.path = "gs://bucket/dnm.ht"
         for cohort, path in paths.items():
-            setattr(resources.import_dnms, cohort, path)
+            setattr(res, cohort, path)
         monkeypatch.setattr(
             constraint_res, "get_constraint_resources", lambda *a, **k: resources
         )
         reads = {}
 
         def import_table(path: str, **kwargs: Any) -> str:
+            events.append("read")
             reads[path] = kwargs
             return f"read {path}"
 
@@ -480,18 +500,38 @@ class TestScriptResources:
         }
         monkeypatch.setattr(import_data_utils, "DNM_COHORT_FORMATS", formats)
         combined = []
+        dnm_ht = hl.Table.parallelize(
+            [{"cohorts": {"a", "b"}}, {"cohorts": {"a"}}],
+            hl.tstruct(cohorts=hl.tset(hl.tstr)),
+        )
 
-        def combine(cohort_hts: Dict[str, Any], cohort_sources: Dict[str, str]) -> None:
+        def checkpoint(path: str, overwrite: bool) -> hl.Table:
+            events.append(("write", path, overwrite))
+            return dnm_ht
+
+        def combine(
+            cohort_hts: Dict[str, Any], cohort_sources: Dict[str, str]
+        ) -> mock.MagicMock:
             combined.append((cohort_hts, cohort_sources))
-            raise _StopRun
+            return mock.MagicMock(checkpoint=checkpoint)
 
         monkeypatch.setattr(import_data_utils, "combine_dnm_cohorts", combine)
-        _run_script(monkeypatch, "prepare_data", ["--import-dnms"])
+        flags = ["--import-dnms"] + (["--overwrite"] if overwrite else [])
+        with caplog.at_level(logging.INFO, logger="prepare_data"):
+            _run_script(monkeypatch, "prepare_data", flags, stop=False)
 
+        assert events == [
+            "check",
+            *["read"] * len(paths),
+            ("write", "gs://bucket/dnm.ht", overwrite),
+        ]
         assert reads == {path: {"args of": c} for c, path in paths.items()}
         assert combined == [
             ({c: (c, f"read {path}") for c, path in paths.items()}, paths)
         ]
+        # logging keeps a lone dict argument as the record's args.
+        counts = [r.args for r in caplog.records if "per cohort" in r.msg]
+        assert counts == [{"a": 2, "b": 1}]
 
     @pytest.mark.parametrize("script", SCRIPTS)
     def test_reads_only_its_own_options(

@@ -84,23 +84,19 @@ def _feature_ht(element_ids: List[str]) -> hl.Table:
 class TestLiftGrch37Dnms:
     """Test the lift_grch37_dnms function."""
 
-    @pytest.mark.parametrize("contig_type", [hl.tstr, hl.tint32])
-    def test_lift(self, lifted: list, contig_type: hl.HailType) -> None:
+    def test_lift(self, lifted: list) -> None:
         """
         Test that the GRCh37 variant is what gets lifted over, and the result is keyed.
 
         The position can be given as a string, as when it is split from a
-        "chr:position" field, and the contig as a number converted to a string. A
-        site that fails to lift over (on chromosome 2 here) is dropped.
+        "chr:position" field. A site that fails to lift over (on chromosome 2 here)
+        is dropped.
         """
         ht = hl.Table.parallelize(
-            [
-                {"chr": c if contig_type == hl.tint32 else str(c), "pos": "100"}
-                for c in [1, 2]
-            ],
-            hl.tstruct(chr=contig_type, pos=hl.tstr),
+            [{"chr": c, "pos": "100"} for c in ["1", "2"]],
+            hl.tstruct(chr=hl.tstr, pos=hl.tstr),
         )
-        ht = lift_grch37_dnms(ht, hl.str(ht.chr), ht.pos, hl.array(["A", "G"]))
+        ht = lift_grch37_dnms(ht, ht.chr, ht.pos, hl.array(["A", "G"]))
         assert lifted == [
             GRCH37_KEY
             + [hl.Struct(locus=hl.Locus("2", 100, "GRCh37"), alleles=["A", "G"])]
@@ -158,10 +154,10 @@ class TestDnmCohortFormats:
 
     def test_satterstrom_import_args(self, tmp_path: Path) -> None:
         """
-        Test that the Satterstrom 2026 arguments read gzip CSVs with quoted commas.
+        Test that the Satterstrom 2026 arguments read gzipped CSVs with quoted commas.
 
-        The files are gzip, not bgzip, so Hail needs ``force``, and some of their
-        fields have commas inside quotes.
+        The files are named .gz, so Hail needs ``force`` to read them, and some of
+        their fields have commas inside quotes.
         """
         path = tmp_path / "dnms.csv.gz"
         with gzip.open(path, "wt") as f:

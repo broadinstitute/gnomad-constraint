@@ -163,8 +163,9 @@ class DnmCohortFormat(NamedTuple):
 
 SATTERSTROM_2026_IMPORT_ARGS = {"delimiter": ",", "quote": '"', "force": True}
 """
-The Satterstrom 2026 files are gzip (not bgzip) compressed CSVs that quote fields
-with commas.
+The Satterstrom 2026 files are CSVs that quote fields with commas. They're block
+gzipped but named .gz, so Hail needs ``force``, which reads each in one partition;
+they're small.
 """
 
 DNM_COHORT_FORMATS = {

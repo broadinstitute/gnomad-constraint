@@ -709,7 +709,8 @@ from §3 by selecting/renaming.
 
 Tables used to compute the regional mutation rate (rr): the outputs of
 the `--import-dnms` and `--import-genomic-features` steps of
-[prepare_data.py](../pipeline/prepare_data.py) (§14-15). They have no globals.
+[prepare_data.py](../pipeline/prepare_data.py) (§14-15). Only `dnm.ht` has a global,
+`dnm_cohorts`.
 
 The genomic feature columns are named `{feature}_{scale}` for the 13 features in
 `GENOMIC_FEATURES` (`dist2telo, dist2cent, GC_content, LCR, SINE, LINE,
