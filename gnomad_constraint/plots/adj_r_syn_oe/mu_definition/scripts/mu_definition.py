@@ -24,6 +24,8 @@ Makes the figures and ``figures/numbers.json`` of ``report.md``:
   test, from its ``figures/numbers_gene_level.json``).
 - **Fig. 9:** an illustration with made-up contexts: scatter around the right shape
   against no scatter around the wrong shape, and what the 5% test sees in each.
+- **Fig. 11:** the least mutable 5% as a test: which contexts it holds under each
+  definition of μ, D(−μ) under each, how the curve passes, and D(−μ) at other cutoffs.
 - **Fig. 10:** the real contexts: how far the least mutable 5% sit from the line in
   share and in O/E, against random 5% sets of sites, and D(−μ) held out by model.
 
@@ -118,6 +120,23 @@ RING = {"full": 1.8, "partial": 0.8}
 """Ring line widths: contexts wholly in the least mutable 5%, and the one straddling it."""
 N_BOOT = 1000
 N_POIS = 200
+MU_DEFS = {
+    "global": "global",
+    "afr": "afr",
+    "amr": "amr",
+    "eas": "eas",
+    "nfe": "nfe",
+    "sas": "sas",
+    "all": "all",
+    "dnm": "DNM",
+}
+"""Definitions of μ compared in Fig. 11: the global 1,000-genome downsample, each genetic
+ancestry group's 1,000, all genomes, and the global μ rescaled per substitution type by
+the DDD DNMs (Fig. 6a)."""
+CUTOFFS = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5]
+"""Shares of sites, least mutable first, in Fig. 11d."""
+N_FRAGILE = 200
+"""Resamples of contexts (and random sets) per point in Fig. 11."""
 RATIO_BINS = [1, 1.1, 1.25, 1.5, 2, 3, 13]
 """Bins of the ratio of two contexts' μ (larger over smaller) in Fig. 7b."""
 SET_SIZES = [1, 2, 3, 5, 10, 20, 40, 60, 88]
@@ -308,12 +327,12 @@ def roulette_by_context() -> pd.DataFrame:
     return out
 
 
-def least_mutable(t: pd.DataFrame) -> pd.Series:
-    """Share of each context's sites in the least mutable ``LOW`` of all sites."""
-    o = t.sort_values("mu")
+def least_mutable(t: pd.DataFrame, q: float = LOW) -> pd.Series:
+    """Share of each context's sites in the least mutable ``q`` of all sites."""
+    o = t.sort_values("mu", kind="stable")
     hi = o.pos.cumsum() / o.pos.sum()
     lo = hi - o.pos / o.pos.sum()
-    return ((np.minimum(hi, LOW) - lo).clip(lower=0) / (hi - lo)).clip(upper=1)
+    return ((np.minimum(hi, q) - lo).clip(lower=0) / (hi - lo)).clip(upper=1)
 
 
 def line(t: pd.DataFrame, n) -> np.ndarray:
@@ -2258,6 +2277,293 @@ def figure_why_5pct(t: pd.DataFrame, params: dict) -> None:
     rs.save(fig, FIG / "fig10_why_5pct.png")
 
 
+def exome_implied_mu(t: pd.DataFrame) -> pd.Series:
+    """
+    Get the μ that would put each non-CpG context's exome share on the trend in μ.
+
+    Its miss in log share, divided by the trend's local slope in log μ; other contexts
+    keep their μ.
+    """
+    tn = t[~t.cpg & (t.pos > 100)]
+    lm = np.log(tn.mu)
+    xm = np.column_stack([np.ones(len(tn)), lm, lm**2])
+    ls = np.log(tn[obs_col("all")] / tn.pos)
+    b = np.linalg.lstsq(xm, ls, rcond=None)[0]
+    out = t.mu.copy()
+    out.loc[tn.index] = np.exp(lm + (ls - xm @ b) / (b[1] + 2 * b[2] * lm))
+    return out
+
+
+def d_for(t: pd.DataFrame, fit: str, q: float = LOW) -> float:
+    """D(−μ) at cutoff ``q`` with the line or curve refit on ``t``'s μ."""
+    t = t.assign(frac=least_mutable(t, q))
+    pred = line(t, "all") if fit == "line" else saturating(t, "all")
+    return d_minus_mu(t, "all", pred)
+
+
+def figure_fragile(t: pd.DataFrame, mr: pd.DataFrame) -> None:
+    """Draw Fig. 11: why the least mutable 5% is a fragile test."""
+    rng = np.random.default_rng(8)
+    num = NUM["fig11"] = {}
+    ddd = {r["sub"]: r["DDD"] for r in NUM["fig6"]["by substitution type"]}
+    t = t.merge(
+        mr[KEYS + [f"mu_{d}" for d in MU_DEFS if d != "dnm"]], on=KEYS, how="left"
+    )
+    t["mu_dnm"] = t.mu_global * t["sub"].map(ddd).fillna(1.0)
+    t["mu_exome"] = exome_implied_mu(t)
+    fig, ax = plt.subplots(
+        2, 2, figsize=(13, 12), gridspec_kw={"width_ratios": [1, 1.1]}
+    )
+    fig.subplots_adjust(
+        wspace=0.3, hspace=0.42, left=0.11, right=0.97, top=0.95, bottom=0.08
+    )
+    ax = ax.ravel()
+
+    # a. Who is in the least mutable 5%, under each definition of μ.
+    a = ax[0]
+    cols = list(MU_DEFS) + ["exome"]
+    fr = pd.DataFrame(
+        {d: least_mutable(t.assign(mu=t[f"mu_{d}"])) for d in cols}
+    ).reindex(t.index)
+    rows = t[(fr > 0).any(axis=1)].sort_values("mu_global")
+    for i, (idx, r) in enumerate(rows.iterrows()):
+        for j, d in enumerate(cols):
+            v = fr.loc[idx, d]
+            xj = j + (0.5 if d == "exome" else 0)
+            a.add_patch(
+                FancyBboxPatch(
+                    (xj - 0.42, -i - 0.42),
+                    0.84,
+                    0.84,
+                    boxstyle="round,pad=0,rounding_size=0.08",
+                    fc=SUBST_C[r["sub"]] if v > 0 else rs.GRID,
+                    alpha=0.25 + 0.75 * v if v > 0 else 1,
+                    ec="none",
+                )
+            )
+    a.set_xlim(-0.6, len(cols) + 0.1)
+    a.set_ylim(-len(rows) + 0.4, 0.8)
+    a.set_yticks([-i for i in range(len(rows))])
+    a.set_yticklabels(
+        [f"{r.context} {r.ref}>{r.alt}" for _, r in rows.iterrows()], fontsize=11
+    )
+    for lab, (_, r) in zip(a.get_yticklabels(), rows.iterrows()):
+        lab.set_color(SUBST_C[r["sub"]])
+    a.set_xticks([j + (0.5 if d == "exome" else 0) for j, d in enumerate(cols)])
+    a.set_xticklabels(list(MU_DEFS.values()) + ["exomes"], fontsize=11.5)
+    a.tick_params(length=0)
+    for sp in a.spines.values():
+        sp.set_visible(False)
+    a.set_xlabel("ranked by μ from … (last: the exomes' own rate)")
+    rs.panel(a, "a", "Who is in the least mutable 5%")
+    num["members"] = {
+        d: sorted(f"{r.context} {r.ref}>{r.alt}" for _, r in t[fr[d] > 0].iterrows())
+        for d in cols
+    }
+
+    # b. D(−μ) under each definition, with context-resampling intervals.
+    b_ = ax[1]
+    xs = np.arange(len(MU_DEFS))
+    band = []
+    tg = t.assign(mu=t.mu_global, frac=least_mutable(t.assign(mu=t.mu_global)))
+    for fit in ("line", "curve"):
+        pred = line(tg, "all") if fit == "line" else saturating(tg, "all")
+        band.append(random_set_band(tg, pred, LOW, rng))
+    b_.axhspan(*band[1], color=rs.GRID, lw=0, zorder=0)
+    b_.text(
+        -0.5,
+        band[1][0] + 0.005,
+        "random 5% sets (curve), 95%",
+        ha="left",
+        va="bottom",
+        fontsize=10.5,
+        color=rs.SECONDARY,
+    )
+    b_.axhline(0, color=rs.SECONDARY, lw=1, ls="--", zorder=1)
+    num["D by mu definition"] = {}
+    for k, (fit, col, mk) in enumerate(
+        (("line", rs.INK, "s"), ("curve", rs.BLUE, "D"))
+    ):
+        vals, los, his = [], [], []
+        for d in MU_DEFS:
+            td = t.assign(mu=t[f"mu_{d}"])
+            vals.append(d_for(td, fit))
+            boots = [
+                d_for(
+                    td.iloc[rng.integers(0, len(td), len(td))].reset_index(drop=True),
+                    fit,
+                )
+                for _ in range(N_FRAGILE)
+            ]
+            lo, hi = np.percentile(boots, [2.5, 97.5])
+            los.append(lo)
+            his.append(hi)
+        x_ = xs + (k - 0.5) * 0.25
+        b_.vlines(x_, los, his, color=col, lw=1.5, zorder=2)
+        b_.plot(
+            x_,
+            vals,
+            mk,
+            color=col,
+            ms=8,
+            ls="",
+            zorder=3,
+            label="straight line" if fit == "line" else "saturating curve",
+        )
+        num["D by mu definition"][fit] = {
+            d: [round(v, 3), round(float(l_), 3), round(float(h_), 3)]
+            for d, v, l_, h_ in zip(MU_DEFS, vals, los, his)
+        }
+    num["random 5% sets as D, line and curve"] = [
+        [round(float(v), 3) for v in bd] for bd in band
+    ]
+    b_.set_xticks(xs)
+    b_.set_xticklabels(MU_DEFS.values(), fontsize=11.5)
+    b_.set_xlim(-0.6, len(MU_DEFS) - 0.4)
+    b_.set_ylabel("D(−μ), least mutable 5%")
+    b_.set_xlabel("definition of μ (intervals: resampling contexts)")
+    b_.legend(loc="upper right", fontsize=11)
+    rs.panel(b_, "b", "D(−μ) under each definition of μ")
+    rs.finish(b_)
+
+    # c. Inside the 5%: how the curve passes.
+    c = ax[2]
+    preds = {"line": line(tg, "all"), "curve": saturating(tg, "all")}
+    low = tg[tg.frac > 0].sort_values("mu")
+    c.axvline(1, color=rs.SECONDARY, lw=1, ls="--", zorder=1)
+    for fit, mk in (("line", "s"), ("curve", "D")):
+        e = tg.pos * preds[fit]
+        tot = tg[obs_col("all")].sum() / e.sum()
+        oe = (tg[obs_col("all")] / e / tot).loc[low.index]
+        for i, (idx, r) in enumerate(low.iterrows()):
+            col = SUBST_C[r["sub"]]
+            c.plot(
+                oe[idx],
+                -i,
+                mk,
+                ms=9,
+                color=col if fit == "curve" else "white",
+                mec=col,
+                mew=1.5,
+                zorder=3,
+            )
+        w = low.pos * low.frac
+        num[f"inside the 5%, {fit}"] = {
+            sub: round(float(np.average(oe[g.index], weights=w[g.index])), 3)
+            for sub, g in low.groupby("sub")
+        } | {"pooled": round(float(np.average(oe, weights=w)), 3)}
+    c.set_yticks([-i for i in range(len(low))])
+    c.set_yticklabels(
+        [
+            f"{r.context} {r.ref}>{r.alt}" + (" (part)" if r.frac < 1 else "")
+            for _, r in low.iterrows()
+        ],
+        fontsize=11,
+    )
+    for lab, (_, r) in zip(c.get_yticklabels(), low.iterrows()):
+        lab.set_color(SUBST_C[r["sub"]])
+    pooled = num["inside the 5%, curve"]
+    c.text(
+        0.98,
+        0.04,
+        f"curve, pooled by type: A>T {pooled['A>T']:.2f}, A>C {pooled['A>C']:.2f}\n"
+        f"together {pooled['pooled']:.2f}; line: "
+        f"{num['inside the 5%, line']['pooled']:.2f}",
+        transform=c.transAxes,
+        ha="right",
+        va="bottom",
+        fontsize=11.5,
+        color=rs.SECONDARY,
+        bbox=dict(fc="white", ec="none", pad=2),
+        zorder=5,
+    )
+    c.set_xlim(0.6, 1.2)
+    c.set_ylim(-len(low) - 0.9, 0.6)
+    c.set_xlabel("O/E relative to all sites (open: line; filled: curve)")
+    rs.panel(c, "c", "The curve passes by cancelling")
+    rs.finish(c, grid="x")
+    c.tick_params(axis="y", length=0)
+
+    # d. D(−μ) at other cutoffs, with intervals and random-set bands.
+    d_ = ax[3]
+    d_.axhline(0, color=rs.SECONDARY, lw=1, ls="--", zorder=1)
+    num["D by cutoff"] = {}
+    for k, (fit, col, mk) in enumerate(
+        (("line", rs.INK, "s"), ("curve", rs.BLUE, "D"))
+    ):
+        vals, los, his, blo, bhi = [], [], [], [], []
+        for q in CUTOFFS:
+            vals.append(d_for(tg, fit, q))
+            boots = [
+                d_for(
+                    tg.iloc[rng.integers(0, len(tg), len(tg))].reset_index(drop=True),
+                    fit,
+                    q,
+                )
+                for _ in range(N_FRAGILE)
+            ]
+            lo, hi = np.percentile(boots, [2.5, 97.5])
+            los.append(lo)
+            his.append(hi)
+            if fit == "curve":
+                bl, bh = random_set_band(tg, preds["curve"], q, rng)
+                blo.append(bl)
+                bhi.append(bh)
+        x_ = np.array(CUTOFFS) * (1.06 ** (2 * k - 1))
+        if fit == "curve":
+            d_.fill_between(
+                np.array(CUTOFFS) * 100,
+                blo,
+                bhi,
+                color=rs.GRID,
+                lw=0,
+                zorder=0,
+                label="random sets of that size (curve), 95%",
+            )
+        d_.vlines(x_ * 100, los, his, color=col, lw=1.5, zorder=2)
+        d_.plot(
+            x_ * 100,
+            vals,
+            mk + "-",
+            color=col,
+            ms=8,
+            lw=1,
+            zorder=3,
+            label="straight line" if fit == "line" else "saturating curve",
+        )
+        num["D by cutoff"][fit] = {
+            str(q): [round(v, 3), round(float(l_), 3), round(float(h_), 3)]
+            for q, v, l_, h_ in zip(CUTOFFS, vals, los, his)
+        }
+    d_.set_xscale("log")
+    d_.set_xlim(0.75, 65)
+    d_.set_xticks([q * 100 for q in CUTOFFS])
+    d_.set_xticklabels([f"{q * 100:g}%" for q in CUTOFFS])
+    d_.minorticks_off()
+    d_.set_xlabel("share of sites, least mutable first (log scale)")
+    d_.set_ylabel("D(−μ)")
+    d_.legend(loc="lower right", fontsize=11)
+    rs.panel(d_, "d", "D(−μ) at other cutoffs")
+    rs.finish(d_)
+    rs.save(fig, FIG / "fig11_fragile.png")
+
+
+def random_set_band(t: pd.DataFrame, pred: np.ndarray, q: float, rng) -> tuple:
+    """95% range of D for random sets of contexts covering ``q`` of sites."""
+    o = t[obs_col("all")].to_numpy(float)
+    pos = t.pos.to_numpy(float)
+    e = pos * pred
+    tot = o.sum() / e.sum()
+    vals = np.empty(N_FRAGILE * 10)
+    for i in range(len(vals)):
+        perm = rng.permutation(len(t))
+        hi = np.cumsum(pos[perm]) / pos.sum()
+        lo = hi - pos[perm] / pos.sum()
+        f_ = np.clip((np.minimum(hi, q) - lo) / np.maximum(hi - lo, 1e-12), 0, 1)
+        vals[i] = 1 - (o[perm] * f_).sum() / (e[perm] * f_).sum() / tot
+    return tuple(np.percentile(vals, [2.5, 97.5]))
+
+
 def main() -> None:
     """Draw every figure and write the numbers."""
     FIG.mkdir(exist_ok=True)
@@ -2292,6 +2598,7 @@ def main() -> None:
     figure_sets(nc)
     figure_toy(params)
     figure_why_5pct(t, params)
+    figure_fragile(t, mr)
     with open(FIG / "numbers.json", "w") as f:
         json.dump(NUM, f, indent=1)
         f.write("\n")

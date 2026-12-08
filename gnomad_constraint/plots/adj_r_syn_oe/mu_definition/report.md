@@ -57,6 +57,13 @@ with the mu calibration report's figures repeated so it reads in one place).
   mutable 5% (0.82) are lower than 99.9% of them. The test doesn't ask for every context
   on the line: it asks that the misses not line up with μ, which the curve achieves with
   no extra parameters.
+- **But the least mutable 5% is a fragile test (Fig. 11).** It is 9 contexts of two
+  types, chosen by the part of μ we trust least (ranked by the exomes' own rate, a third
+  of them change). It reliably flags the line (D(−μ) 0.13–0.19 under every definition of
+  μ), but can't resolve anything under about ±0.1: under the curve D(−μ) ranges from
+  −0.03 to 0.05 with the definition of μ, random 5% sets of sites give −0.08 to 0.11, and
+  the curve's 0.02 is A>T (0.96) and A>C (1.08) cancelling. Whole-range checks are
+  better for anything finer.
 - **What is left after the curve is a rate problem, not a shape problem.** Rates that
   match coding sites by substitution type would be the next step. Roulette's mean over
   exonic synonymous sites already follows the exomes' per-context deviations (correlation
@@ -136,6 +143,11 @@ contexts.*
 - **No group's μ is closer to the exomes.** The shifts don't line up with the exome miss
   (correlation −0.15 to 0.19 per context), and the per-context scatter against the exomes
   stays at 12.6–13.6% with any group's μ, against 12.8% with the global one.
+- **Overall:** for the scatter across all contexts, which 1,000 genomes define μ matters
+  little; for single contexts and single substitution types it can matter by 3–10%. That
+  matters most for anything that leans on a few contexts, and the least mutable 5% is
+  exactly that: 9 contexts, 79% of them A>T, the type eas shifts most. Section 6 takes
+  this up.
 - **d: why 1,000 genomes.** In all 76,156 genomes the most mutable sites saturate (CpG
   transitions up to 93% seen), so the share stops tracking the rate; in 1,000 genomes it
   is still proportional. Even outside CpG, μ from all genomes would differ from μ from the
@@ -478,6 +490,61 @@ parameters in brackets, per-context levels shrunk by 300 expected variants.*
   found; more for small sets at either end of μ. The fix is cheap, which is the main
   reason to make it.
 
+## 6. Why the least mutable 5% is a fragile test
+
+Section 5 says why a trend with μ matters. This section asks whether the least mutable
+5% of sites is a good place to look for one. It is a small, unusual slice: 9 contexts
+from two substitution types, picked by the part of μ we trust least.
+
+<a id="fig11"></a>
+
+![Which contexts are in the least mutable 5% under each definition of mu, D(-mu) under each, the curve passing by cancellation, and D(-mu) at other cutoffs](figures/fig11_fragile.png)
+
+*Data: the v4.1.3 training sites, all 101 contexts. Definitions of μ: the global
+1,000-genome downsample (the released μ); each genetic ancestry group's own 1,000; all
+76,156 genomes; and the global μ rescaled per substitution type by the DDD DNM ratios of
+Fig. 6a ("DNM"). a: each context that falls in the least mutable 5% of sites under any
+definition, shaded by how much of it falls inside (light: only part); the last column ranks
+by the exomes' own rate (the exome-implied μ, Section 2) rather than by any μ. b, d:
+D(−μ) with the line and curve refit under each definition; intervals from resampling the
+101 contexts (200 times); grey: 95% of random sets of contexts covering the same share of
+sites, under the curve. c: each of the 9 contexts' O/E under the released line (open) and
+the curve (filled), relative to all sites.*
+
+- **a: the set is 9 contexts of two types, and which 9 depends on μ's weakest part.** The
+  9 contexts' μ are all within 22% of each other (0.091–0.111 × 10⁻⁸), the range where μ
+  puts a quarter to a third of context pairs in the wrong order ([Fig. 7b](#fig7)).
+  The ancestry groups keep the same set (nfe drops one context), but all genomes swap one,
+  the DNM-rescaled μ drops all four A>C contexts, and ranked by the exomes' own rate a
+  third of the set changes (not a fairer test, since it ranks by the outcome, but a
+  measure of how much the set rests on μ): GAC, GAT and TAC A>C leave, and TAA A>T and AAC A>T/A>C, among
+  the most depleted contexts of all (O/E 0.57–0.68 under the line), come in.
+- **b: it reliably catches the line, and nothing smaller.** Under every definition of μ
+  the line's D(−μ) is 0.13–0.19, with every interval above 0. Under the curve it ranges
+  from −0.03 (DNM-rescaled) to 0.05 (all genomes), its intervals span about ±0.07, and
+  random 5% sets of sites already give −0.08 to 0.11. A D(−μ) under about 0.1 can't be
+  told apart from picking 5% of sites at random.
+- **c: the curve's pass is two errors cancelling.** Under the curve the A>T contexts
+  (79% of the sites) sit at 0.96 and the A>C contexts at 1.08, which pool to 0.98. Per
+  context the curve still runs from 0.79 (AAA A>T) to 1.11. A D(−μ) near 0 doesn't mean
+  the least mutable contexts are right: the DNMs say μ overstates A>T by about 12%
+  (Fig. 6a).
+- **d: the answer depends on where the cutoff falls.** The line's D(−μ) is 0.21 at 1%,
+  0.18 at 5%, 0.10 at 20% and 0.03 at 50%; the noise band widens as the slice shrinks,
+  and the 1% slice is part of a single context (CAA A>T). The curve stays near 0.02
+  at every cutoff, inside the band each time.
+- **So it is a blunt instrument.** It is good for one thing: flagging a large systematic
+  shape error, which it does for the released line under every definition of μ and every
+  cutoff up to 10%. It is a poor way to fine-tune a model, to choose between two good
+  models, or to judge μ at the low end, because its answer rests on a handful of contexts
+  whose membership, μ and O/E are each uncertain at the ±0.1 level.
+- **Better checks** look at the whole range at once: the calibration trend along μ
+  ([mu calibration Fig. 6](#mc-fig6)), O/E by substitution type ([Fig. 6a](#fig6)), and
+  per-context scatter with uncertainty from resampling contexts ([Fig. 10c](#fig10)),
+  with DNMs as an independent check on μ itself. For Genetics Gym, a benchmark D for any
+  5% of variants inherits the same ±0.1 floor from per-context scatter whenever those
+  variants sit in few contexts.
+
 ## What it means
 
 - **Two problems, two fixes.** The straight line's shape gives almost all of D(−μ) and
@@ -517,6 +584,9 @@ parameters in brackets, per-context levels shrunk by 300 expected variants.*
   - Contexts for the DNMs and Roulette from the UCSC hg38 reference, strand-collapsed to
     an A or C reference as in the training Table.
   - The saturating curve's a and b: `../v413_comparison/data/saturating_curve_v4.1.3.json`.
+  - Fig. 11's "DNM" μ: the global μ times the DDD DNM ratio of its substitution type
+    (Fig. 6a); CpG transitions unchanged. It is an illustration of a plausible correction,
+    not a proposal: the ratios' intervals are wide.
 - **Scope:** autosomes, synonymous sites, full-cohort (adj) counts. Figs. 4, 6, 7 and 8a
   are non-CpG only: CpG transitions saturate by 10,000 exomes, and the DNMs have no
   methylation level.
