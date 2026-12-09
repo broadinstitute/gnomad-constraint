@@ -188,6 +188,40 @@ def format_genomic_features(ht: hl.Table) -> hl.Table:
     return ht.select("element_id", *GENOMIC_FEATURE_COLUMNS)
 
 
+def annotate_genomic_feature_summary(ht: hl.Table) -> hl.Table:
+    """
+    Annotate a summary of the genomic features' windows and values as a global.
+
+    The rr steps record the globals and row count of the genomic features they read
+    (``check_rr_input_record`` in ``expected_models.py``), so with this summary in the
+    globals, re-imported features with other values or windows are caught even when
+    the number of windows is the same, for example a corrected matrix.
+
+    Aggregating runs the Table's whole plan, so checkpoint it first.
+
+    :param ht: Feature Table keyed by ``interval``, as returned by
+        ``format_genomic_features``.
+    :return: ``ht`` with a ``feature_summary`` global: ``window_start_sum``, the sum
+        of the windows' start positions (``global_position``), and for each of
+        ``GENOMIC_FEATURE_COLUMNS``, a struct of the ``sum`` and the number
+        (``n_defined``) of its defined values.
+    """
+    summary = ht.aggregate(
+        hl.struct(
+            window_start_sum=hl.agg.sum(ht.interval.start.global_position()),
+            **{
+                c: hl.struct(
+                    sum=hl.agg.sum(ht[c]),
+                    n_defined=hl.agg.count_where(hl.is_defined(ht[c])),
+                )
+                for c in GENOMIC_FEATURE_COLUMNS
+            },
+        )
+    )
+
+    return ht.annotate_globals(feature_summary=summary)
+
+
 def check_unique_windows(ht: hl.Table) -> None:
     """
     Raise an error if a window appears more than once in the feature matrix.
@@ -208,10 +242,10 @@ class DnmCohortFormat(NamedTuple):
 
     format_dnms: Callable[[hl.Table], hl.Table]
     """Keys the imported file by GRCh38 variant, with no other fields."""
-    import_args: Optional[Dict[str, Any]]
+    import_args: Optional[Dict[str, Any]] = None
     """
-    Keyword arguments for ``hl.import_table`` on the cohort's file, or None for a
-    cohort published as a Hail Table, which is read with ``hl.read_table``.
+    Keyword arguments for ``hl.import_table`` on the cohort's file. A cohort whose
+    source is a resource is read from it, so it has none.
     """
 
 
@@ -232,10 +266,10 @@ DNM_COHORT_FORMATS = {
     "decode_psychencode": DnmCohortFormat(
         format_decode_psychencode_dnms, {"impute": True}
     ),
-    "gnomad_v4_1": DnmCohortFormat(format_gnomad_v4_1_de_novos, None),
+    "gnomad_v4_1": DnmCohortFormat(format_gnomad_v4_1_de_novos),
     "ofc_2020": DnmCohortFormat(format_ofc_2020_dnms, {"impute": True}),
 }
 """
 Each DNM cohort's format, keyed by the names in
-:func:`~gnomad_constraint.resources.resource_utils.get_dnm_paths`.
+:func:`~gnomad_constraint.resources.resource_utils.get_dnm_sources`.
 """

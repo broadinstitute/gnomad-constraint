@@ -1,7 +1,7 @@
 """Tests for the resource utility module."""
 
 import os
-from typing import Any, Callable, Dict, List, Union
+from typing import Any, Callable, Dict, List, Optional, Union
 
 import gnomad.resources.grch38.gnomad as gnomad_grch38
 import gnomad.resources.grch38.reference_data as ref_grch38
@@ -31,7 +31,7 @@ from gnomad_constraint.resources.resource_utils import (
     get_constraint_root,
     get_coverage_ht,
     get_dnm_ht,
-    get_dnm_paths,
+    get_dnm_sources,
     get_gencode_cds_ht,
     get_gene_quality_metrics_ht,
     get_genomic_features_ht,
@@ -48,6 +48,12 @@ from gnomad_constraint.resources.resource_utils import (
     get_release_downsampling_tsv_path,
     get_release_mutation_ht,
     get_release_mutation_tsv_path,
+    get_rr_feature_screen_ht,
+    get_rr_gene_flags_ht,
+    get_rr_models_ht,
+    get_rr_penalty_tuning_ht,
+    get_rr_site_features_ht,
+    get_rr_training_ht,
     get_sites_resource,
     get_syn_adj_r_ht,
     get_training_dataset,
@@ -437,6 +443,20 @@ class TestPipelineStepPaths:
                 "imported_data/gnomad.v4.1.1.genomic_features13_1kb.ht",
             ),
             (get_regional_rr_ht, "regional_rate/gnomad.v4.1.1.syn_dnm_rr_1kb.ht"),
+            (
+                get_rr_site_features_ht,
+                "regional_rate/gnomad.v4.1.1.rr_site_features.ht",
+            ),
+            (
+                get_rr_feature_screen_ht,
+                "regional_rate/gnomad.v4.1.1.rr_feature_screen.ht",
+            ),
+            (get_rr_training_ht, "regional_rate/gnomad.v4.1.1.rr_training.ht"),
+            (
+                get_rr_penalty_tuning_ht,
+                "regional_rate/gnomad.v4.1.1.rr_penalty_tuning.ht",
+            ),
+            (get_rr_models_ht, "regional_rate/gnomad.v4.1.1.rr_models.ht"),
         ],
     )
     def test_path(self, func: Callable, path: str) -> None:
@@ -534,7 +554,7 @@ class TestGetConstraintResources:
 
     @staticmethod
     def _get_resources(
-        skip_pre_rank_metrics: bool = False,
+        skip_pre_rank_metrics: bool = False, **kwargs: Any
     ) -> PipelineResourceCollection:
         """Return the constraint pipeline resources for a test run of v4.1.1."""
         return get_constraint_resources(
@@ -542,6 +562,7 @@ class TestGetConstraintResources:
             overwrite=False,
             test=True,
             skip_pre_rank_metrics=skip_pre_rank_metrics,
+            **kwargs,
         )
 
     @pytest.fixture
@@ -572,8 +593,16 @@ class TestGetConstraintResources:
         }
 
     @pytest.mark.parametrize("skip_pre_rank_metrics", [False, True])
+    @pytest.mark.parametrize(
+        "rr_kwargs",
+        [
+            {},
+            {"apply_regional_rr": True},
+            {"apply_regional_rr": True, "gnocchi_rr": True},
+        ],
+    )
     def test_steps_are_named_by_script_and_flag(
-        self, skip_pre_rank_metrics: bool
+        self, skip_pre_rank_metrics: bool, rr_kwargs: Dict[str, bool]
     ) -> None:
         """
         Test that every step is named by a script and flags that script takes.
@@ -586,16 +615,25 @@ class TestGetConstraintResources:
         pipeline was split into four scripts, the names had only the flag, so
         ``expected_models.py --calculate-mutation-rate`` without a preprocessed Table
         said to add ``--preprocess-data``, which ``expected_models.py`` doesn't take.
-        The gnomAD inputs and the published files the rr imports read aren't created
-        by the pipeline, so they are exempt.
+        With ``--gnocchi-rr``, the steps that write its own rr Tables were named as in
+        the default run, so a missing Gnocchi rr Table said to run the command that
+        writes the default one.
+        The gnomAD inputs, the published files the rr imports read, and the
+        constraint metrics Table the rr site features take gene flags from aren't
+        created by the pipeline, so they are exempt.
         """
-        resources = self._get_resources(skip_pre_rank_metrics)
+        resources = self._get_resources(skip_pre_rank_metrics, **rr_kwargs)
         names = {
             name
             for step in resources.pipeline_steps.values()
             for step_resources in (step.input_resources, step.output_resources)
             for name in step_resources
-        } - {"gnomAD resources", "published DNMs", "published genomic features"}
+        } - {
+            "gnomAD resources",
+            "published DNMs",
+            "published genomic features",
+            "constraint metrics with gene flags",
+        }
         assert "prepare_data.py --preprocess-data" in names
         for name in names:
             script, *flags = name.split(" ")
@@ -608,6 +646,20 @@ class TestGetConstraintResources:
             assert list(resources.compute_constraint_metrics.input_resources) == [
                 "constraint_metrics.py --compute-constraint-metrics"
             ]
+        gnocchi_steps = {
+            "expected_models.py --create-rr-training-set --gnocchi-rr",
+            "expected_models.py --tune-rr-penalty --gnocchi-rr",
+            "expected_models.py --train-rr-models --gnocchi-rr",
+            "expected_counts.py --compute-rr --gnocchi-rr",
+        }
+        if rr_kwargs.get("gnocchi_rr"):
+            assert gnocchi_steps <= names
+            assert {
+                "expected_models.py --train-rr-models --gnocchi-rr",
+                "expected_counts.py --compute-rr --gnocchi-rr",
+            } <= set(resources.aggregate_per_variant_expected.input_resources)
+        else:
+            assert gnocchi_steps.isdisjoint(names)
 
     def test_test_run_writes_only_under_the_test_root(
         self, resources: PipelineResourceCollection
@@ -687,6 +739,230 @@ class TestGetConstraintResources:
             get_per_variant_expected_dataset(version="4.1.1", test=True).path
         ]
 
+    @pytest.mark.parametrize("apply_regional_rr", [False, True])
+    def test_apply_regional_rr_input(self, apply_regional_rr: bool) -> None:
+        """Test that the rr Table and models are inputs only with --apply-regional-rr."""
+        step = get_constraint_resources(
+            version="4.1.1",
+            overwrite=False,
+            test=True,
+            apply_regional_rr=apply_regional_rr,
+        ).aggregate_per_variant_expected
+        for key in [
+            "expected_counts.py --compute-rr",
+            "expected_models.py --train-rr-models",
+        ]:
+            assert (key in step.input_resources) == apply_regional_rr, key
+
+    @pytest.mark.parametrize("test", [False, True])
+    @pytest.mark.parametrize("directory_post_fix", [None, "d"])
+    @pytest.mark.parametrize("path_post_fix", [None, "p"])
+    @pytest.mark.parametrize("gnocchi_rr", [False, True])
+    def test_regional_rr_input_path(
+        self,
+        test: bool,
+        directory_post_fix: str,
+        path_post_fix: str,
+        gnocchi_rr: bool,
+    ) -> None:
+        """
+        Test that --apply-regional-rr reads the rr Table and models of the run.
+
+        ``expected_counts.py --compute-rr`` writes the rr Table with the same
+        version, test flag, and post-fixes as the per-variant Table it normalizes rr
+        on, so both scripts must use the same ones. The aggregate step also reads the
+        models ``--train-rr-models`` writes, to check rr was computed from them, with
+        ``--gnocchi-rr``'s post-fix too.
+        """
+        kwargs = {
+            "test": test,
+            "directory_post_fix": directory_post_fix,
+            "path_post_fix": path_post_fix,
+        }
+        resources = get_constraint_resources(
+            version="4.1.1",
+            overwrite=False,
+            apply_regional_rr=True,
+            gnocchi_rr=gnocchi_rr,
+            **kwargs,
+        )
+        step = resources.aggregate_per_variant_expected
+        assert step.regional_rr_ht.path == resources.compute_rr.regional_rr_ht.path
+        assert step.rr_models_ht.path == resources.train_rr_models.rr_models_ht.path
+        if not gnocchi_rr:
+            assert (
+                step.regional_rr_ht.path
+                == get_regional_rr_ht(version="4.1.1", **kwargs).path
+            )
+
+    RR_STEPS = [
+        "aggregate_per_variant_expected",
+        "aggregate_by_constraint_groups",
+        "compute_constraint_metrics",
+    ]
+    """Steps whose outputs get the ``rr`` path post-fix with --apply-regional-rr."""
+    RELEASE_STEPS = [
+        "prepare_release",
+        "export_release_tsv",
+        "export_release_downsampling_tsv",
+    ]
+    """Steps that read an rr run's metrics but keep their standard output names."""
+
+    @pytest.mark.parametrize("path_post_fix", [None, "p"])
+    @pytest.mark.parametrize("skip_pre_rank_metrics", [False, True])
+    def test_regional_rr_outputs_have_their_own_paths(
+        self, path_post_fix: str, skip_pre_rank_metrics: bool
+    ) -> None:
+        """
+        Test which outputs get the rr post-fix with --apply-regional-rr.
+
+        Regression test: the outputs from the aggregate step on kept the paths of the
+        Tables without rr, so keeping both meant rerunning the per-variant expected
+        Table, which rr doesn't change, under a new post-fix. Now the outputs from the
+        aggregate step through the metrics are new, the release Table and TSVs keep
+        their standard names, as does every other output and the per-variant
+        expected Table the aggregate step reads, and the later steps read the rr
+        Tables, including the pre-rank metrics --skip-pre-rank-metrics wires in.
+        """
+        kwargs = {
+            "version": "4.1.1",
+            "overwrite": False,
+            "test": True,
+            "path_post_fix": path_post_fix,
+            "skip_pre_rank_metrics": skip_pre_rank_metrics,
+        }
+        without_rr = get_constraint_resources(**kwargs).pipeline_steps
+        with_rr = get_constraint_resources(**kwargs, apply_regional_rr=True)
+        with_rr = with_rr.pipeline_steps
+
+        def paths(step: Any, resources: str) -> List[str]:
+            return [_path(r) for rs in getattr(step, resources).values() for r in rs]
+
+        assert set(without_rr) == set(with_rr)
+        for name in without_rr:
+            outputs = paths(with_rr[name], "output_resources")
+            if name in self.RR_STEPS:
+                assert outputs, name
+                assert all(".rr." in p for p in outputs), name
+                assert set(outputs).isdisjoint(
+                    paths(without_rr[name], "output_resources")
+                ), name
+            else:
+                assert outputs == paths(without_rr[name], "output_resources"), name
+        # Every Table a later step of an rr run reads from a constraint_metrics.py step
+        # before the release has the rr post-fix, including the pre-rank metrics that
+        # --skip-pre-rank-metrics wires in by hand; other inputs, such as the release
+        # Table the TSV exports read, are shared.
+        for name in self.RR_STEPS[1:] + self.RELEASE_STEPS:
+            inputs = with_rr[name].input_resources
+            assert set(inputs) == set(without_rr[name].input_resources), name
+            for source, resources in inputs.items():
+                rr_paths = [_path(r) for r in resources]
+                plain = [_path(r) for r in without_rr[name].input_resources[source]]
+                if source.startswith("constraint_metrics.py") and (
+                    "--prepare-release" not in source
+                ):
+                    assert all(".rr." in p for p in rr_paths), (name, source)
+                    assert set(rr_paths).isdisjoint(plain), (name, source)
+                else:
+                    assert rr_paths == plain, (name, source)
+        step = "expected_counts.py --apply-models-per-variant"
+        assert [
+            _path(r)
+            for r in with_rr["aggregate_per_variant_expected"].input_resources[step]
+        ] == [
+            _path(r)
+            for r in without_rr["aggregate_per_variant_expected"].input_resources[step]
+        ]
+
+    @pytest.mark.parametrize("path_post_fix", [None, "p"])
+    def test_rr_post_fix_outputs(self, path_post_fix: Optional[str]) -> None:
+        """
+        Test that an rr run's own post-fix (--gnocchi-rr) gives it its own outputs.
+
+        With ``--apply-regional-rr``, the outputs from the aggregate step on get
+        ``rr_gnocchi`` in place of ``rr``, so they sit beside the default rr
+        run's. Unlike the default rr run, its release Table and TSVs get it too, so
+        it never replaces the release.
+        """
+        kwargs = {
+            "version": "4.1.1",
+            "overwrite": False,
+            "test": True,
+            "path_post_fix": path_post_fix,
+            "apply_regional_rr": True,
+        }
+        default = get_constraint_resources(**kwargs).pipeline_steps
+        gnocchi = get_constraint_resources(**kwargs, gnocchi_rr=True)
+        gnocchi = gnocchi.pipeline_steps
+
+        def paths(step: Any) -> List[str]:
+            return [_path(r) for rs in step.output_resources.values() for r in rs]
+
+        for name in self.RR_STEPS:
+            assert paths(gnocchi[name]) == [
+                p.replace(".rr.", ".rr_gnocchi.") for p in paths(default[name])
+            ], name
+        for name in self.RELEASE_STEPS:
+            assert all(".rr_gnocchi." in p for p in paths(gnocchi[name])), name
+            assert set(paths(gnocchi[name])).isdisjoint(paths(default[name])), name
+
+    @pytest.mark.parametrize(
+        "kwargs, tag",
+        [
+            ({}, ""),
+            ({"path_post_fix": "p"}, ".p"),
+            ({"apply_regional_rr": True}, ""),
+            ({"apply_regional_rr": True, "path_post_fix": "p"}, ".p"),
+            ({"apply_regional_rr": True, "gnocchi_rr": True}, ".rr_gnocchi"),
+            (
+                {
+                    "apply_regional_rr": True,
+                    "gnocchi_rr": True,
+                    "path_post_fix": "p",
+                },
+                ".p.rr_gnocchi",
+            ),
+        ],
+    )
+    def test_release_paths(self, kwargs: Dict[str, Any], tag: str) -> None:
+        """
+        Test the release Table and TSV paths of each kind of run.
+
+        Guards against a ``--path-post-fix`` run losing its post-fix on the release
+        files, with or without ``--gnocchi-rr``, and so writing over another run's
+        release. The tests above compare one run's paths with another's, so they
+        still passed with either slip.
+        """
+        steps = get_constraint_resources(
+            version="4.1.1", overwrite=False, test=True, **kwargs
+        ).pipeline_steps
+        prefix = f"{TEST_ROOT}/release/gnomad.v4.1.1"
+        assert sorted(
+            _path(r)
+            for name in self.RELEASE_STEPS
+            for rs in steps[name].output_resources.values()
+            for r in rs
+        ) == sorted(
+            [
+                f"{prefix}.constraint_metrics{tag}.ht",
+                f"{prefix}.constraint_metrics{tag}.tsv.bgz",
+                f"{prefix}.loeuf_percentile_thresholds{tag}.tsv",
+                f"{prefix}.constraint_metrics.downsampling{tag}.tsv.bgz",
+            ]
+        )
+
+    def test_regional_rr_with_aggregated_expected(self) -> None:
+        """Test that rr can't be used with the --apply-models-aggregated output."""
+        with pytest.raises(ValueError, match="no rr"):
+            get_constraint_resources(
+                version="4.1.1",
+                overwrite=False,
+                test=True,
+                use_aggregated_expected=True,
+                apply_regional_rr=True,
+            )
+
     def test_inputs_read_by_steps_are_declared(
         self, resources: PipelineResourceCollection
     ) -> None:
@@ -741,7 +1017,8 @@ class TestGetConstraintResourcesImportSteps:
         Test that the inputs the import steps read are the published files.
 
         Every DNM cohort is an input of the step, under its name, so the step checks
-        they all exist and reads each by name.
+        they all exist and reads each by name. The gnomAD de novos are the
+        gnomad_methods resource, so they are read from it rather than from a path.
         """
         resources = get_constraint_resources("4.1.1", overwrite=False, test=True)
         dnm_dir = "gs://regional_missense_constraint/resources/GRCh38/reference_data"
@@ -751,7 +1028,7 @@ class TestGetConstraintResourcesImportSteps:
         assert resources.import_dnms.satterstrom_2026_ddd == (
             f"{dnm_dir}/Satterstrom_2026_DDD_dnv_SNV_indel.txt.gz"
         )
-        cohorts = get_dnm_paths()
+        cohorts = get_dnm_sources()
         assert sorted(cohorts) == [
             "decode_psychencode",
             "gnomad_v4_1",
@@ -759,8 +1036,226 @@ class TestGetConstraintResourcesImportSteps:
             "satterstrom_2026_asd",
             "satterstrom_2026_ddd",
         ]
-        for cohort, path in cohorts.items():
-            assert getattr(resources.import_dnms, cohort) == path
+        for cohort, source in cohorts.items():
+            assert _path(getattr(resources.import_dnms, cohort)) == _path(source)
+        de_novo = resources.import_dnms.gnomad_v4_1
+        assert isinstance(de_novo, TableResource)
+        assert de_novo.path == gnomad_grch38.de_novo().versions["4.1"].path
         assert resources.import_genomic_features.published_features_path == (
             "gs://gnomad-nc-constraint-v31-paper/misc/genomic_features13_genome_1kb.txt"
+        )
+
+
+class TestGetConstraintResourcesRrSteps:
+    """Test the rr steps built by the get_constraint_resources function."""
+
+    def test_inputs(self) -> None:
+        """
+        Test that the rr steps read the imports, each other's outputs, and the flags.
+
+        The gene flags come from the v4.1.2 constraint metrics Table whatever the
+        version. The training set is made from the site features, and the tuning and
+        the fit read it; they and ``--compute-rr`` also read the training set and the
+        site features to check the Tables they were made from.
+        """
+        resources = get_constraint_resources("4.1.1", overwrite=False, test=True)
+        sites = resources.create_rr_site_features
+        # The training set and --compute-rr read the DNMs only to check the site
+        # features are of them.
+        for step in [sites, resources.create_rr_training_set, resources.compute_rr]:
+            assert step.dnm_ht.path == resources.import_dnms.dnm_ht.path
+        # The training set reads the genomic features only to check the site
+        # features are of them.
+        for step in [sites, resources.create_rr_training_set, resources.compute_rr]:
+            assert (
+                step.genomic_features_ht.path
+                == resources.import_genomic_features.genomic_features_ht.path
+            )
+        assert sites.gene_flags_ht.path == get_rr_gene_flags_ht().path
+        assert "/v4.1.2/" in get_rr_gene_flags_ht().path
+        training = resources.create_rr_training_set
+        assert training.rr_site_features_ht.path == sites.rr_site_features_ht.path
+        assert (
+            resources.screen_rr_features.rr_site_features_ht.path
+            == sites.rr_site_features_ht.path
+        )
+        # The tuning, the fit and --compute-rr also read the site features, and
+        # --compute-rr the training set, to check the Table they were made from.
+        checked = [
+            resources.tune_rr_penalty,
+            resources.train_rr_models,
+            resources.compute_rr,
+        ]
+        for step in checked:
+            assert step.rr_training_ht.path == training.rr_training_ht.path
+            assert step.rr_site_features_ht.path == sites.rr_site_features_ht.path
+        train = resources.train_rr_models
+        assert (
+            train.rr_penalty_tuning_ht.path
+            == resources.tune_rr_penalty.rr_penalty_tuning_ht.path
+        )
+        assert (
+            resources.compute_rr.rr_models_ht.path
+            == resources.train_rr_models.rr_models_ht.path
+        )
+
+    @pytest.mark.parametrize("rr_feature_screen", [False, True])
+    def test_training_set_reads_the_screen_only_to_select(
+        self, rr_feature_screen: bool
+    ) -> None:
+        """
+        Test that the screen is an input of the training set only with a selection.
+
+        With every feature, ``--create-rr-training-set`` doesn't need
+        ``--screen-rr-features`` to have run; with a selection from the screen, it
+        checks the screen exists.
+        """
+        resources = get_constraint_resources(
+            "4.1.1", overwrite=False, test=True, rr_feature_screen=rr_feature_screen
+        )
+        screen_inputs = resources.create_rr_training_set.input_resources.get(
+            "expected_models.py --screen-rr-features", []
+        )
+        screen = resources.screen_rr_features.rr_feature_screen_ht
+        assert [r.path for r in screen_inputs] == (
+            [screen.path] if rr_feature_screen else []
+        )
+
+    @pytest.mark.parametrize("test", [False, True])
+    @pytest.mark.parametrize("directory_post_fix", [None, "d"])
+    @pytest.mark.parametrize("path_post_fix", [None, "p"])
+    def test_inputs_match_the_constraint_steps(
+        self, test: bool, directory_post_fix: str, path_post_fix: str
+    ) -> None:
+        """
+        Test that the rr steps read the Tables of the same constraint pipeline run.
+
+        For the same version, test flag, and post-fixes, the site features come from
+        the preprocessed Table that ``--preprocess-data`` writes, and rr is
+        normalized on the per-variant expected Table that
+        ``--aggregate-per-variant-expected`` aggregates. ``--compute-rr`` writes the
+        rr Table to its getter's path with the same settings, which
+        ``--apply-regional-rr`` reads.
+        """
+        kwargs = {
+            "test": test,
+            "directory_post_fix": directory_post_fix,
+            "path_post_fix": path_post_fix,
+        }
+        resources = get_constraint_resources("4.1.1", overwrite=False, **kwargs)
+        assert (
+            resources.create_rr_site_features.temp_preprocess_data_ht.path
+            == resources.preprocess_data.temp_preprocess_data_ht.path
+        )
+        assert (
+            resources.compute_rr.per_variant_apply_ht.path
+            == resources.aggregate_per_variant_expected.per_variant_apply_ht.path
+        )
+        assert (
+            resources.compute_rr.regional_rr_ht.path
+            == get_regional_rr_ht(version="4.1.1", **kwargs).path
+        )
+
+    @pytest.mark.parametrize("test", [False, True])
+    @pytest.mark.parametrize("directory_post_fix", [None, "d"])
+    @pytest.mark.parametrize("path_post_fix", [None, "p"])
+    def test_rr_models_take_only_the_directory_post_fix(
+        self, test: bool, directory_post_fix: str, path_post_fix: str
+    ) -> None:
+        """
+        Test that the rr model Tables ignore ``--path-post-fix``, unlike the rr Table.
+
+        Nothing they're built from takes the path post-fix, so a post-fixed run
+        reuses the models of the run without it. The rr Table is normalized on the
+        post-fixed per-variant expected Table, so it takes both. Regression test: the
+        rr model Tables took the path post-fix, so every post-fixed run had to rebuild
+        identical models, context scan included, before ``--compute-rr`` would run.
+        """
+        kwargs = {"version": "4.1.1", "test": test}
+        resources = get_constraint_resources(
+            overwrite=False,
+            directory_post_fix=directory_post_fix,
+            path_post_fix=path_post_fix,
+            **kwargs,
+        )
+        kwargs["directory_post_fix"] = directory_post_fix
+        assert [
+            resources.create_rr_site_features.rr_site_features_ht.path,
+            resources.screen_rr_features.rr_feature_screen_ht.path,
+            resources.create_rr_training_set.rr_training_ht.path,
+            resources.tune_rr_penalty.rr_penalty_tuning_ht.path,
+            resources.train_rr_models.rr_models_ht.path,
+            resources.compute_rr.rr_models_ht.path,
+        ] == [
+            get_rr_site_features_ht(**kwargs).path,
+            get_rr_feature_screen_ht(**kwargs).path,
+            get_rr_training_ht(**kwargs).path,
+            get_rr_penalty_tuning_ht(**kwargs).path,
+            get_rr_models_ht(**kwargs).path,
+            get_rr_models_ht(**kwargs).path,
+        ]
+        assert (
+            resources.compute_rr.regional_rr_ht.path
+            == get_regional_rr_ht(path_post_fix=path_post_fix, **kwargs).path
+        )
+
+    @pytest.mark.parametrize("test", [False, True])
+    @pytest.mark.parametrize("directory_post_fix", [None, "d"])
+    @pytest.mark.parametrize("path_post_fix", [None, "p"])
+    def test_rr_post_fix(
+        self,
+        test: bool,
+        directory_post_fix: Optional[str],
+        path_post_fix: Optional[str],
+    ) -> None:
+        """
+        Test that an rr post-fix (--gnocchi-rr) gives that run's rr Tables their own paths.
+
+        The training set, penalty tuning and models get it, and the rr Table gets it
+        after the path post-fix; the steps read the post-fixed Tables, and
+        ``--apply-regional-rr`` reads the rr Table ``--compute-rr`` writes. The site
+        features and feature screen are shared with the default run.
+        """
+        kwargs = {
+            "version": "4.1.1",
+            "test": test,
+            "directory_post_fix": directory_post_fix,
+        }
+        params = {
+            "overwrite": False,
+            "path_post_fix": path_post_fix,
+            "apply_regional_rr": True,
+            **kwargs,
+        }
+        default = get_constraint_resources(**params)
+        resources = get_constraint_resources(**params, gnocchi_rr=True)
+        training = get_rr_training_ht(path_post_fix="gnocchi", **kwargs).path
+        tuning = get_rr_penalty_tuning_ht(path_post_fix="gnocchi", **kwargs).path
+        models = get_rr_models_ht(path_post_fix="gnocchi", **kwargs).path
+        rr = get_regional_rr_ht(
+            path_post_fix=f"{path_post_fix}.gnocchi" if path_post_fix else "gnocchi",
+            **kwargs,
+        ).path
+        assert resources.create_rr_training_set.rr_training_ht.path == training
+        assert resources.tune_rr_penalty.rr_penalty_tuning_ht.path == tuning
+        assert resources.train_rr_models.rr_models_ht.path == models
+        assert resources.compute_rr.regional_rr_ht.path == rr
+        for step in [
+            resources.tune_rr_penalty,
+            resources.train_rr_models,
+            resources.compute_rr,
+        ]:
+            assert step.rr_training_ht.path == training
+        assert resources.train_rr_models.rr_penalty_tuning_ht.path == tuning
+        assert resources.compute_rr.rr_models_ht.path == models
+        assert resources.aggregate_per_variant_expected.regional_rr_ht.path == rr
+        assert len({training, tuning, models, rr}) == 4
+        assert rr != default.compute_rr.regional_rr_ht.path
+        assert (
+            resources.create_rr_site_features.rr_site_features_ht.path
+            == default.create_rr_site_features.rr_site_features_ht.path
+        )
+        assert (
+            resources.screen_rr_features.rr_feature_screen_ht.path
+            == default.screen_rr_features.rr_feature_screen_ht.path
         )

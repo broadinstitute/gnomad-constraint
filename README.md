@@ -23,6 +23,7 @@ Many of the functions are imported from
 | `gnomad_constraint/pipeline/` | The pipeline scripts, run in order: `prepare_data.py`, `expected_models.py`, `expected_counts.py`, and `constraint_metrics.py`; each step is a command-line flag |
 | `gnomad_constraint/utils/constraint.py` | Functions used by the pipeline steps |
 | `gnomad_constraint/utils/import_data.py` | Functions used by the import steps |
+| `gnomad_constraint/utils/regional_rate.py` | Functions that build the rr site features, select model features from the feature screen, and compute rr per window; the models come from `gnomad.utils.constraint.regional_mutation_rate` |
 | `gnomad_constraint/resources/resource_utils.py` | Input and output resources (GCS paths) |
 | `gnomad_constraint/resources/constants.py` | Pipeline and release constants |
 | `gnomad_constraint/resources/README.md` | Schema reference for every pipeline output |
@@ -49,9 +50,11 @@ Each runs one or more of its steps per invocation, each enabled by a flag:
 | `expected_models.py` | `--calculate-mutation-rate` | Compute the mutation rate for each substitution and context |
 | | `--create-training-set` | Count observed and possible synonymous variants for model training |
 | | `--build-models` | Build the plateau and coverage models |
+| | `--create-rr-site-features`, `--screen-rr-features`, `--create-rr-training-set`, `--tune-rr-penalty`, `--train-rr-models` | Train the regional mutation rate models; see [Regional mutation rate (rr)](#regional-mutation-rate-rr) |
 | `expected_counts.py` | `--apply-models-per-variant` | Apply the models to compute expected counts per variant |
+| | `--compute-rr` | Compute the regional mutation rate per 1kb window and context, normalized on the `--apply-models-per-variant` output; see [Regional mutation rate (rr)](#regional-mutation-rate-rr) |
 | | `--apply-models-aggregated` | Alternative to `--apply-models-per-variant` and `--aggregate-per-variant-expected`: sum observed and possible counts first, then apply the models |
-| `constraint_metrics.py` | `--aggregate-per-variant-expected` | Sum the per-variant counts by transcript and consequence |
+| `constraint_metrics.py` | `--aggregate-per-variant-expected` | Sum the per-variant counts by transcript and consequence. Add `--apply-regional-rr` to first multiply each variant's expected count by the regional mutation rate (rr) of its 1kb window and context (see [Regional mutation rate](#regional-mutation-rate-rr)) |
 | | `--aggregate-by-constraint-groups` | Sum by constraint group (synonymous, missense, pLoF). Add `--use-aggregated-expected` to read the `--apply-models-aggregated` output |
 | | `--compute-constraint-metrics` | Compute o/e, confidence intervals, z-scores, flags, pLI, ranks, and bins. `--skip-pre-rank-metrics` reruns only the ranking |
 | | `--prepare-release` | Format the constraint metrics as the release Table |
@@ -79,8 +82,8 @@ release files, goes to `gs://gnomad-tmp/gnomad_v{version}_testing/constraint/`
 instead, so a test run never touches production outputs. `--directory-post-fix`
 and `--path-post-fix` keep separate runs of the same version apart. The directory
 post-fix applies to every output except the rr imports; the path post-fix only to
-the outputs from `--create-training-set` onward, except the release mutation rate
-files.
+the outputs from `--create-training-set` onward, except the rr model Tables and the
+release mutation rate files.
 
 ### Regional mutation rate (rr)
 
@@ -88,14 +91,85 @@ The regional mutation rate (rr) is a factor for each 1kb window and trinucleotid
 context, modeled as in Gnocchi from synonymous de novo mutations (DNMs) and 13
 regional genomic features of each site's window at four flanking scales.
 
+`constraint_metrics.py --aggregate-per-variant-expected --apply-regional-rr` applies rr after model
+calibration: it multiplies every entry of each variant's expected counts (the full
+dataset and each downsampling) by the rr of its window and context, or by 1 where
+there is none (chrX, chrY, windows without features, and contexts a window has no
+rr for). The plateau and coverage models aren't refit or reapplied. rr goes after
+calibration, as in Gnocchi, because its strength (the ridge penalty) was tuned and
+scored that way; applying it to the mutation rate inside the plateau model instead
+tested weaker and slightly noisier. When rr is normalized, it is normalized on the
+full dataset's expected counts, so the downsamplings' synonymous totals can shift
+slightly. It reads the rr Table with the same `--version`, `--test`,
+`--directory-post-fix` and `--path-post-fix`, and stops with an error if that Table
+was normalized on a per-variant expected Table with other models or another row
+count, or was computed from rr models that have since been retrained, or doesn't
+record which. The aggregated, constraint-group and metrics Tables
+of an rr run get an `rr` path post-fix, so they sit beside the ones without rr. Its
+release Table and TSVs keep their standard names, since they are what gets released,
+so an rr run's release replaces one without rr. Since the metrics Tables with and
+without rr are kept side by side, either release can be rebuilt by rerunning
+`--prepare-release` and the TSV exports with `--overwrite`, with or without
+`--apply-regional-rr`. Pass `--apply-regional-rr` to every `constraint_metrics.py`
+step of an rr run; it can't be combined with `--use-aggregated-expected`. The release
+Table records the rr settings in its `regional_rr_params` global.
+
 `prepare_data.py` imports the DNMs and genomic features rr is modeled from, writing
 under `imported_data/` in the constraint output directory (with `--test`, in the
 testing bucket, and with neither post-fix):
 
 | Flag | Step |
 |---|---|
-| `--import-dnms` | Import the published DNM cohorts (`get_dnm_paths`) as a Table of DNM sites, with the cohorts that list each |
+| `--import-dnms` | Import the published DNM cohorts (`get_dnm_sources`) as a Table of DNM sites, with the cohorts that list each |
 | `--import-genomic-features` | Import the Gnocchi 1kb regional genomic feature matrix (chr1-22, so chrX and chrY get no rr) |
+
+The rr steps then read those Tables, the preprocessed Table, and the
+per-variant expected Table, and write under `regional_rate/`. Run them in this
+order:
+
+| Script | Flag | Step |
+|---|---|---|
+| `expected_models.py` | `--create-rr-site-features` | Take the synonymous DNM sites and a sampled background of synonymous sites absent from gnomAD exomes at the other loci, both within the plateau models' high coverage range, annotate them with their window's features, and leave out genes with a QC gene flag (unless `--skip-qc-flagged-gene-filter`) |
+| | `--screen-rr-features` | Optional: test each context's features one at a time (an unpenalized univariate logistic fit, with its Wald p-value), for `--rr-feature-selection` |
+| | `--create-rr-training-set` | Prepare the site features for the models: each site's label, context, chromosome fold, and its context's features: all of `RR_CONTEXT_FEATURES` by default, or those `--rr-feature-selection` picks from the screen, after checking the site features are of the current genomic features and DNMs, and the screen of the current site features |
+| | `--tune-rr-penalty` | Choose the ridge penalty: fit the models on odd chromosomes and score them on even ones, and vice versa, for each penalty in `--rr-penalties`, and keep the one with the lowest held-out log loss summed over contexts, after checking the training set was made from the current site features |
+| | `--train-rr-models` | Fit the per-context models with the chosen penalty, after checking it was tuned on the current training set and the training set was made from the current site features |
+| `expected_counts.py` | `--compute-rr` | Compute rr per window and context, divided by its mean, weighted by the adj expected count, over the exome synonymous Ensembl MANE Select sites in each context, so rr moves those sites' expected counts between regions without changing their total per context (other consequences' totals can shift); `--skip-rr-normalization` leaves it unnormalized. It first checks the models were fit on the current training set, it was made from the current site features, and they from the current genomic features and DNMs, and stops if no context has a converged model |
+
+`--compute-rr`, after `--apply-models-per-variant`, normalizes rr on the
+per-variant expected Table that `--apply-regional-rr` applies it to, so run both
+with the same `--version`, `--test`, `--directory-post-fix` and `--path-post-fix`.
+The rr Table takes both post-fixes; the rr model Tables (site features, feature
+screen, training set, penalty tuning and models) take only the directory post-fix,
+like the Tables they are built from, so a `--path-post-fix` run reuses the models.
+A `--gnocchi-rr` run (below) adds a `gnocchi` post-fix to its training set, penalty
+tuning, models and rr Table, and its `--apply-regional-rr` outputs, its release Table
+and TSVs included, get `rr_gnocchi` in place of `rr`, so it never replaces the
+release.
+
+By default every context's model uses all its features, with the ridge penalty
+deciding how much each counts. In CpG contexts rr is far stronger than the regional
+variation in gnomAD's synonymous counts: in the analysis behind rr, its calibration
+slope against gnomAD was 0.15, where 1 is the right strength and above 1 too weak
+(A/T contexts 2.09, other C contexts 0.86). Those slopes were measured with the
+earlier per-site penalty of 0.3, about as strong as the current 2000. The likely reason is saturation: about half the possible CpG
+synonymous variants are already seen in gnomAD, so their counts can't rise much in
+more mutable windows. A strength per context class, set on gnomAD, or no rr in CpG
+contexts, is left for a follow-up. Gnocchi instead picked features with
+a univariate screen and fit them without a penalty. To fit rr that way, run
+`--screen-rr-features`, then pass `--gnocchi-rr` to `--create-rr-training-set`,
+`--tune-rr-penalty` and `--train-rr-models`, to `expected_counts.py --compute-rr`,
+and to every `constraint_metrics.py --apply-regional-rr` step. It selects the
+features at the screen's Bonferroni cutoff, fits them with no penalty, and leaves rr
+unnormalized, as Gnocchi did, and its Tables sit beside the default run's (the site
+features and screen are shared). Other mixes (a p-value cutoff such as `1e-2` with
+`--rr-feature-selection`, a single `--rr-penalties` value, `--skip-rr-normalization`)
+write to the default run's paths. Without a penalty, a context whose
+features separate its DNM and background sites, even in part, has a fit with no
+minimum: it's marked not converged and gets rr 1, where Gnocchi applied such fits
+as they were, and if no context has a usable model `--compute-rr` stops with an
+error. The rr Table and the release record the feature selection and whether rr
+was normalized.
 
 ### Release constraint metrics Table
 
@@ -136,6 +210,13 @@ Steps run on a Dataproc cluster. Package `gnomad_constraint`, `gnomad_qc`, and
 `gnomad_methods` (at the commit pinned in `requirements.txt`) into a single zip:
 if you pass hailctl more than one file, it repackages them and nests the
 packages incorrectly.
+
+The zip installs nothing, so the cluster must already have every package the code
+imports. At the pinned gnomad_methods, importing `gnomad.utils.constraint` imports
+scikit-learn, so every script needs scikit-learn 1.2 or later on the cluster (the
+rr fits use its `newton-cholesky` solver), even in steps that fit no model. Start
+the cluster with it, for example with
+`hailctl dataproc start <cluster> --packages 'scikit-learn>=1.2'`.
 
 ```bash
 rm -f /tmp/pyfiles.zip
