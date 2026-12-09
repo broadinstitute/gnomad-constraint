@@ -51,7 +51,7 @@ Each runs one or more of its steps per invocation, each enabled by a flag:
 | | `--build-models` | Build the plateau and coverage models |
 | `expected_counts.py` | `--apply-models-per-variant` | Apply the models to compute expected counts per variant |
 | | `--apply-models-aggregated` | Alternative to `--apply-models-per-variant` and `--aggregate-per-variant-expected`: sum observed and possible counts first, then apply the models |
-| `constraint_metrics.py` | `--aggregate-per-variant-expected` | Sum the per-variant counts by transcript and consequence |
+| `constraint_metrics.py` | `--aggregate-per-variant-expected` | Sum the per-variant counts by transcript and consequence. Add `--apply-regional-rr` to first multiply each variant's expected count by the regional mutation rate (rr) of its 1kb window and context (see [Regional mutation rate](#regional-mutation-rate-rr)) |
 | | `--aggregate-by-constraint-groups` | Sum by constraint group (synonymous, missense, pLoF). Add `--use-aggregated-expected` to read the `--apply-models-aggregated` output |
 | | `--compute-constraint-metrics` | Compute o/e, confidence intervals, z-scores, flags, pLI, ranks, and bins. `--skip-pre-rank-metrics` reruns only the ranking |
 | | `--prepare-release` | Format the constraint metrics as the release Table |
@@ -87,6 +87,28 @@ files.
 The regional mutation rate (rr) is a factor for each 1kb window and trinucleotide
 context, modeled as in Gnocchi from synonymous de novo mutations (DNMs) and 13
 regional genomic features of each site's window at four flanking scales.
+
+`constraint_metrics.py --aggregate-per-variant-expected --apply-regional-rr` applies rr after model
+calibration: it multiplies every entry of each variant's expected counts (the full
+dataset and each downsampling) by the rr of its window and context, or by 1 where
+there is none (chrX, chrY, windows without features, and contexts a window has no
+rr for). The plateau and coverage models aren't refit or reapplied. rr goes after
+calibration, as in Gnocchi, because its strength (the ridge penalty) was tuned and
+scored that way; applying it to the mutation rate inside the plateau model instead
+tested weaker and slightly noisier. When rr is normalized, it is normalized on the
+full dataset's expected counts, so the downsamplings' synonymous totals can shift
+slightly. It reads the rr Table with the same `--version`, `--test`,
+`--directory-post-fix` and `--path-post-fix`, and stops with an error if that Table
+was normalized on a per-variant expected Table with other models or another row
+count, or doesn't record which. The aggregated, constraint-group and metrics Tables
+of an rr run get an `rr` path post-fix, so they sit beside the ones without rr. Its
+release Table and TSVs keep their standard names, since they are what gets released,
+so an rr run's release replaces one without rr. Since the metrics Tables with and
+without rr are kept side by side, either release can be rebuilt by rerunning
+`--prepare-release` and the TSV exports with `--overwrite`, with or without
+`--apply-regional-rr`. Pass `--apply-regional-rr` to every `constraint_metrics.py`
+step of an rr run; it can't be combined with `--use-aggregated-expected`. The release
+Table records the rr settings in its `regional_rr_params` global.
 
 `prepare_data.py` imports the DNMs and genomic features rr is modeled from, writing
 under `imported_data/` in the constraint output directory (with `--test`, in the
