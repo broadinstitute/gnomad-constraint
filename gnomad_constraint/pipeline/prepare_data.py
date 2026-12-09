@@ -139,10 +139,12 @@ def main(args: argparse.Namespace) -> None:
                 res.dnm_ht.path, overwrite=overwrite
             )
             # The DNM Table is small and checkpointed, so this is cheap. A cohort with
-            # few sites here, e.g. one whose liftover failed, stands out.
+            # few or no sites here, e.g. one whose liftover failed, stands out. The
+            # counter only has the cohorts it saw, so the others are filled in as 0.
+            counts = ht.aggregate(hl.agg.explode(hl.agg.counter, ht.cohorts))
             logger.info(
                 "DNM variants per cohort, before the join to the context Table: %s",
-                ht.aggregate(hl.agg.explode(hl.agg.counter, ht.cohorts)),
+                {cohort: counts.get(cohort, 0) for cohort in cohort_paths},
             )
             logger.info("Done importing the DNMs.")
 

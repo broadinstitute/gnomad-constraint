@@ -500,8 +500,10 @@ class TestScriptResources:
         }
         monkeypatch.setattr(import_data_utils, "DNM_COHORT_FORMATS", formats)
         combined = []
+        # Only the first cohort lists any variants, so the others are logged as 0.
+        first = next(iter(paths))
         dnm_ht = hl.Table.parallelize(
-            [{"cohorts": {"a", "b"}}, {"cohorts": {"a"}}],
+            [{"cohorts": {first}}, {"cohorts": {first}}],
             hl.tstruct(cohorts=hl.tset(hl.tstr)),
         )
 
@@ -531,7 +533,7 @@ class TestScriptResources:
         ]
         # logging keeps a lone dict argument as the record's args.
         counts = [r.args for r in caplog.records if "per cohort" in r.msg]
-        assert counts == [{"a": 2, "b": 1}]
+        assert counts == [{c: 2 if c == first else 0 for c in paths}]
 
     @pytest.mark.parametrize("script", SCRIPTS)
     def test_reads_only_its_own_options(
