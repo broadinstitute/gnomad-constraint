@@ -43,6 +43,7 @@ from gnomad_constraint.utils.constraint import (
 from gnomad_constraint.utils.import_data import (
     DNM_COHORT_FORMATS,
     annotate_genomic_feature_summary,
+    check_dnm_cohort_counts,
     check_unique_windows,
     combine_dnm_cohorts,
     format_genomic_features,
@@ -148,16 +149,16 @@ def main(args: argparse.Namespace) -> None:
                 for cohort in constraint_res.get_dnm_sources()
             }
             ht = import_dnm_cohorts(cohort_sources).checkpoint(
-                res.dnm_ht.path, overwrite=overwrite
+                new_temp_file("dnm", "ht")
             )
-            # The DNM Table is small and checkpointed, so this is cheap. A cohort with
-            # few or no sites here, e.g. one whose liftover failed, stands out. The
-            # counter only has the cohorts it saw, so the others are filled in as 0.
-            counts = ht.aggregate(hl.agg.explode(hl.agg.counter, ht.cohorts))
+            # Check before writing, so a cohort that comes out empty (e.g. one whose
+            # liftover failed) never replaces a good Table. The DNM Table is small
+            # and checkpointed, so counting it is cheap.
             logger.info(
                 "DNM variants per cohort, before the join to the context Table: %s",
-                {cohort: counts.get(cohort, 0) for cohort in cohort_sources},
+                check_dnm_cohort_counts(ht),
             )
+            ht.write(res.dnm_ht.path, overwrite=overwrite)
             logger.info("Done importing the DNMs.")
 
         if args.import_genomic_features:

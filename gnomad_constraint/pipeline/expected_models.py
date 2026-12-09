@@ -27,8 +27,10 @@ Then run expected_counts.py.
 
 import argparse
 import logging
+from typing import Dict, Union
 
 import hail as hl
+from gnomad.resources.resource_utils import TableResource
 from gnomad.utils.constraint import (
     build_models,
     choose_regional_mutation_rate_penalty,
@@ -212,10 +214,10 @@ def check_rr_site_features_ht(
     without rerunning the rr steps is caught, within limits. The genomic features
     record a summary of their windows and values (``feature_summary``), so features
     with windows added or with other values in the same windows are caught. The DNMs
-    record only which cohorts they came from and each one's file (``dnm_cohorts``, if
-    the import records it), so DNMs from other cohorts or files, or with another
-    number of variants, are caught, but DNMs re-imported from the same files with as
-    many variants (for example after a fix to a cohort's formatting) aren't.
+    record only which cohorts they came from and each one's file (``dnm_cohorts``),
+    so DNMs from other cohorts or files, or with another number of variants, are
+    caught, but DNMs re-imported from the same files with as many variants (for
+    example after a fix to a cohort's formatting) aren't.
 
     :param site_ht: rr site features Table, with ``rr_genomic_features_globals``,
         ``rr_genomic_features_row_count``, ``rr_dnm_globals``, and
@@ -228,6 +230,44 @@ def check_rr_site_features_ht(
         site_ht, features_ht, "rr_genomic_features", "--create-rr-site-features"
     )
     check_rr_input_record(site_ht, dnm_ht, "rr_dnm", "--create-rr-site-features")
+
+
+def check_dnm_cohorts(
+    dnm_ht: hl.Table, cohort_sources: Dict[str, Union[str, TableResource]]
+) -> None:
+    """
+    Check that the DNM Table was imported from the cohorts and sources listed now.
+
+    A DNM Table imported before a cohort was added to ``get_dnm_sources``, or before a
+    cohort's source changed, would otherwise train rr on the old cohorts with no
+    error. A cohort with a resource is compared by the resource's path, which is
+    what the import records.
+
+    :param dnm_ht: DNM Table, with a ``dnm_cohorts`` global.
+    :param cohort_sources: Dictionary of cohort name to the path of its DNM file or
+        its resource, as from ``get_dnm_sources``.
+    :return: None.
+    """
+    cohort_paths = {
+        cohort: source.path if isinstance(source, TableResource) else source
+        for cohort, source in cohort_sources.items()
+    }
+    rerun = "Rerun prepare_data.py --import-dnms."
+    if "dnm_cohorts" not in dnm_ht.globals:
+        raise ValueError(
+            f"The DNM Table doesn't record its cohorts in dnm_cohorts. {rerun}"
+        )
+    recorded = dict(hl.eval(dnm_ht.dnm_cohorts))
+    changed = sorted(
+        cohort
+        for cohort in recorded.keys() | cohort_paths.keys()
+        if recorded.get(cohort) != cohort_paths.get(cohort)
+    )
+    if changed:
+        raise ValueError(
+            "The DNM Table was imported from other cohorts or sources than"
+            f" get_dnm_sources lists ({', '.join(changed)}). {rerun}"
+        )
 
 
 def get_rr_ridge_penalty(tuning_ht: hl.Table, training_ht: hl.Table) -> float:
@@ -362,6 +402,7 @@ def main(args: argparse.Namespace) -> None:
 
             features_ht = res.genomic_features_ht.ht()
             dnm_ht = res.dnm_ht.ht()
+            check_dnm_cohorts(dnm_ht, constraint_res.get_dnm_sources())
             ht = create_rr_site_features_ht(
                 res.temp_preprocess_data_ht.ht(),
                 dnm_ht,

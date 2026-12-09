@@ -16,6 +16,7 @@ from gnomad_constraint.utils.import_data import (
     DNM_COHORT_FORMATS,
     SATTERSTROM_2026_IMPORT_ARGS,
     annotate_genomic_feature_summary,
+    check_dnm_cohort_counts,
     check_unique_windows,
     combine_dnm_cohorts,
     format_genomic_features,
@@ -121,10 +122,10 @@ class TestDnmCohortFormats:
         [
             (
                 "satterstrom_2026_asd",
-                'Variant,Study,Confidence\nchr1:100:A:G,"ASD, 2026",high\n',
+                'Variant,Study,Confidence\nchr1:100:A:G,"ASD, 2026",HIGH\n',
                 "GRCh38",
             ),
-            ("satterstrom_2026_ddd", "Variant,LCR\nchr1:100:A:G,False\n", "GRCh38"),
+            ("satterstrom_2026_ddd", "Variant,LCR\nchr1:100:A:G,FALSE\n", "GRCh38"),
             ("decode_psychencode", "locus\tref\talt\nchr1:100\tA\tG\n", "GRCh38"),
         ],
     )
@@ -169,6 +170,40 @@ class TestDnmCohortFormats:
         assert list(ht.key) == ["locus", "alleles"]
         assert ht.row.dtype == VARIANT_KEY_TYPE
         assert ht.collect() == self.EXPECTED
+
+    @pytest.mark.parametrize(
+        "cohort, text",
+        [
+            (
+                "satterstrom_2026_asd",
+                "Variant,Confidence\nchr1:100:A:G,HIGH\nchr1:200:A:G,MEDIUM\n"
+                "chr1:300:A:G,Published\n",
+            ),
+            (
+                "satterstrom_2026_ddd",
+                "Variant,LCR\nchr1:100:A:G,FALSE\nchr1:200:A:G,TRUE\n"
+                "chr1:300:A:G,FALSE\n",
+            ),
+        ],
+    )
+    def test_satterstrom_2026_flagged_calls(
+        self, tmp_path: Path, cohort: str, text: str
+    ) -> None:
+        """
+        Test that the Satterstrom 2026 calls the files flag are dropped.
+
+        The ASD call of MEDIUM confidence (200) is dropped, and the HIGH (100) and
+        Published (300) ones are kept. The DDD call in a low-complexity region (200)
+        is dropped. The flags are spelled as in the files.
+        """
+        cohort_format = DNM_COHORT_FORMATS[cohort]
+        path = tmp_path / "dnms.txt.gz"
+        with gzip.open(path, "wt") as f:
+            f.write(text)
+        ht = cohort_format.format_dnms(
+            hl.import_table(str(path), **cohort_format.import_args)
+        )
+        assert [r.locus.position for r in ht.collect()] == [100, 300]
 
     def test_satterstrom_import_args(self, tmp_path: Path) -> None:
         """
@@ -251,6 +286,36 @@ class TestCombineDnmCohorts:
                 {"a": _cohort_ht([(100, ["A", "G"])])},
                 {"a": "gs://bucket/a.txt", "b": "gs://bucket/b.txt"},
             )
+
+
+class TestCheckDnmCohortCounts:
+    """Test the check_dnm_cohort_counts function."""
+
+    @staticmethod
+    def _dnm_ht(cohorts: dict) -> hl.Table:
+        """Return the combined DNM Table of cohorts given as name to positions."""
+        return combine_dnm_cohorts(
+            {c: _cohort_ht([(p, ["A", "G"]) for p in ps]) for c, ps in cohorts.items()},
+            {c: f"gs://bucket/{c}.txt" for c in cohorts},
+        )
+
+    def test_counts(self) -> None:
+        """Test that each cohort's variants are counted, shared ones in each cohort."""
+        ht = self._dnm_ht({"a": [100, 200], "b": [200]})
+        assert check_dnm_cohort_counts(ht) == {"a": 2, "b": 1}
+
+    def test_empty_cohort_raises(self) -> None:
+        """
+        Test that a cohort with no variants raises an error naming it.
+
+        Regression test: ``--import-dnms`` wrote the DNM Table before counting, so a
+        cohort that came out empty (for example one whose sites all failed liftover)
+        replaced the Table under ``--overwrite`` and stayed in ``dnm_cohorts``, which
+        the release reports as a cohort rr was trained on.
+        """
+        ht = self._dnm_ht({"a": [100], "b": [], "c": [200]})
+        with pytest.raises(ValueError, match="cohorts b have no variants"):
+            check_dnm_cohort_counts(ht)
 
 
 class TestFormatGenomicFeatures:
