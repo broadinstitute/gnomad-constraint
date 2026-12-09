@@ -39,6 +39,7 @@ from gnomad_constraint.utils.constraint import (
     prepare_ht_for_constraint_calculations,
 )
 from gnomad_constraint.utils.import_data import (
+    annotate_genomic_feature_summary,
     check_unique_windows,
     format_dnm_ht,
     format_genomic_features,
@@ -137,6 +138,7 @@ def main(args: argparse.Namespace) -> None:
             ht = ht.checkpoint(new_temp_file("genomic_features", "ht"))
             # Check before writing, so a bad matrix never replaces a good Table.
             check_unique_windows(ht)
+            ht = annotate_genomic_feature_summary(ht)
             ht.write(res.genomic_features_ht.path, overwrite=overwrite)
             logger.info("Done importing the regional genomic feature matrix.")
 
@@ -285,11 +287,12 @@ if __name__ == "__main__":
         "--path-post-fix",
         help=(
             "Post-fix to append to output file names. Applies to the outputs from"
-            " --create-training-set onward (training set, models, expected counts,"
-            " constraint groups, constraint metrics, and the release constraint"
-            " metrics Table and TSVs), but not to the annotated context, preprocessed,"
-            " gene quality metrics, mutation rate, or release mutation rate outputs."
-            " None of this script's outputs take it; here it only names the log."
+            " --create-training-set onward (training set, models, rr Table, expected"
+            " counts, constraint groups, constraint metrics, and the release"
+            " constraint metrics Table and TSVs), but not to the annotated context,"
+            " preprocessed, gene quality metrics, mutation rate, rr model, or release"
+            " mutation rate outputs. None of this script's outputs take it; here it"
+            " only names the log."
         ),
         type=str,
         default=None,

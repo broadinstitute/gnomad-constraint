@@ -21,6 +21,7 @@ import hail as hl
 from gnomad.utils.constraint import explode_downsamplings_oe
 
 import gnomad_constraint.resources.resource_utils as constraint_res
+from gnomad_constraint.pipeline.expected_models import check_rr_input_record
 from gnomad_constraint.resources.constants import (
     CURRENT_VERSION,
     RELEASE_KEY_ORDER,
@@ -166,6 +167,12 @@ def main(args: argparse.Namespace) -> None:
     if version not in VERSIONS:
         raise ValueError("The requested version of resource Tables is not available.")
 
+    if args.gnocchi_rr and not args.apply_regional_rr:
+        raise ValueError(
+            "--gnocchi-rr applies the rr of a Gnocchi-style run, so it needs"
+            " --apply-regional-rr."
+        )
+
     # Construct resources with paths for intermediate Tables generated in the pipeline.
     # No step here reads the models, so they don't depend on --skip-coverage-model.
     resources = constraint_res.get_constraint_resources(
@@ -177,6 +184,7 @@ def main(args: argparse.Namespace) -> None:
         skip_pre_rank_metrics=args.skip_pre_rank_metrics,
         use_aggregated_expected=args.use_aggregated_expected,
         apply_regional_rr=args.apply_regional_rr,
+        gnocchi_rr=args.gnocchi_rr,
     )
 
     try:
@@ -196,6 +204,15 @@ def main(args: argparse.Namespace) -> None:
             if args.apply_regional_rr:
                 regional_rr_ht = res.regional_rr_ht.ht()
                 check_regional_rr_input(ht, regional_rr_ht)
+                # rr must also be of the current models, or a --train-rr-models
+                # rerun without --compute-rr would apply the old rr.
+                check_rr_input_record(
+                    regional_rr_ht,
+                    res.rr_models_ht.ht(),
+                    "rr_models",
+                    "expected_counts.py --compute-rr"
+                    + (" --gnocchi-rr" if args.gnocchi_rr else ""),
+                )
             ht = aggregate_per_variant_expected_ht(ht, regional_rr_ht=regional_rr_ht)
             ht.write(res.apply_ht.path, overwrite=overwrite)
             hl._set_flags(use_new_shuffle=None)
@@ -367,10 +384,11 @@ if __name__ == "__main__":
         "--path-post-fix",
         help=(
             "Post-fix to append to output file names. Applies to the outputs from"
-            " --create-training-set onward (training set, models, expected counts,"
-            " constraint groups, constraint metrics, and the release constraint"
-            " metrics Table and TSVs), but not to the annotated context, preprocessed,"
-            " gene quality metrics, mutation rate, or release mutation rate outputs."
+            " --create-training-set onward (training set, models, rr Table, expected"
+            " counts, constraint groups, constraint metrics, and the release"
+            " constraint metrics Table and TSVs), but not to the annotated context,"
+            " preprocessed, gene quality metrics, mutation rate, rr model, or release"
+            " mutation rate outputs."
         ),
         type=str,
         default=None,
@@ -403,6 +421,18 @@ if __name__ == "__main__":
             " path post-fix, so they sit beside the ones without rr; the release Table"
             " and TSVs keep their standard names. Pass it to every step of an rr run."
             " Can't be combined with --use-aggregated-expected."
+        ),
+        action="store_true",
+    )
+    parser.add_argument(
+        "--gnocchi-rr",
+        help=(
+            "With --apply-regional-rr, apply the rr of an expected_models.py"
+            " --gnocchi-rr run (its rr Table has a gnocchi path post-fix,"
+            " RR_GNOCCHI_POST_FIX). The Tables from --aggregate-per-variant-expected"
+            " on, the release Table and TSVs included, get an rr_gnocchi path"
+            " post-fix in place of rr, so they sit beside the default rr run's and"
+            " never replace the release."
         ),
         action="store_true",
     )
