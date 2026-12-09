@@ -166,7 +166,7 @@ class TestCreateRrSiteFeaturesHt:
     @staticmethod
     def _dnm_ht() -> hl.Table:
         """Return DNMs at positions 10, 20, 60, and 80, and an indel at 70."""
-        return hl.Table.parallelize(
+        ht = hl.Table.parallelize(
             [
                 {"locus": _locus(pos), "alleles": alleles}
                 for pos, alleles in [
@@ -180,6 +180,7 @@ class TestCreateRrSiteFeaturesHt:
             hl.tstruct(locus=hl.tlocus("GRCh38"), alleles=hl.tarray(hl.tstr)),
             key=["locus", "alleles"],
         )
+        return ht.annotate_globals(dnm_cohorts={"asd": "gs://bucket/asd.txt"})
 
     @staticmethod
     def _features_ht() -> hl.Table:
@@ -261,7 +262,7 @@ class TestCreateRrSiteFeaturesHt:
                 exome_coverage_metric="AN_percent",
                 high_cov_cutoff=90,
                 upper_cov_cutoff=None,
-                dnm_cohorts=None,
+                dnm_cohorts={"asd": "gs://bucket/asd.txt"},
             )
         )
         assert list(ht.key) == ["locus"]
@@ -301,6 +302,23 @@ class TestCreateRrSiteFeaturesHt:
         with pytest.raises(ValueError, match="Rerun prepare_data.py --preprocess"):
             create_rr_site_features_ht(
                 preprocessed_ht, self._dnm_ht(), self._features_ht(), 1.0, 0
+            )
+
+    def test_no_dnm_cohorts_raises(self) -> None:
+        """
+        Test that a DNM Table that doesn't record its cohorts raises.
+
+        Regression test: such a DNM Table, imported before ``dnm_cohorts`` was
+        recorded, wrote a missing ``dnm_cohorts`` into the rr Table and the release,
+        so the release couldn't say which DNMs trained rr.
+        """
+        with pytest.raises(ValueError, match="Rerun prepare_data.py --import-dnms"):
+            create_rr_site_features_ht(
+                self._preprocessed_ht(),
+                self._dnm_ht().select_globals(),
+                self._features_ht(),
+                1.0,
+                0,
             )
 
     def test_qc_flagged_genes_left_out(self) -> None:
