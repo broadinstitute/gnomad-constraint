@@ -15,6 +15,7 @@ from gnomad_constraint.resources.resource_utils import get_dnm_paths
 from gnomad_constraint.utils.import_data import (
     DNM_COHORT_FORMATS,
     SATTERSTROM_2026_IMPORT_ARGS,
+    annotate_genomic_feature_summary,
     check_unique_windows,
     combine_dnm_cohorts,
     format_genomic_features,
@@ -62,16 +63,17 @@ def lifted(monkeypatch: pytest.MonkeyPatch) -> list:
     return calls
 
 
-def _feature_ht(element_ids: List[str]) -> hl.Table:
+def _feature_ht(element_ids: List[str], value: float = 1.0) -> hl.Table:
     """
     Return a formatted feature Table with one window per element ID.
 
     :param element_ids: BED windows, as "chr-start-end".
+    :param value: Value of every feature in every window. Default is 1.0.
     :return: Table from ``format_genomic_features``.
     """
     ht = hl.Table.parallelize(
         [
-            {"element_id": e, **dict.fromkeys(GENOMIC_FEATURE_COLUMNS, 1.0)}
+            {"element_id": e, **dict.fromkeys(GENOMIC_FEATURE_COLUMNS, value)}
             for e in element_ids
         ],
         hl.tstruct(
@@ -310,6 +312,60 @@ class TestGetGenomicFeatureImportArgs:
             "chr1-0-1000": [None] * n,
             "chr1-1000-2000": [i / 2 for i in range(n)],
         }
+
+
+class TestAnnotateGenomicFeatureSummary:
+    """Test the annotate_genomic_feature_summary function."""
+
+    def test_summary(self) -> None:
+        """
+        Test the window start sum and each feature's sum and number of defined values.
+
+        Each feature has its own values, so summing the wrong column fails, and the
+        first feature is missing in one window.
+        """
+        cols = GENOMIC_FEATURE_COLUMNS
+        ht = hl.Table.parallelize(
+            [
+                {
+                    "element_id": "chr1-0-1000",
+                    **{c: float(i) for i, c in enumerate(cols)},
+                },
+                {
+                    "element_id": "chr2-1000-2000",
+                    **{c: None if i == 0 else 0.5 for i, c in enumerate(cols)},
+                },
+            ],
+            hl.tstruct(element_id=hl.tstr, **dict.fromkeys(cols, hl.tfloat64)),
+        )
+        ht = annotate_genomic_feature_summary(format_genomic_features(ht))
+        summary = hl.eval(ht.feature_summary)
+        # chr1:1 is global position 0.
+        assert summary.window_start_sum == hl.eval(
+            hl.locus("chr2", 1001, reference_genome="GRCh38").global_position()
+        )
+        assert summary[cols[0]] == hl.Struct(sum=0.0, n_defined=1)
+        for i, c in enumerate(cols[1:], start=1):
+            assert summary[c] == hl.Struct(sum=i + 0.5, n_defined=2), c
+
+    def test_changes_with_values_and_windows(self) -> None:
+        """
+        Test that the summary changes with a value or a window, not only a row count.
+
+        Regression test: the rr steps compare the genomic features' globals and row
+        count with the ones they recorded, and the import wrote no globals, so
+        features re-imported with other values in as many windows (a corrected
+        matrix, for example) passed the checks.
+        """
+
+        def summary(element_ids: List[str], value: float = 1.0) -> hl.Struct:
+            ht = annotate_genomic_feature_summary(_feature_ht(element_ids, value))
+            return hl.eval(ht.feature_summary)
+
+        windows = ["chr1-0-1000", "chr1-1000-2000"]
+        assert summary(windows) == summary(windows)
+        assert summary(windows, value=2.0) != summary(windows)
+        assert summary(["chr1-0-1000", "chr1-2000-3000"]) != summary(windows)
 
 
 class TestCheckUniqueWindows:

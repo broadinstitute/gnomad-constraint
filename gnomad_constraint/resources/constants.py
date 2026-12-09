@@ -281,3 +281,126 @@ GENOMIC_FEATURE_COLUMNS = [
 
 GENOMIC_FEATURE_MISSING = ["NA", "nan", "NaN", ""]
 """Spellings of a missing value in the published genomic feature matrix."""
+
+RR_CONTEXTS = sorted(f"{b1}{c}{b3}" for b1 in "ACGT" for c in "AC" for b3 in "ACGT")
+"""Strand-collapsed trinucleotide contexts (central base A or C) modeled for rr."""
+
+CPG_CONTEXTS = ["ACG", "CCG", "GCG", "TCG"]
+"""Strand-collapsed CpG trinucleotide contexts."""
+
+METHYLATION_CORRELATED_FEATURES = [
+    "GC_content",
+    "SINE",
+    "met_sperm",
+    "Nucleosome",
+    "CpG_island",
+]
+"""
+Features correlated with methylation that are left out of the CpG context rr models.
+
+The mutation rates already model methylation at CpG sites.
+"""
+
+RR_CONTEXT_FEATURES = {
+    context: [
+        f"{f}_{s}"
+        for s in GENOMIC_FEATURE_SCALES
+        for f in GENOMIC_FEATURES
+        if not (context in CPG_CONTEXTS and f in METHYLATION_CORRELATED_FEATURES)
+    ]
+    for context in RR_CONTEXTS
+}
+"""
+Features of each context's rr model.
+
+Every feature at every scale, without the methylation-correlated features for CpG
+contexts.
+"""
+
+RR_FEATURE_SELECTION_ALL = "all"
+"""
+``--rr-feature-selection`` value that models every feature in ``RR_CONTEXT_FEATURES``.
+
+This is the default, and the ridge penalty then decides how much each feature counts.
+"""
+
+RR_BONFERRONI_CUTOFF = "bonferroni"
+"""
+``--rr-feature-selection`` value for Gnocchi's Bonferroni feature selection.
+
+A context's feature is selected when its univariate p-value is at most
+``RR_FEATURE_SELECTION_ALPHA / len(GENOMIC_FEATURE_SCALES) / n``, where ``n`` is the
+number of features the context's model can use: 13, or 8 in CpG contexts, which leave
+out the methylation-correlated features. Only the smallest selected scale of each
+feature is kept.
+"""
+
+RR_FEATURE_SELECTION_ALPHA = 0.05
+"""Family-wise alpha of the Bonferroni rr feature selection."""
+
+RR_RIDGE_PENALTIES = [100.0, 200.0, 500.0, 1000.0, 2000.0, 5000.0, 10000.0]
+"""
+Ridge penalties tried by ``expected_models.py --tune-rr-penalty``.
+
+The step picks the penalty with the lowest held-out log loss of models fit on odd
+chromosomes and scored on even ones, and vice versa, summed over contexts. Each of
+those models is fit on about half the training sites, and ``--train-rr-models``
+refits on all of them with the chosen penalty.
+
+The penalty is on the summed log loss of each context's training sites: it is the
+precision of a Gaussian prior on the coefficients of the standardized features, the
+same for every context, so the penalty chosen on the tuning fits applies as is to
+the final fit (``fit_regional_mutation_rate_models`` in gnomad_methods). The grid
+covers the per-site penalties of 0.05 to 1.0 that the analysis behind the rr tried
+(it chose 0.3), at the median context's ~6,600 training sites per fold, and goes a
+little past both ends, since contexts have ~2,200 to ~19,500 sites per fold.
+"""
+
+RR_RIDGE_PENALTY = 2000.0
+"""
+Ridge penalty used when ``--tune-rr-penalty`` has no held-out sites to score.
+
+The penalty the tuning chose on the v4.1.3 training set (438,204 sites), inside
+``RR_RIDGE_PENALTIES``. In a ``--test`` run only chr20 has features (chrX and chrY
+have none), so there is no other chromosome to hold out. When ``--rr-penalties``
+has a single value, or with ``--gnocchi-rr`` (which fits without a penalty, 0), that
+value is used instead.
+"""
+
+RR_GNOCCHI_POST_FIX = "gnocchi"
+"""
+Path post-fix of the rr Tables of a ``--gnocchi-rr`` run.
+
+``--gnocchi-rr`` fits rr as Gnocchi did: features selected from the univariate
+screen at its Bonferroni cutoff (``RR_BONFERRONI_CUTOFF``), no ridge penalty, and
+rr left unnormalized. The Tables that depend on those choices (the training set,
+penalty tuning, models, and rr Table, and the ``--apply-regional-rr`` outputs,
+whose ``rr`` post-fix becomes ``rr_gnocchi``, release Table and TSVs included) get
+this post-fix, so they sit beside the default run's and never replace the release. The site features and the feature screen are shared.
+"""
+
+RR_BACKGROUND_FRACTION = 0.05
+"""
+Fraction of non-mutated synonymous sites sampled as the rr training background.
+
+This sets the DNM share of each context's training sites, and rr is compressed
+toward 1 by about that share (``ave``; see the note on
+``regional_mutation_rate_expr`` in gnomad_methods and §19 of the resources
+README). DNMs are 20-50% of the CpG contexts' sites, so changing the fraction moves
+CpG rr most: doubling it would move ACG's 95th-percentile rr from about 1.14 to
+1.19, from the analysis run's row counts.
+"""
+
+RR_BACKGROUND_SEED = 0
+"""Seed used when sampling the non-mutated rr training background."""
+
+RR_GENE_FLAGS_VERSION = "4.1.2"
+"""Version of the constraint metrics Table whose gene flags pick the genes left out of rr training."""
+
+RR_TRAINING_N_PARTITIONS = 100
+"""
+Number of partitions of the rr site features Table, and so of the training Table.
+
+The sampled sites keep the partitioning of the preprocessed Table (about 5,000
+partitions for about 500,000 rows), so the Table is coalesced before it is written.
+"""
