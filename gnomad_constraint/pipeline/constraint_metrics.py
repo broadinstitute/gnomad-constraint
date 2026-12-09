@@ -21,6 +21,7 @@ import hail as hl
 from gnomad.utils.constraint import explode_downsamplings_oe
 
 import gnomad_constraint.resources.resource_utils as constraint_res
+from gnomad_constraint.pipeline.expected_models import check_rr_input_record
 from gnomad_constraint.resources.constants import (
     CURRENT_VERSION,
     RELEASE_KEY_ORDER,
@@ -106,6 +107,50 @@ def check_constraint_group_input(
         )
 
 
+def check_regional_rr_input(per_variant_ht: hl.Table, regional_rr_ht: hl.Table) -> None:
+    """
+    Check that the rr Table was normalized on this per-variant expected Table.
+
+    ``expected_counts.py --compute-rr`` records the ``apply_models_globals``
+    (the fitted plateau and coverage models) and the row count of the per-variant
+    expected Table it normalizes rr on. If the per-variant Table being aggregated
+    differs in either, it was rewritten after rr was computed, and the rr
+    normalization factors no longer match it. An rr Table without that record, in
+    its ``rr_globals``, is rejected too: it can't be checked, and the release records
+    the rr settings from ``rr_globals``.
+
+    :param per_variant_ht: Per-variant expected Table to aggregate, as read from
+        disk, so counting its rows reads only metadata.
+    :param regional_rr_ht: rr Table to apply.
+    :return: None.
+    """
+    if "rr_globals" not in regional_rr_ht.globals or any(
+        f not in regional_rr_ht.rr_globals
+        for f in ["per_variant_apply_models_globals", "per_variant_row_count"]
+    ):
+        raise ValueError(
+            "The rr Table doesn't record the per-variant expected Table it was"
+            " normalized on. Rerun expected_counts.py --compute-rr."
+        )
+
+    rr_globals = hl.eval(regional_rr_ht.rr_globals)
+    if rr_globals.per_variant_apply_models_globals != hl.eval(
+        per_variant_ht.apply_models_globals
+    ):
+        raise ValueError(
+            "The rr Table was normalized on a per-variant expected Table with"
+            " different models than the one being aggregated. Rerun"
+            " expected_counts.py --compute-rr."
+        )
+    n_rows = per_variant_ht.count()
+    if rr_globals.per_variant_row_count != n_rows:
+        raise ValueError(
+            "The rr Table was normalized on a per-variant expected Table with"
+            f" {rr_globals.per_variant_row_count} rows, but the one being aggregated"
+            f" has {n_rows}. Rerun expected_counts.py --compute-rr."
+        )
+
+
 def main(args: argparse.Namespace) -> None:
     """Execute the constraint metrics steps of the constraint pipeline."""
     hl.init(
@@ -122,6 +167,12 @@ def main(args: argparse.Namespace) -> None:
     if version not in VERSIONS:
         raise ValueError("The requested version of resource Tables is not available.")
 
+    if args.gnocchi_rr and not args.apply_regional_rr:
+        raise ValueError(
+            "--gnocchi-rr applies the rr of a Gnocchi-style run, so it needs"
+            " --apply-regional-rr."
+        )
+
     # Construct resources with paths for intermediate Tables generated in the pipeline.
     # No step here reads the models, so they don't depend on --skip-coverage-model.
     resources = constraint_res.get_constraint_resources(
@@ -132,6 +183,8 @@ def main(args: argparse.Namespace) -> None:
         path_post_fix=path_post_fix,
         skip_pre_rank_metrics=args.skip_pre_rank_metrics,
         use_aggregated_expected=args.use_aggregated_expected,
+        apply_regional_rr=args.apply_regional_rr,
+        gnocchi_rr=args.gnocchi_rr,
     )
 
     try:
@@ -147,7 +200,20 @@ def main(args: argparse.Namespace) -> None:
             hl._set_flags(use_new_shuffle="1")
 
             ht = res.per_variant_apply_ht.ht()
-            ht = aggregate_per_variant_expected_ht(ht)
+            regional_rr_ht = None
+            if args.apply_regional_rr:
+                regional_rr_ht = res.regional_rr_ht.ht()
+                check_regional_rr_input(ht, regional_rr_ht)
+                # rr must also be of the current models, or a --train-rr-models
+                # rerun without --compute-rr would apply the old rr.
+                check_rr_input_record(
+                    regional_rr_ht,
+                    res.rr_models_ht.ht(),
+                    "rr_models",
+                    "expected_counts.py --compute-rr"
+                    + (" --gnocchi-rr" if args.gnocchi_rr else ""),
+                )
+            ht = aggregate_per_variant_expected_ht(ht, regional_rr_ht=regional_rr_ht)
             ht.write(res.apply_ht.path, overwrite=overwrite)
             hl._set_flags(use_new_shuffle=None)
 
@@ -318,10 +384,11 @@ if __name__ == "__main__":
         "--path-post-fix",
         help=(
             "Post-fix to append to output file names. Applies to the outputs from"
-            " --create-training-set onward (training set, models, expected counts,"
-            " constraint groups, constraint metrics, and the release constraint"
-            " metrics Table and TSVs), but not to the annotated context, preprocessed,"
-            " gene quality metrics, mutation rate, or release mutation rate outputs."
+            " --create-training-set onward (training set, models, rr Table, expected"
+            " counts, constraint groups, constraint metrics, and the release"
+            " constraint metrics Table and TSVs), but not to the annotated context,"
+            " preprocessed, gene quality metrics, mutation rate, rr model, or release"
+            " mutation rate outputs."
         ),
         type=str,
         default=None,
@@ -340,6 +407,32 @@ if __name__ == "__main__":
         help=(
             "Same as --test in this script; prepare_data.py --test-gene-list applies"
             " the six-gene filter."
+        ),
+        action="store_true",
+    )
+    parser.add_argument(
+        "--apply-regional-rr",
+        help=(
+            "Use the regional mutation rate (rr). --aggregate-per-variant-expected"
+            " multiplies each variant's expected counts by the rr of its 1kb window"
+            " and context, from the Table expected_counts.py --compute-rr writes with"
+            " the same --version, --test, --directory-post-fix, and --path-post-fix."
+            " The Tables from that step through --compute-constraint-metrics get an rr"
+            " path post-fix, so they sit beside the ones without rr; the release Table"
+            " and TSVs keep their standard names. Pass it to every step of an rr run."
+            " Can't be combined with --use-aggregated-expected."
+        ),
+        action="store_true",
+    )
+    parser.add_argument(
+        "--gnocchi-rr",
+        help=(
+            "With --apply-regional-rr, apply the rr of an expected_models.py"
+            " --gnocchi-rr run (its rr Table has a gnocchi path post-fix,"
+            " RR_GNOCCHI_POST_FIX). The Tables from --aggregate-per-variant-expected"
+            " on, the release Table and TSVs included, get an rr_gnocchi path"
+            " post-fix in place of rr, so they sit beside the default rr run's and"
+            " never replace the release."
         ),
         action="store_true",
     )
