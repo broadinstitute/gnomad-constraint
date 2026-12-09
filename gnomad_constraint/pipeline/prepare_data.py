@@ -41,6 +41,7 @@ from gnomad_constraint.utils.constraint import (
 )
 from gnomad_constraint.utils.import_data import (
     DNM_COHORT_FORMATS,
+    annotate_genomic_feature_summary,
     check_unique_windows,
     combine_dnm_cohorts,
     format_genomic_features,
@@ -144,10 +145,12 @@ def main(args: argparse.Namespace) -> None:
                 res.dnm_ht.path, overwrite=overwrite
             )
             # The DNM Table is small and checkpointed, so this is cheap. A cohort with
-            # few sites here, e.g. one whose liftover failed, stands out.
+            # few or no sites here, e.g. one whose liftover failed, stands out. The
+            # counter only has the cohorts it saw, so the others are filled in as 0.
+            counts = ht.aggregate(hl.agg.explode(hl.agg.counter, ht.cohorts))
             logger.info(
                 "DNM variants per cohort, before the join to the context Table: %s",
-                ht.aggregate(hl.agg.explode(hl.agg.counter, ht.cohorts)),
+                {cohort: counts.get(cohort, 0) for cohort in cohort_paths},
             )
             logger.info("Done importing the DNMs.")
 
@@ -165,6 +168,7 @@ def main(args: argparse.Namespace) -> None:
             ht = ht.checkpoint(new_temp_file("genomic_features", "ht"))
             # Check before writing, so a bad matrix never replaces a good Table.
             check_unique_windows(ht)
+            ht = annotate_genomic_feature_summary(ht)
             ht.write(res.genomic_features_ht.path, overwrite=overwrite)
             logger.info("Done importing the regional genomic feature matrix.")
 
@@ -313,11 +317,12 @@ if __name__ == "__main__":
         "--path-post-fix",
         help=(
             "Post-fix to append to output file names. Applies to the outputs from"
-            " --create-training-set onward (training set, models, expected counts,"
-            " constraint groups, constraint metrics, and the release constraint"
-            " metrics Table and TSVs), but not to the annotated context, preprocessed,"
-            " gene quality metrics, mutation rate, or release mutation rate outputs."
-            " None of this script's outputs take it; here it only names the log."
+            " --create-training-set onward (training set, models, rr Table, expected"
+            " counts, constraint groups, constraint metrics, and the release"
+            " constraint metrics Table and TSVs), but not to the annotated context,"
+            " preprocessed, gene quality metrics, mutation rate, rr model, or release"
+            " mutation rate outputs. None of this script's outputs take it; here it"
+            " only names the log."
         ),
         type=str,
         default=None,

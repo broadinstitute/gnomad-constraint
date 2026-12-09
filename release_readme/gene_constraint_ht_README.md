@@ -39,6 +39,24 @@ Parameters used when applying the models to compute expected variant counts.
 - `apply_models_params.log10_coverage`: Boolean indicating whether log10 transformation was applied to coverage values in the coverage correction model
 - `apply_models_params.exome_coverage_metric`: Exome coverage measure the coverage cutoffs and models use (`AN_percent`: allele number as a percent of the total possible)
 
+### `regional_rr_params`
+
+Present only when the expected variant counts were multiplied by a regional mutation rate (rr): a per-1kb-window, per-trinucleotide-context factor modeled from synonymous de novo mutations and regional genomic features.
+
+- `regional_rr_params.ridge_penalty`: Ridge penalty of the rr logistic models, on the summed log loss of each context's training sites (0 for none)
+- `regional_rr_params.feature_selection`: How each context's model features were chosen: `all` (every feature, shrunk by the ridge penalty), or Gnocchi's univariate screen, with `bonferroni` (its Bonferroni cutoff) or a p-value cutoff
+- `regional_rr_params.normalized`: Whether rr was normalized per context, as described in `normalization_factors`; Gnocchi's rr was not
+- `regional_rr_params.normalization_factors`: Dictionary mapping each trinucleotide context to the factor rr was divided by, so that rr averages 1, weighted by the adj expected count, over the exome synonymous Ensembl MANE Select sites with an rr in that context; empty when rr wasn't normalized
+- `regional_rr_params.no_model_contexts`: Contexts with no rr model, which got an rr of 1 (no regional adjustment): with Gnocchi's feature selection, those with no feature selected, and any context with too few usable sites (one label, or no varying feature); contexts whose fit didn't converge are in `non_converged_contexts`
+- `regional_rr_params.non_converged_contexts`: Contexts whose rr model didn't converge, which got an rr of 1 (no regional adjustment)
+- `regional_rr_params.training_sites`: How the rr training sites were chosen
+- `regional_rr_params.training_sites.background_fraction`: Fraction of the non-mutated synonymous sites sampled as the background
+- `regional_rr_params.training_sites.background_seed`: Seed of that sample
+- `regional_rr_params.training_sites.qc_flagged_gene_filter`: Whether sites in genes with a QC gene flag were left out
+- `regional_rr_params.training_sites.gene_flags_version`: Version of the constraint metrics release the gene flags came from (missing without the filter)
+- `regional_rr_params.training_sites.exome_coverage_metric`, `regional_rr_params.training_sites.high_cov_cutoff`, `regional_rr_params.training_sites.upper_cov_cutoff`: The exome coverage range of the training sites, the same as for the plateau models
+- `regional_rr_params.training_sites.dnm_cohorts`: Each de novo mutation cohort rr was trained on, and the file it was imported from (missing if the DNM import didn't record them)
+
 ### `downsamplings`
 
 Struct mapping each genetic ancestry group to an array of downsampling levels (as integers) corresponding to the indices in `gen_anc_obs` and `gen_anc_exp` arrays in the row fields.
