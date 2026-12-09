@@ -42,15 +42,19 @@ from gnomad_constraint.pipeline.expected_models import (
 from gnomad_constraint.pipeline.prepare_data import check_gerp_cutoffs_step
 from gnomad_constraint.resources.constants import (
     CURRENT_VERSION,
+    GENOMIC_FEATURE_COLUMNS,
     RR_BACKGROUND_FRACTION,
     RR_BACKGROUND_SEED,
     RR_CONTEXT_FEATURES,
     RR_FEATURE_SELECTION_ALL,
     RR_GENE_FLAGS_VERSION,
-    RR_GNOCCHI_POST_FIX,
     RR_RIDGE_PENALTIES,
     RR_RIDGE_PENALTY,
     RR_TRAINING_N_PARTITIONS,
+)
+from gnomad_constraint.utils.import_data import (
+    annotate_genomic_feature_summary,
+    format_genomic_features,
 )
 
 
@@ -191,6 +195,41 @@ class TestCheckRrSiteFeaturesHt:
             check_rr_site_features_ht(site_ht, hl.utils.range_table(6), dnm_ht)
         with pytest.raises(ValueError, match="doesn't record"):
             check_rr_site_features_ht(hl.utils.range_table(3), features_ht, dnm_ht)
+
+    def test_site_features_of_other_genomic_feature_values(self) -> None:
+        """
+        Test that site features made from other feature values in as many windows are rejected.
+
+        Regression test: the genomic features import wrote no globals, so the site
+        features' record of it was an empty struct and a row count, and a corrected
+        matrix with the same windows passed. The import now records a summary of its
+        windows and values (``annotate_genomic_feature_summary``).
+        """
+
+        def features_ht(value: float) -> hl.Table:
+            ht = hl.Table.parallelize(
+                [
+                    {"element_id": e, **dict.fromkeys(GENOMIC_FEATURE_COLUMNS, value)}
+                    for e in ["chr1-0-1000", "chr1-1000-2000"]
+                ],
+                hl.tstruct(
+                    element_id=hl.tstr,
+                    **dict.fromkeys(GENOMIC_FEATURE_COLUMNS, hl.tfloat64),
+                ),
+            )
+            return annotate_genomic_feature_summary(format_genomic_features(ht))
+
+        imported_ht = features_ht(1.0)
+        dnm_ht = hl.utils.range_table(4)
+        site_ht = hl.utils.range_table(3).annotate_globals(
+            rr_genomic_features_globals=imported_ht.index_globals(),
+            rr_genomic_features_row_count=imported_ht.count(),
+            rr_dnm_globals=dnm_ht.index_globals(),
+            rr_dnm_row_count=dnm_ht.count(),
+        )
+        check_rr_site_features_ht(site_ht, features_ht(1.0), dnm_ht)
+        with pytest.raises(ValueError, match="other feature_summary globals"):
+            check_rr_site_features_ht(site_ht, features_ht(2.0), dnm_ht)
 
     @pytest.mark.parametrize("change", ["rows", "cohorts"])
     def test_site_features_of_other_dnms(self, change: str) -> None:
@@ -703,13 +742,13 @@ class TestScriptResources:
             (
                 "expected_models",
                 ["--gnocchi-rr"],
-                {"rr_feature_screen": True, "rr_post_fix": RR_GNOCCHI_POST_FIX},
+                {"rr_feature_screen": True, "gnocchi_rr": True},
             ),
-            ("expected_counts", ["--gnocchi-rr"], {"rr_post_fix": RR_GNOCCHI_POST_FIX}),
+            ("expected_counts", ["--gnocchi-rr"], {"gnocchi_rr": True}),
             (
                 "constraint_metrics",
                 ["--apply-regional-rr", "--gnocchi-rr"],
-                {"apply_regional_rr": True, "rr_post_fix": RR_GNOCCHI_POST_FIX},
+                {"apply_regional_rr": True, "gnocchi_rr": True},
             ),
         ],
     )
@@ -755,9 +794,57 @@ class TestScriptResources:
             "use_aggregated_expected": False,
             "apply_regional_rr": False,
             "rr_feature_screen": False,
-            "rr_post_fix": None,
+            "gnocchi_rr": False,
             **expected,
         }
+
+    def test_import_genomic_features_records_summary(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """
+        Test that ``prepare_data.py --import-genomic-features`` writes the feature summary.
+
+        Regression test: the import wrote no globals, so the rr steps' record of the
+        genomic features was an empty struct and a row count, and re-imported
+        features with other values in as many windows passed their checks.
+        """
+        imported = hl.Table.parallelize(
+            [
+                {
+                    "element_id": "chr1-0-1000",
+                    **dict.fromkeys(GENOMIC_FEATURE_COLUMNS, 2.0),
+                },
+            ],
+            hl.tstruct(
+                element_id=hl.tstr,
+                **dict.fromkeys(GENOMIC_FEATURE_COLUMNS, hl.tfloat64),
+            ),
+        )
+        resources = mock.MagicMock()
+        res = resources.import_genomic_features
+        res.genomic_features_ht.path = "gs://bucket/features.ht"
+        monkeypatch.setattr(
+            constraint_res, "get_constraint_resources", lambda *a, **k: resources
+        )
+        monkeypatch.setattr(hl, "import_table", lambda *a, **k: imported)
+        monkeypatch.setattr(hl.Table, "checkpoint", lambda ht, *a, **k: ht)
+        written = []
+
+        def write(ht: hl.Table, path: str, overwrite: bool = False) -> None:
+            written.append((path, hl.eval(ht.globals)))
+            raise _StopRun
+
+        monkeypatch.setattr(hl.Table, "write", write)
+        _run_script(monkeypatch, "prepare_data", ["--import-genomic-features"])
+
+        expected = hl.eval(
+            annotate_genomic_feature_summary(
+                format_genomic_features(imported)
+            ).feature_summary
+        )
+        assert written == [
+            ("gs://bucket/features.ht", hl.Struct(feature_summary=expected))
+        ]
 
     @pytest.mark.parametrize("skip_coverage_model", [False, True])
     def test_preprocess_data_skip_coverage_model(
@@ -791,9 +878,12 @@ class TestScriptResources:
 
         assert calls[0]["skip_coverage_model"] == skip_coverage_model
 
-    @pytest.mark.parametrize("apply_regional_rr", [False, True])
+    @pytest.mark.parametrize(
+        "rr_flags",
+        [[], ["--apply-regional-rr"], ["--apply-regional-rr", "--gnocchi-rr"]],
+    )
     def test_aggregate_per_variant_expected_rr(
-        self, monkeypatch: pytest.MonkeyPatch, apply_regional_rr: bool
+        self, monkeypatch: pytest.MonkeyPatch, rr_flags: List[str]
     ) -> None:
         """
         Test that ``--aggregate-per-variant-expected`` checks and applies rr with the flag.
@@ -802,8 +892,10 @@ class TestScriptResources:
         with the check removed and the rr Table no longer passed to
         ``aggregate_per_variant_expected_ht``, which would write unscaled counts.
         Also guards against applying rr computed from models that ``--train-rr-models``
-        has since replaced: the rr Table's record of its models is checked too.
+        has since replaced: the rr Table's record of its models is checked too, and
+        with ``--gnocchi-rr`` the error names the command that writes the Gnocchi rr.
         """
+        apply_regional_rr = bool(rr_flags)
         parse_args = argparse.ArgumentParser.parse_args
         parsers = []
 
@@ -813,10 +905,7 @@ class TestScriptResources:
 
         monkeypatch.setattr(argparse.ArgumentParser, "parse_args", get_parser)
         _run_script(monkeypatch, "constraint_metrics", [])
-        flags = ["--aggregate-per-variant-expected"]
-        if apply_regional_rr:
-            flags.append("--apply-regional-rr")
-        args = parse_args(parsers[0], flags)
+        args = parse_args(parsers[0], ["--aggregate-per-variant-expected", *rr_flags])
 
         resources = mock.MagicMock()
         checks = []
@@ -854,7 +943,7 @@ class TestScriptResources:
                     rr_ht,
                     res.rr_models_ht.ht.return_value,
                     "rr_models",
-                    "expected_counts.py --compute-rr",
+                    " ".join(["expected_counts.py --compute-rr", *rr_flags[1:]]),
                 )
             ]
             if apply_regional_rr

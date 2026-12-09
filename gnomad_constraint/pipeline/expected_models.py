@@ -49,7 +49,6 @@ from gnomad_constraint.resources.constants import (
     RR_CONTEXT_FEATURES,
     RR_FEATURE_SELECTION_ALL,
     RR_GENE_FLAGS_VERSION,
-    RR_GNOCCHI_POST_FIX,
     RR_RIDGE_PENALTIES,
     RR_RIDGE_PENALTY,
     RR_TRAINING_N_PARTITIONS,
@@ -210,8 +209,13 @@ def check_rr_site_features_ht(
 
     ``--create-rr-site-features`` records the globals and row counts of the genomic
     features and the DNMs (:func:`check_rr_input_record`), so either re-imported since
-    (for example genomic features with windows added, or DNMs from other cohorts),
-    without rerunning the rr steps, is caught.
+    without rerunning the rr steps is caught, within limits. The genomic features
+    record a summary of their windows and values (``feature_summary``), so features
+    with windows added or with other values in the same windows are caught. The DNMs
+    record only which cohorts they came from and each one's file (``dnm_cohorts``, if
+    the import records it), so DNMs from other cohorts or files, or with another
+    number of variants, are caught, but DNMs re-imported from the same files with as
+    many variants (for example after a fix to a cohort's formatting) aren't.
 
     :param site_ht: rr site features Table, with ``rr_genomic_features_globals``,
         ``rr_genomic_features_row_count``, ``rr_dnm_globals``, and
@@ -280,7 +284,7 @@ def main(args: argparse.Namespace) -> None:
         directory_post_fix,
         path_post_fix,
         rr_feature_screen=rr_feature_selection != RR_FEATURE_SELECTION_ALL,
-        rr_post_fix=RR_GNOCCHI_POST_FIX if args.gnocchi_rr else None,
+        gnocchi_rr=args.gnocchi_rr,
     )
 
     try:

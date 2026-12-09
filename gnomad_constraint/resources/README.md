@@ -789,6 +789,16 @@ The published Gnocchi 1kb regional genomic feature matrix
 - **Resource fn:** [`get_genomic_features_ht`](resource_utils.py)
 - **Key:** `interval`
 
+### Globals
+- `feature_summary: struct` — a summary of the windows and values, from
+  [`annotate_genomic_feature_summary`](../utils/import_data.py), so the rr steps'
+  record of this Table (§16) changes when it is re-imported with other values or
+  windows, not only with another number of windows:
+  - `window_start_sum: int64` — the sum of the windows' start positions
+    (`global_position`).
+  - `{feature}_{scale}: struct{sum: float64, n_defined: int64}` — for each feature,
+    the sum and number of its defined values.
+
 ### Rows
 - `interval: interval<locus<GRCh38>>` — the BED window in `element_id` in 1-based
   positions, `[start + 1, end]`. (The Gnocchi rr Tables used `[start, end)`, 1bp
@@ -842,10 +852,15 @@ variant is one row, however many DNMs were reported there.
   the globals and row count of the genomic features (§15) the sites were
   annotated from. `--create-rr-training-set` and `--compute-rr` stop with an error
   if the genomic features differ, since they were then re-imported after the site
-  features.
+  features. The globals include the features' `feature_summary`, so other values
+  or windows are caught even with as many windows.
 - `rr_dnm_globals: struct`, `rr_dnm_row_count: int32` — the same for the DNM Table
-  (§14) the DNM sites came from, so DNMs re-imported after the site features (for
-  example from other cohorts) stop those steps too.
+  (§14) the DNM sites came from, so DNMs re-imported after the site features stop
+  those steps too if they have another number of variants, or come from other
+  cohorts or files (the DNM Table's `dnm_cohorts` global, if it records one). DNMs
+  re-imported from the same files with as many variants (for example after a fix
+  to a cohort's formatting) aren't caught; rerun `--create-rr-site-features` after
+  re-importing them.
 
 ### Rows
 - `locus: locus<GRCh38>` — key.

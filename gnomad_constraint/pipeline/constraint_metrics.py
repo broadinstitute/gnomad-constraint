@@ -25,7 +25,6 @@ from gnomad_constraint.pipeline.expected_models import check_rr_input_record
 from gnomad_constraint.resources.constants import (
     CURRENT_VERSION,
     RELEASE_KEY_ORDER,
-    RR_GNOCCHI_POST_FIX,
     VERSIONS,
 )
 from gnomad_constraint.utils.constraint import (
@@ -185,7 +184,7 @@ def main(args: argparse.Namespace) -> None:
         skip_pre_rank_metrics=args.skip_pre_rank_metrics,
         use_aggregated_expected=args.use_aggregated_expected,
         apply_regional_rr=args.apply_regional_rr,
-        rr_post_fix=RR_GNOCCHI_POST_FIX if args.gnocchi_rr else None,
+        gnocchi_rr=args.gnocchi_rr,
     )
 
     try:
@@ -211,7 +210,8 @@ def main(args: argparse.Namespace) -> None:
                     regional_rr_ht,
                     res.rr_models_ht.ht(),
                     "rr_models",
-                    "expected_counts.py --compute-rr",
+                    "expected_counts.py --compute-rr"
+                    + (" --gnocchi-rr" if args.gnocchi_rr else ""),
                 )
             ht = aggregate_per_variant_expected_ht(ht, regional_rr_ht=regional_rr_ht)
             ht.write(res.apply_ht.path, overwrite=overwrite)

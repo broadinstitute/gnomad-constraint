@@ -553,7 +553,7 @@ class TestGetConstraintResources:
 
     @staticmethod
     def _get_resources(
-        skip_pre_rank_metrics: bool = False,
+        skip_pre_rank_metrics: bool = False, **kwargs: Any
     ) -> PipelineResourceCollection:
         """Return the constraint pipeline resources for a test run of v4.1.1."""
         return get_constraint_resources(
@@ -561,6 +561,7 @@ class TestGetConstraintResources:
             overwrite=False,
             test=True,
             skip_pre_rank_metrics=skip_pre_rank_metrics,
+            **kwargs,
         )
 
     @pytest.fixture
@@ -591,8 +592,16 @@ class TestGetConstraintResources:
         }
 
     @pytest.mark.parametrize("skip_pre_rank_metrics", [False, True])
+    @pytest.mark.parametrize(
+        "rr_kwargs",
+        [
+            {},
+            {"apply_regional_rr": True},
+            {"apply_regional_rr": True, "gnocchi_rr": True},
+        ],
+    )
     def test_steps_are_named_by_script_and_flag(
-        self, skip_pre_rank_metrics: bool
+        self, skip_pre_rank_metrics: bool, rr_kwargs: Dict[str, bool]
     ) -> None:
         """
         Test that every step is named by a script and flags that script takes.
@@ -605,11 +614,14 @@ class TestGetConstraintResources:
         pipeline was split into four scripts, the names had only the flag, so
         ``expected_models.py --calculate-mutation-rate`` without a preprocessed Table
         said to add ``--preprocess-data``, which ``expected_models.py`` doesn't take.
+        With ``--gnocchi-rr``, the steps that write its own rr Tables were named as in
+        the default run, so a missing Gnocchi rr Table said to run the command that
+        writes the default one.
         The gnomAD inputs, the published files the rr imports read, and the
         constraint metrics Table the rr site features take gene flags from aren't
         created by the pipeline, so they are exempt.
         """
-        resources = self._get_resources(skip_pre_rank_metrics)
+        resources = self._get_resources(skip_pre_rank_metrics, **rr_kwargs)
         names = {
             name
             for step in resources.pipeline_steps.values()
@@ -633,6 +645,20 @@ class TestGetConstraintResources:
             assert list(resources.compute_constraint_metrics.input_resources) == [
                 "constraint_metrics.py --compute-constraint-metrics"
             ]
+        gnocchi_steps = {
+            "expected_models.py --create-rr-training-set --gnocchi-rr",
+            "expected_models.py --tune-rr-penalty --gnocchi-rr",
+            "expected_models.py --train-rr-models --gnocchi-rr",
+            "expected_counts.py --compute-rr --gnocchi-rr",
+        }
+        if rr_kwargs.get("gnocchi_rr"):
+            assert gnocchi_steps <= names
+            assert {
+                "expected_models.py --train-rr-models --gnocchi-rr",
+                "expected_counts.py --compute-rr --gnocchi-rr",
+            } <= set(resources.aggregate_per_variant_expected.input_resources)
+        else:
+            assert gnocchi_steps.isdisjoint(names)
 
     def test_test_run_writes_only_under_the_test_root(
         self, resources: PipelineResourceCollection
@@ -730,13 +756,13 @@ class TestGetConstraintResources:
     @pytest.mark.parametrize("test", [False, True])
     @pytest.mark.parametrize("directory_post_fix", [None, "d"])
     @pytest.mark.parametrize("path_post_fix", [None, "p"])
-    @pytest.mark.parametrize("rr_post_fix", [None, "gnocchi"])
+    @pytest.mark.parametrize("gnocchi_rr", [False, True])
     def test_regional_rr_input_path(
         self,
         test: bool,
         directory_post_fix: str,
         path_post_fix: str,
-        rr_post_fix: Optional[str],
+        gnocchi_rr: bool,
     ) -> None:
         """
         Test that --apply-regional-rr reads the rr Table and models of the run.
@@ -756,13 +782,13 @@ class TestGetConstraintResources:
             version="4.1.1",
             overwrite=False,
             apply_regional_rr=True,
-            rr_post_fix=rr_post_fix,
+            gnocchi_rr=gnocchi_rr,
             **kwargs,
         )
         step = resources.aggregate_per_variant_expected
         assert step.regional_rr_ht.path == resources.compute_rr.regional_rr_ht.path
         assert step.rr_models_ht.path == resources.train_rr_models.rr_models_ht.path
-        if rr_post_fix is None:
+        if not gnocchi_rr:
             assert (
                 step.regional_rr_ht.path
                 == get_regional_rr_ht(version="4.1.1", **kwargs).path
@@ -854,7 +880,7 @@ class TestGetConstraintResources:
         Test that an rr run's own post-fix (--gnocchi-rr) gives it its own outputs.
 
         With ``--apply-regional-rr``, the outputs from the aggregate step on get
-        ``rr_{rr_post_fix}`` in place of ``rr``, so they sit beside the default rr
+        ``rr_gnocchi`` in place of ``rr``, so they sit beside the default rr
         run's. Unlike the default rr run, its release Table and TSVs get it too, so
         it never replaces the release.
         """
@@ -866,7 +892,7 @@ class TestGetConstraintResources:
             "apply_regional_rr": True,
         }
         default = get_constraint_resources(**kwargs).pipeline_steps
-        gnocchi = get_constraint_resources(**kwargs, rr_post_fix="gnocchi")
+        gnocchi = get_constraint_resources(**kwargs, gnocchi_rr=True)
         gnocchi = gnocchi.pipeline_steps
 
         def paths(step: Any) -> List[str]:
@@ -887,11 +913,11 @@ class TestGetConstraintResources:
             ({"path_post_fix": "p"}, ".p"),
             ({"apply_regional_rr": True}, ""),
             ({"apply_regional_rr": True, "path_post_fix": "p"}, ".p"),
-            ({"apply_regional_rr": True, "rr_post_fix": "gnocchi"}, ".rr_gnocchi"),
+            ({"apply_regional_rr": True, "gnocchi_rr": True}, ".rr_gnocchi"),
             (
                 {
                     "apply_regional_rr": True,
-                    "rr_post_fix": "gnocchi",
+                    "gnocchi_rr": True,
                     "path_post_fix": "p",
                 },
                 ".p.rr_gnocchi",
@@ -1182,7 +1208,7 @@ class TestGetConstraintResourcesRrSteps:
             **kwargs,
         }
         default = get_constraint_resources(**params)
-        resources = get_constraint_resources(**params, rr_post_fix="gnocchi")
+        resources = get_constraint_resources(**params, gnocchi_rr=True)
         training = get_rr_training_ht(path_post_fix="gnocchi", **kwargs).path
         tuning = get_rr_penalty_tuning_ht(path_post_fix="gnocchi", **kwargs).path
         models = get_rr_models_ht(path_post_fix="gnocchi", **kwargs).path

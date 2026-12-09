@@ -31,11 +31,7 @@ from gnomad_constraint.pipeline.expected_models import (
     check_rr_training_ht,
     check_skip_coverage_model,
 )
-from gnomad_constraint.resources.constants import (
-    CURRENT_VERSION,
-    RR_GNOCCHI_POST_FIX,
-    VERSIONS,
-)
+from gnomad_constraint.resources.constants import CURRENT_VERSION, VERSIONS
 from gnomad_constraint.utils.constraint import (
     create_aggregated_expected_ht,
     create_per_variant_expected_ht,
@@ -181,7 +177,7 @@ def main(args: argparse.Namespace) -> None:
         models,
         directory_post_fix,
         path_post_fix,
-        rr_post_fix=RR_GNOCCHI_POST_FIX if args.gnocchi_rr else None,
+        gnocchi_rr=args.gnocchi_rr,
     )
 
     try:

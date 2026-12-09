@@ -27,6 +27,7 @@ from gnomad_constraint.resources.constants import (
     GENCODE_VERSION_MAP,
     MODEL_TYPES,
     RR_GENE_FLAGS_VERSION,
+    RR_GNOCCHI_POST_FIX,
     SITES_VERSION_MAP,
     VEP_ANNOTATION,
     VEP_VERSION_MAP,
@@ -702,7 +703,7 @@ def get_constraint_resources(
     use_aggregated_expected: bool = False,
     apply_regional_rr: bool = False,
     rr_feature_screen: bool = False,
-    rr_post_fix: Optional[str] = None,
+    gnocchi_rr: bool = False,
 ) -> PipelineResourceCollection:
     """
     Get PipelineResourceCollection for all resources needed in the constraint pipeline.
@@ -730,14 +731,15 @@ def get_constraint_resources(
     :param rr_feature_screen: Whether ``--create-rr-training-set`` selects the rr
         model features from the ``--screen-rr-features`` output, which then becomes one
         of its inputs. Default is False.
-    :param rr_post_fix: Post-fix of an rr run's own Tables, such as
-        ``RR_GNOCCHI_POST_FIX`` for ``--gnocchi-rr``: it is added to the paths of the
-        rr training set, penalty tuning, models, and rr Table (after the path
-        post-fix), and with ``apply_regional_rr``, the outputs from
-        ``--aggregate-per-variant-expected`` on, the release Table and TSVs
-        included, get ``rr_{rr_post_fix}`` in place of ``rr``, so such a run never
-        replaces the release. The site features and feature screen don't take it.
-        Default is None.
+    :param gnocchi_rr: Whether this is a ``--gnocchi-rr`` run. ``RR_GNOCCHI_POST_FIX``
+        is then added to the paths of the rr training set, penalty tuning, models,
+        and rr Table (after the path post-fix), and with ``apply_regional_rr``, the
+        outputs from ``--aggregate-per-variant-expected`` on, the release Table and
+        TSVs included, get ``rr_{RR_GNOCCHI_POST_FIX}`` in place of ``rr``, so such a
+        run never replaces the release. The steps that write those four rr Tables
+        are named with ``--gnocchi-rr``, so a missing-input error names the command
+        that writes the Gnocchi Table. The site features and feature screen don't
+        take it. Default is False.
     :return: PipelineResourceCollection containing resources for all steps of the
         constraint pipeline.
     """
@@ -770,6 +772,9 @@ def get_constraint_resources(
         "test": test,
         "directory_post_fix": directory_post_fix,
     }
+
+    rr_post_fix = RR_GNOCCHI_POST_FIX if gnocchi_rr else None
+    gnocchi_flag = " --gnocchi-rr" if gnocchi_rr else ""
 
     # With rr, the outputs from --aggregate-per-variant-expected through
     # --compute-constraint-metrics get an "rr" path post-fix, so they sit beside the
@@ -896,7 +901,7 @@ def get_constraint_resources(
         pipeline_input_steps=[create_rr_site_features],
     )
     create_rr_training_set = PipelineStepResourceCollection(
-        "expected_models.py --create-rr-training-set",
+        f"expected_models.py --create-rr-training-set{gnocchi_flag}",
         output_resources={"rr_training_ht": get_rr_training_ht(**rr_model_params)},
         # The genomic features and DNMs are read only to check the site features are
         # of them.
@@ -908,7 +913,7 @@ def get_constraint_resources(
         + ([screen_rr_features] if rr_feature_screen else []),
     )
     tune_rr_penalty = PipelineStepResourceCollection(
-        "expected_models.py --tune-rr-penalty",
+        f"expected_models.py --tune-rr-penalty{gnocchi_flag}",
         output_resources={
             "rr_penalty_tuning_ht": get_rr_penalty_tuning_ht(**rr_model_params)
         },
@@ -916,7 +921,7 @@ def get_constraint_resources(
         pipeline_input_steps=[create_rr_site_features, create_rr_training_set],
     )
     train_rr_models = PipelineStepResourceCollection(
-        "expected_models.py --train-rr-models",
+        f"expected_models.py --train-rr-models{gnocchi_flag}",
         output_resources={"rr_models_ht": get_rr_models_ht(**rr_model_params)},
         pipeline_input_steps=[
             create_rr_site_features,
@@ -925,7 +930,7 @@ def get_constraint_resources(
         ],
     )
     compute_rr = PipelineStepResourceCollection(
-        "expected_counts.py --compute-rr",
+        f"expected_counts.py --compute-rr{gnocchi_flag}",
         output_resources={"regional_rr_ht": get_regional_rr_ht(**rr_params)},
         # The DNMs, site features, and training set are read only to check the
         # models are of them.
@@ -949,10 +954,10 @@ def get_constraint_resources(
         # The rr models are read only to check rr was computed from them.
         add_input_resources=(
             {
-                "expected_counts.py --compute-rr": {
+                f"expected_counts.py --compute-rr{gnocchi_flag}": {
                     "regional_rr_ht": get_regional_rr_ht(**rr_params)
                 },
-                "expected_models.py --train-rr-models": {
+                f"expected_models.py --train-rr-models{gnocchi_flag}": {
                     "rr_models_ht": get_rr_models_ht(**rr_model_params)
                 },
             }
