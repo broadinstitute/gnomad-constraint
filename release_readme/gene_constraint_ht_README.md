@@ -55,7 +55,7 @@ Present only when the expected variant counts were multiplied by a regional muta
 - `regional_rr_params.training_sites.qc_flagged_gene_filter`: Whether sites in genes with a QC gene flag were left out
 - `regional_rr_params.training_sites.gene_flags_version`: Version of the constraint metrics release the gene flags came from (missing without the filter)
 - `regional_rr_params.training_sites.exome_coverage_metric`, `regional_rr_params.training_sites.high_cov_cutoff`, `regional_rr_params.training_sites.upper_cov_cutoff`: The exome coverage range of the training sites, the same as for the plateau models
-- `regional_rr_params.training_sites.dnm_cohorts`: Each de novo mutation cohort rr was trained on, and the file it was imported from (missing if the DNM import didn't record them)
+- `regional_rr_params.training_sites.dnm_cohorts`: Each de novo mutation cohort rr was trained on, and the file it was imported from
 
 ### `downsamplings`
 

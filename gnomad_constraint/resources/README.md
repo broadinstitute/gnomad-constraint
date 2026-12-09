@@ -750,8 +750,7 @@ the `--import-dnms` and `--import-genomic-features` steps of
 [prepare_data.py](../pipeline/prepare_data.py) (§14-15), the rr model steps of
 [expected_models.py](../pipeline/expected_models.py) (§16-19, and the optional
 feature screen, §21), and `--compute-rr` in
-[expected_counts.py](../pipeline/expected_counts.py) (§20). Only the two imports
-(§14-15) have no globals.
+[expected_counts.py](../pipeline/expected_counts.py) (§20).
 
 The genomic feature columns are named `{feature}_{scale}` for the 13 features in
 `GENOMIC_FEATURES` (`dist2telo, dist2cent, GC_content, LCR, SINE, LINE,
@@ -763,18 +762,36 @@ cDNM_paternal_05M, CpG_island`) at the 4 flanking scales in
 
 ## 14. `imported_data/dnm.ht`
 
-De novo mutation (DNM) sites from the Satterstrom 2026 ASD and DDD files
-([`get_dnm_paths`](resource_utils.py)), produced by `--import-dnms` /
-[`format_dnm_ht`](../utils/import_data.py). Each variant has one row, however many
-files or individuals report it. Indels and alleles that don't match the reference
-are kept; they are removed when the DNMs are joined to `annotated_context.ht`.
+De novo mutation (DNM) sites from the cohorts in
+[`get_dnm_paths`](resource_utils.py):
+
+- Satterstrom 2026 ASD and DDD (GRCh38), without the ASD calls of MEDIUM
+  `Confidence` and the DDD calls in a low-complexity region (`LCR`).
+
+Produced by `--import-dnms`. Each cohort's file is keyed by GRCh38 variant with its
+own `format_*` function ([`DNM_COHORT_FORMATS`](../utils/import_data.py)), which
+lifts a GRCh37 cohort over with `lift_grch37_dnms`, and the cohorts are combined
+with [`combine_dnm_cohorts`](../utils/import_data.py). Each variant has one row, however
+many cohorts or individuals report it. Indels and alleles that don't match the
+reference are kept; they are removed when the DNMs are joined to
+`annotated_context.ht`. The step stops with an error, before writing, if a cohort
+has no variants ([`check_dnm_cohort_counts`](../utils/import_data.py)).
 
 - **Path:** `gs://gnomad/v{version}/constraint/imported_data/gnomad.v{version}.dnm.ht`
 - **Resource fn:** [`get_dnm_ht`](resource_utils.py)
 - **Key:** `locus`, `alleles`
 
 ### Rows
-- `locus: locus<GRCh38>`, `alleles: array<str>` — key; no other fields.
+- `locus: locus<GRCh38>`, `alleles: array<str>` — key.
+- `cohorts: set<str>` — the cohorts that list the variant (names as in
+  `get_dnm_paths`).
+
+### Globals
+- `dnm_cohorts: dict<str, str>` — each cohort's name and the path it was read
+  from, so the rr steps can record which DNMs they were built from.
+  `--create-rr-site-features` stops with an error if these aren't the cohorts and
+  files in `get_dnm_paths`, so the DNMs have to be re-imported after a cohort is
+  added or its file changes.
 
 ---
 
@@ -846,8 +863,7 @@ variant is one row, however many DNMs were reported there.
     `upper_cov_cutoff: int32` — the coverage range of the sites, from the
     preprocessed Table's globals.
   - `dnm_cohorts: dict<str, str>` — the DNM cohorts the sites came from, and each
-    one's source file, from the DNM Table's `dnm_cohorts` global (§14); missing if
-    the DNM Table doesn't record them.
+    one's source file, from the DNM Table's `dnm_cohorts` global (§14).
 - `rr_genomic_features_globals: struct`, `rr_genomic_features_row_count: int32` —
   the globals and row count of the genomic features (§15) the sites were
   annotated from. `--create-rr-training-set` and `--compute-rr` stop with an error
@@ -857,7 +873,7 @@ variant is one row, however many DNMs were reported there.
 - `rr_dnm_globals: struct`, `rr_dnm_row_count: int32` — the same for the DNM Table
   (§14) the DNM sites came from, so DNMs re-imported after the site features stop
   those steps too if they have another number of variants, or come from other
-  cohorts or files (the DNM Table's `dnm_cohorts` global, if it records one). DNMs
+  cohorts or files (the DNM Table's `dnm_cohorts` global). DNMs
   re-imported from the same files with as many variants (for example after a fix
   to a cohort's formatting) aren't caught; rerun `--create-rr-site-features` after
   re-importing them.

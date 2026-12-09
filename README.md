@@ -120,7 +120,7 @@ testing bucket, and with neither post-fix):
 
 | Flag | Step |
 |---|---|
-| `--import-dnms` | Import the Satterstrom 2026 ASD and DDD DNMs as a Table of DNM sites |
+| `--import-dnms` | Import the published DNM cohorts (`get_dnm_paths`) as a Table of DNM sites, with the cohorts that list each |
 | `--import-genomic-features` | Import the Gnocchi 1kb regional genomic feature matrix (chr1-22, so chrX and chrY get no rr) |
 
 The rr steps then read those Tables, the preprocessed Table, and the

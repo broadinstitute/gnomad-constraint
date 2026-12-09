@@ -566,19 +566,23 @@ def get_syn_adj_r_ht() -> TableResource:
 
 def get_dnm_paths() -> Dict[str, str]:
     """
-    Return the paths of the de novo mutation (DNM) files used to train the rr models.
+    Return the paths of the de novo mutation (DNM) cohorts used to train the rr models.
 
-    These are the Satterstrom 2026 SNV and indel DNMs of an autism (ASD) and a
-    developmental disorder (DDD) cohort, on GRCh38, with a "chrom:pos:ref:alt"
-    ``Variant`` column.
+    The cohorts, and the genome build of their positions:
 
-    :return: Dictionary with the ``asd_dnm_path`` and ``ddd_dnm_path`` paths.
+        - ``satterstrom_2026_asd``, ``satterstrom_2026_ddd``: Satterstrom 2026 autism
+          (ASD) and developmental disorder (DDD) DNMs, GRCh38.
+
+    Each cohort is read and keyed by its entry in
+    :data:`gnomad_constraint.utils.import_data.DNM_COHORT_FORMATS`.
+
+    :return: Dictionary of cohort name to its file path.
     """
-    path = (
-        "gs://regional_missense_constraint/resources/GRCh38/reference_data/"
-        "Satterstrom_2026_{}_dnv_SNV_indel.txt.gz"
-    )
-    return {f"{c.lower()}_dnm_path": path.format(c) for c in ["ASD", "DDD"]}
+    grch38 = "gs://regional_missense_constraint/resources/GRCh38/reference_data"
+    return {
+        "satterstrom_2026_asd": f"{grch38}/Satterstrom_2026_ASD_dnv_SNV_indel.txt.gz",
+        "satterstrom_2026_ddd": f"{grch38}/Satterstrom_2026_DDD_dnv_SNV_indel.txt.gz",
+    }
 
 
 def get_published_genomic_features_path() -> str:

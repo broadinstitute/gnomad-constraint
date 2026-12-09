@@ -4,30 +4,22 @@ Functions to format the external data imported for the regional mutation rate (r
 The data are imported by ``prepare_data.py --import-dnms`` and
 ``--import-genomic-features``:
 
-    - De novo mutations (DNMs) from published trio cohorts.
+    - De novo mutations (DNMs) from published trio cohorts. Each cohort has its own
+      ``format_*`` function, which keys its file's layout by GRCh38 variant, and an
+      entry in ``DNM_COHORT_FORMATS``.
     - The 1kb regional genomic feature matrix from Gnocchi
       (https://github.com/atgu/gnomad_nc_constraint).
 """
 
-from typing import Any, Dict, List
+from typing import Any, Callable, Dict, NamedTuple
 
 import hail as hl
+from gnomad.utils.liftover import default_lift_data
 
 from gnomad_constraint.resources.constants import (
     GENOMIC_FEATURE_COLUMNS,
     GENOMIC_FEATURE_MISSING,
 )
-
-
-def get_dnm_import_args() -> Dict[str, Any]:
-    """
-    Return the ``hl.import_table`` arguments for the published DNM files.
-
-    The files are gzip (not bgzip) compressed CSVs that quote fields with commas.
-
-    :return: Keyword arguments for ``hl.import_table``.
-    """
-    return {"delimiter": ",", "quote": '"', "force": True}
 
 
 def get_genomic_feature_import_args() -> Dict[str, Any]:
@@ -45,26 +37,129 @@ def get_genomic_feature_import_args() -> Dict[str, Any]:
     }
 
 
-def union_dnm_hts(hts: List[hl.Table]) -> hl.Table:
+def lift_grch37_dnms(
+    ht: hl.Table,
+    contig: hl.expr.StringExpression,
+    position: hl.expr.Expression,
+    alleles: hl.expr.ArrayExpression,
+) -> hl.Table:
     """
-    Combine the imported DNM files into one Table of their ``Variant`` fields.
+    Key DNMs given on GRCh37 by their GRCh38 variant.
 
-    :param hts: Imported DNM Tables, each with a ``Variant`` field.
-    :return: Unkeyed Table with the ``Variant`` field of every row of ``hts``.
+    The variants are lifted over with ``default_lift_data``, which drops the sites
+    that fail to lift over.
+
+    :param ht: Imported cohort.
+    :param contig: GRCh37 contig of each DNM, without "chr".
+    :param position: GRCh37 position of each DNM, as an integer or a string.
+    :param alleles: Reference and alternate allele of each DNM.
+    :return: Table keyed by GRCh38 ``locus`` and ``alleles``, with liftover's extra
+        fields (``original_locus`` and others) still on it.
     """
-    return hl.Table.union(*[ht.select("Variant") for ht in hts])
+    return default_lift_data(
+        ht.key_by(
+            locus=hl.locus(contig, hl.int32(position), reference_genome="GRCh37"),
+            alleles=alleles,
+        )
+    )
 
 
-def format_dnm_ht(ht: hl.Table) -> hl.Table:
+def _key_satterstrom_2026_dnms(ht: hl.Table) -> hl.Table:
     """
-    Key imported de novo mutations (DNMs) by variant, with one row per variant.
+    Key Satterstrom 2026 de novo mutations (DNMs) by their GRCh38 variant.
 
-    :param ht: Imported DNMs with a GRCh38 ``Variant`` field ("chrom:pos:ref:alt").
-    :return: Table keyed by ``locus`` and ``alleles`` with no other fields.
+    The files have a "chrom:pos:ref:alt" ``Variant`` on GRCh38. Indels, and alleles
+    that don't match the reference, are kept here, as for every cohort; they are
+    removed when the DNMs are joined to the context Table.
+
+    :param ht: Imported Satterstrom 2026 file.
+    :return: Table keyed by ``locus`` and ``alleles`` (GRCh38) with no other fields.
     """
-    ht = ht.key_by(**hl.parse_variant(ht.Variant, reference_genome="GRCh38"))
+    return ht.key_by(**hl.parse_variant(ht.Variant, reference_genome="GRCh38")).select()
 
-    return ht.select().distinct()
+
+def format_satterstrom_2026_asd_dnms(ht: hl.Table) -> hl.Table:
+    """
+    Key the Satterstrom 2026 ASD de novo mutations (DNMs) by GRCh38 variant.
+
+    Calls of MEDIUM ``Confidence`` are dropped; HIGH and Published (the published
+    calls of the DDD study's autism trios) are kept. No other column filters the
+    calls: ``Role`` (proband or sibling), ``AB`` and ``gnomad_non_neuro_AF`` aren't
+    used.
+
+    :param ht: Imported Satterstrom 2026 ASD file.
+    :return: Table keyed by ``locus`` and ``alleles`` (GRCh38) with no other fields.
+    """
+    return _key_satterstrom_2026_dnms(ht.filter(ht.Confidence != "MEDIUM"))
+
+
+def format_satterstrom_2026_ddd_dnms(ht: hl.Table) -> hl.Table:
+    """
+    Key the Satterstrom 2026 DDD de novo mutations (DNMs) by GRCh38 variant.
+
+    Calls in a low-complexity region (``LCR`` true) are dropped. No other column
+    filters the calls: ``AB`` and ``gnomad_non_neuro_AF`` aren't used.
+
+    :param ht: Imported Satterstrom 2026 DDD file.
+    :return: Table keyed by ``locus`` and ``alleles`` (GRCh38) with no other fields.
+    """
+    return _key_satterstrom_2026_dnms(ht.filter(~hl.bool(ht.LCR)))
+
+
+def combine_dnm_cohorts(
+    cohort_hts: Dict[str, hl.Table], cohort_sources: Dict[str, str]
+) -> hl.Table:
+    """
+    Combine the formatted DNM cohorts into one Table with one row per variant.
+
+    The cohorts and their sources are recorded in the ``dnm_cohorts`` global, so
+    steps built from the Table can record which DNMs they used.
+
+    :param cohort_hts: Dictionary of cohort name to its Table from the cohort's
+        ``format_*`` function in ``DNM_COHORT_FORMATS``.
+    :param cohort_sources: Dictionary of cohort name to the path it was read from,
+        with the same cohorts as ``cohort_hts``.
+    :return: Table keyed by ``locus`` and ``alleles`` with ``cohorts``, the set of
+        cohorts that list the variant, and a ``dnm_cohorts`` global, the
+        ``cohort_sources`` dictionary.
+    """
+    if set(cohort_sources) != set(cohort_hts):
+        raise ValueError(
+            "The DNM cohort sources and Tables name different cohorts:"
+            f" {sorted(cohort_sources)} and {sorted(cohort_hts)}."
+        )
+    ht = hl.Table.union(
+        *[ht.annotate(cohort=cohort) for cohort, ht in cohort_hts.items()]
+    )
+    ht = ht.group_by(*ht.key).aggregate(cohorts=hl.agg.collect_as_set(ht.cohort))
+
+    return ht.select_globals(
+        dnm_cohorts=hl.literal(cohort_sources, hl.tdict(hl.tstr, hl.tstr))
+    )
+
+
+def check_dnm_cohort_counts(ht: hl.Table) -> Dict[str, int]:
+    """
+    Count each DNM cohort's variants, raising an error if a cohort has none.
+
+    A cohort with no variants (for example one whose sites all failed liftover)
+    would still be listed in ``dnm_cohorts``, and so recorded as a cohort rr was
+    trained on. Counting runs the Table's whole plan, so checkpoint it first.
+
+    :param ht: DNM Table from ``combine_dnm_cohorts``.
+    :return: Dictionary of each cohort in ``dnm_cohorts`` to its number of variants.
+    """
+    counts = ht.aggregate(hl.agg.explode(hl.agg.counter, ht.cohorts))
+    # The counter only has the cohorts it saw, so the others are filled in as 0.
+    counts = {cohort: counts.get(cohort, 0) for cohort in hl.eval(ht.dnm_cohorts)}
+    empty = sorted(cohort for cohort, n in counts.items() if not n)
+    if empty:
+        raise ValueError(
+            f"The DNM cohorts {', '.join(empty)} have no variants. Variants per"
+            f" cohort: {counts}."
+        )
+
+    return counts
 
 
 def format_genomic_features(ht: hl.Table) -> hl.Table:
@@ -141,3 +236,33 @@ def check_unique_windows(ht: hl.Table) -> None:
     n_duplicated = ht.count() - ht.distinct().count()
     if n_duplicated:
         raise ValueError(f"{n_duplicated} windows are duplicated!")
+
+
+class DnmCohortFormat(NamedTuple):
+    """How to read and format one DNM cohort's file."""
+
+    format_dnms: Callable[[hl.Table], hl.Table]
+    """Keys the imported file by GRCh38 variant, with no other fields."""
+    import_args: Dict[str, Any]
+    """Keyword arguments for ``hl.import_table`` on the cohort's file."""
+
+
+SATTERSTROM_2026_IMPORT_ARGS = {"delimiter": ",", "quote": '"', "force": True}
+"""
+The Satterstrom 2026 files are CSVs that quote fields with commas. They're block
+gzipped but named .gz, so Hail needs ``force``, which reads each in one partition;
+they're small.
+"""
+
+DNM_COHORT_FORMATS = {
+    "satterstrom_2026_asd": DnmCohortFormat(
+        format_satterstrom_2026_asd_dnms, SATTERSTROM_2026_IMPORT_ARGS
+    ),
+    "satterstrom_2026_ddd": DnmCohortFormat(
+        format_satterstrom_2026_ddd_dnms, SATTERSTROM_2026_IMPORT_ARGS
+    ),
+}
+"""
+Each DNM cohort's format, keyed by the names in
+:func:`~gnomad_constraint.resources.resource_utils.get_dnm_paths`.
+"""

@@ -22,6 +22,7 @@ import gnomad_constraint.pipeline.expected_counts as expected_counts
 import gnomad_constraint.pipeline.expected_models as expected_models
 import gnomad_constraint.resources.resource_utils as constraint_res
 import gnomad_constraint.utils.constraint as constraint_utils
+import gnomad_constraint.utils.import_data as import_data_utils
 from gnomad_constraint.pipeline.constraint_metrics import (
     check_constraint_group_input,
     check_regional_rr_input,
@@ -32,6 +33,7 @@ from gnomad_constraint.pipeline.expected_counts import (
     get_coverage_model,
 )
 from gnomad_constraint.pipeline.expected_models import (
+    check_dnm_cohorts,
     check_gnocchi_rr_args,
     check_rr_input_record,
     check_rr_site_features_ht,
@@ -255,6 +257,41 @@ class TestCheckRrSiteFeaturesHt:
         )
         with pytest.raises(ValueError, match="Rerun --create-rr-site-features"):
             check_rr_site_features_ht(site_ht, features_ht, new_dnm_ht)
+
+
+class TestCheckDnmCohorts:
+    """Test the check_dnm_cohorts function."""
+
+    PATHS = {"asd": "gs://bucket/asd.txt", "ddd": "gs://bucket/ddd.txt"}
+
+    def test_cohorts_as_listed(self) -> None:
+        """Test that a DNM Table of the listed cohorts and files passes."""
+        ht = hl.utils.range_table(1).annotate_globals(dnm_cohorts=self.PATHS)
+        check_dnm_cohorts(ht, self.PATHS)
+
+    @pytest.mark.parametrize(
+        "recorded, match",
+        [
+            (None, "doesn't record"),
+            ({"asd": "gs://bucket/asd.txt"}, r"\(ddd\)"),
+            ({**PATHS, "chd": "gs://bucket/chd.txt"}, r"\(chd\)"),
+            ({**PATHS, "asd": "gs://bucket/asd_v2.txt"}, r"\(asd\)"),
+        ],
+    )
+    def test_other_cohorts(self, recorded: Optional[dict], match: str) -> None:
+        """
+        Test that DNMs imported from other cohorts or files than listed now are rejected.
+
+        Regression test: ``--create-rr-site-features`` used whatever DNM Table was on
+        disk, so a run after a cohort was added (ddd), removed (chd) or given a new
+        file (asd), but before the DNMs were re-imported, trained rr on the old
+        cohorts with no error.
+        """
+        ht = hl.utils.range_table(1)
+        if recorded is not None:
+            ht = ht.annotate_globals(dnm_cohorts=recorded)
+        with pytest.raises(ValueError, match=match):
+            check_dnm_cohorts(ht, self.PATHS)
 
 
 class TestCheckRrTrainingHt:
@@ -682,19 +719,26 @@ def _script_path(script: str) -> str:
     return os.path.join(os.path.dirname(pipeline.__file__), f"{script}.py")
 
 
-def _run_script(monkeypatch: pytest.MonkeyPatch, script: str, flags: List[str]) -> None:
+def _run_script(
+    monkeypatch: pytest.MonkeyPatch, script: str, flags: List[str], stop: bool = True
+) -> None:
     """
-    Run a pipeline script as ``__main__`` until a stand-in raises ``_StopRun``.
+    Run a pipeline script as ``__main__``, until a stand-in raises ``_StopRun``.
 
     :param monkeypatch: pytest monkeypatch fixture.
     :param script: Script name, without ``.py``.
     :param flags: Command line flags.
+    :param stop: Whether a stand-in ends the run by raising ``_StopRun``. If False,
+        the script runs to its end. Default is True.
     :return: None.
     """
     monkeypatch.setattr(hl, "init", lambda *args, **kwargs: None)
     monkeypatch.setattr(hl, "copy_log", lambda *args, **kwargs: None)
     monkeypatch.setattr(sys, "argv", [f"{script}.py"] + flags)
-    with pytest.raises(_StopRun):
+    if stop:
+        with pytest.raises(_StopRun):
+            runpy.run_path(_script_path(script), run_name="__main__")
+    else:
         runpy.run_path(_script_path(script), run_name="__main__")
 
 
@@ -878,6 +922,95 @@ class TestScriptResources:
 
         assert calls[0]["skip_coverage_model"] == skip_coverage_model
 
+    @pytest.mark.parametrize("overwrite", [False, True])
+    @pytest.mark.parametrize("empty", [False, True])
+    def test_import_dnms(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+        overwrite: bool,
+        empty: bool,
+    ) -> None:
+        """
+        Test what ``prepare_data.py --import-dnms`` checks, reads, combines and writes.
+
+        The step's inputs are checked before any cohort is read. Each cohort's file is
+        read from its own input path with its own import arguments and formatted with
+        its own function, and the cohorts are combined with the paths they were read
+        from as their sources. The result is checkpointed to a temporary file and its
+        variants counted per cohort; only if every cohort has variants is it written
+        to the step's output path, with ``--overwrite`` passed on.
+        """
+        paths = {c: f"gs://bucket/{c}.txt" for c in constraint_res.get_dnm_paths()}
+        events = []
+        resources = mock.MagicMock()
+        res = resources.import_dnms
+        res.check_resource_existence.side_effect = lambda: events.append("check")
+        res.dnm_ht.path = "gs://bucket/dnm.ht"
+        for cohort, path in paths.items():
+            setattr(res, cohort, path)
+        monkeypatch.setattr(
+            constraint_res, "get_constraint_resources", lambda *a, **k: resources
+        )
+        reads = {}
+
+        def import_table(path: str, **kwargs: Any) -> str:
+            events.append("read")
+            reads[path] = kwargs
+            return f"read {path}"
+
+        monkeypatch.setattr(hl, "import_table", import_table)
+        formats = {
+            cohort: import_data_utils.DnmCohortFormat(
+                lambda ht, cohort=cohort: (cohort, ht), {"args of": cohort}
+            )
+            for cohort in paths
+        }
+        monkeypatch.setattr(import_data_utils, "DNM_COHORT_FORMATS", formats)
+        combined = []
+        # Every cohort lists one variant, and the first cohort another, unless one is
+        # empty: then only the first cohort lists any.
+        first = next(iter(paths))
+        dnm_ht = hl.Table.parallelize(
+            [{"cohorts": {first}}, {"cohorts": set() if empty else set(paths)}],
+            hl.tstruct(cohorts=hl.tset(hl.tstr)),
+        ).annotate_globals(dnm_cohorts=paths)
+
+        def checkpoint(path: str) -> hl.Table:
+            events.append("checkpoint")
+            return dnm_ht
+
+        monkeypatch.setattr(
+            hl.Table,
+            "write",
+            lambda ht, path, overwrite=False: events.append(("write", path, overwrite)),
+        )
+
+        def combine(
+            cohort_hts: Dict[str, Any], cohort_sources: Dict[str, str]
+        ) -> mock.MagicMock:
+            combined.append((cohort_hts, cohort_sources))
+            return mock.MagicMock(checkpoint=checkpoint)
+
+        monkeypatch.setattr(import_data_utils, "combine_dnm_cohorts", combine)
+        flags = ["--import-dnms"] + (["--overwrite"] if overwrite else [])
+        with caplog.at_level(logging.INFO, logger="prepare_data"):
+            if empty:
+                with pytest.raises(ValueError, match="have no variants"):
+                    _run_script(monkeypatch, "prepare_data", flags, stop=False)
+            else:
+                _run_script(monkeypatch, "prepare_data", flags, stop=False)
+
+        written = [] if empty else [("write", "gs://bucket/dnm.ht", overwrite)]
+        assert events == ["check", *["read"] * len(paths), "checkpoint", *written]
+        assert reads == {path: {"args of": c} for c, path in paths.items()}
+        assert combined == [
+            ({c: (c, f"read {path}") for c, path in paths.items()}, paths)
+        ]
+        # logging keeps a lone dict argument as the record's args.
+        counts = [r.args for r in caplog.records if "per cohort" in r.msg]
+        assert counts == ([] if empty else [{c: 2 if c == first else 1 for c in paths}])
+
     @pytest.mark.parametrize(
         "rr_flags",
         [[], ["--apply-regional-rr"], ["--apply-regional-rr", "--gnocchi-rr"]],
@@ -1034,10 +1167,13 @@ class TestScriptResources:
 
         Regression test: no test ran the rr steps in ``main``, so the suite still
         passed with the background fraction and seed swapped or
-        ``--skip-qc-flagged-gene-filter`` ignored. The site features record the
+        ``--skip-qc-flagged-gene-filter`` ignored. The DNM Table is checked against
+        ``get_dnm_paths`` before the sites are made, and the site features record the
         genomic features they were annotated from.
         """
         calls = []
+        checks = []
+        order = []
         site_ht = mock.MagicMock()
         flags = ["--create-rr-site-features"]
         if skip_filter:
@@ -1046,9 +1182,18 @@ class TestScriptResources:
             monkeypatch,
             expected_models,
             flags,
-            {"create_rr_site_features_ht": self._recorder(calls, site_ht)},
+            {
+                "check_dnm_cohorts": self._recorder(checks, order=order, name="check"),
+                "create_rr_site_features_ht": self._recorder(
+                    calls, site_ht, order=order, name="create"
+                ),
+            },
         )
         res = resources.create_rr_site_features
+        assert order == ["check", "create"]
+        assert checks == [
+            ((res.dnm_ht.ht.return_value, constraint_res.get_dnm_paths()), {})
+        ]
         assert calls == [
             (
                 (
