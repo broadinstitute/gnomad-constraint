@@ -33,6 +33,7 @@ from gnomad_constraint.pipeline.expected_counts import (
     get_coverage_model,
 )
 from gnomad_constraint.pipeline.expected_models import (
+    check_dnm_cohorts,
     check_gnocchi_rr_args,
     check_rr_input_record,
     check_rr_site_features_ht,
@@ -256,6 +257,64 @@ class TestCheckRrSiteFeaturesHt:
         )
         with pytest.raises(ValueError, match="Rerun --create-rr-site-features"):
             check_rr_site_features_ht(site_ht, features_ht, new_dnm_ht)
+
+
+class TestCheckDnmCohorts:
+    """Test the check_dnm_cohorts function."""
+
+    PATHS = {"asd": "gs://bucket/asd.txt", "ddd": "gs://bucket/ddd.txt"}
+
+    def test_cohorts_as_listed(self) -> None:
+        """Test that a DNM Table of the listed cohorts and files passes."""
+        ht = hl.utils.range_table(1).annotate_globals(dnm_cohorts=self.PATHS)
+        check_dnm_cohorts(ht, self.PATHS)
+
+    @pytest.mark.parametrize(
+        "recorded, match",
+        [
+            (None, "doesn't record"),
+            ({"asd": "gs://bucket/asd.txt"}, r"\(ddd\)"),
+            ({**PATHS, "chd": "gs://bucket/chd.txt"}, r"\(chd\)"),
+            ({**PATHS, "asd": "gs://bucket/asd_v2.txt"}, r"\(asd\)"),
+        ],
+    )
+    def test_other_cohorts(self, recorded: Optional[dict], match: str) -> None:
+        """
+        Test that DNMs imported from other cohorts or files than listed now are rejected.
+
+        Regression test: ``--create-rr-site-features`` used whatever DNM Table was on
+        disk, so a run after a cohort was added (ddd), removed (chd) or given a new
+        file (asd), but before the DNMs were re-imported, trained rr on the old
+        cohorts with no error.
+        """
+        ht = hl.utils.range_table(1)
+        if recorded is not None:
+            ht = ht.annotate_globals(dnm_cohorts=recorded)
+        with pytest.raises(ValueError, match=match):
+            check_dnm_cohorts(ht, self.PATHS)
+
+    def test_resource_compared_by_path(self) -> None:
+        """
+        Test that a cohort read from a resource is compared by the resource's path.
+
+        The import records a resource's path (the gnomAD de novos), so the DNM Table
+        of the listed resource passes and one of another path is rejected.
+        """
+        sources = {**self.PATHS, "gnomad": TableResource(path="gs://bucket/dn.ht")}
+        ht = hl.utils.range_table(1)
+        check_dnm_cohorts(
+            ht.annotate_globals(
+                dnm_cohorts={**self.PATHS, "gnomad": "gs://bucket/dn.ht"}
+            ),
+            sources,
+        )
+        with pytest.raises(ValueError, match=r"\(gnomad\)"):
+            check_dnm_cohorts(
+                ht.annotate_globals(
+                    dnm_cohorts={**self.PATHS, "gnomad": "gs://bucket/old.ht"}
+                ),
+                sources,
+            )
 
 
 class TestCheckRrTrainingHt:
@@ -887,11 +946,13 @@ class TestScriptResources:
         assert calls[0]["skip_coverage_model"] == skip_coverage_model
 
     @pytest.mark.parametrize("overwrite", [False, True])
+    @pytest.mark.parametrize("empty", [False, True])
     def test_import_dnms(
         self,
         monkeypatch: pytest.MonkeyPatch,
         caplog: pytest.LogCaptureFixture,
         overwrite: bool,
+        empty: bool,
     ) -> None:
         """
         Test what ``prepare_data.py --import-dnms`` checks, reads, combines and writes.
@@ -900,9 +961,9 @@ class TestScriptResources:
         is read from its own input path with its own import arguments, a cohort with a
         resource (the gnomAD de novos) is read from that resource, and each is
         formatted with its own function. The cohorts are combined with the paths they
-        were read from as their sources. The result is written to the step's output
-        path, with ``--overwrite`` passed on, and its variants are then counted per
-        cohort.
+        were read from as their sources. The result is checkpointed to a temporary
+        file and its variants counted per cohort; only if every cohort has variants is
+        it written to the step's output path, with ``--overwrite`` passed on.
         """
         events = []
         resource_reads = []
@@ -950,16 +1011,23 @@ class TestScriptResources:
         }
         monkeypatch.setattr(import_data_utils, "DNM_COHORT_FORMATS", formats)
         combined = []
-        # Only the first cohort lists any variants, so the others are logged as 0.
+        # Every cohort lists one variant, and the first cohort another, unless one is
+        # empty: then only the first cohort lists any.
         first = next(iter(paths))
         dnm_ht = hl.Table.parallelize(
-            [{"cohorts": {first}}, {"cohorts": {first}}],
+            [{"cohorts": {first}}, {"cohorts": set() if empty else set(paths)}],
             hl.tstruct(cohorts=hl.tset(hl.tstr)),
-        )
+        ).annotate_globals(dnm_cohorts=paths)
 
-        def checkpoint(path: str, overwrite: bool) -> hl.Table:
-            events.append(("write", path, overwrite))
+        def checkpoint(path: str) -> hl.Table:
+            events.append("checkpoint")
             return dnm_ht
+
+        monkeypatch.setattr(
+            hl.Table,
+            "write",
+            lambda ht, path, overwrite=False: events.append(("write", path, overwrite)),
+        )
 
         def combine(
             cohort_hts: Dict[str, Any], cohort_sources: Dict[str, str]
@@ -970,13 +1038,14 @@ class TestScriptResources:
         monkeypatch.setattr(import_data_utils, "combine_dnm_cohorts", combine)
         flags = ["--import-dnms"] + (["--overwrite"] if overwrite else [])
         with caplog.at_level(logging.INFO, logger="prepare_data"):
-            _run_script(monkeypatch, "prepare_data", flags, stop=False)
+            if empty:
+                with pytest.raises(ValueError, match="have no variants"):
+                    _run_script(monkeypatch, "prepare_data", flags, stop=False)
+            else:
+                _run_script(monkeypatch, "prepare_data", flags, stop=False)
 
-        assert events == [
-            "check",
-            *["read"] * len(paths),
-            ("write", "gs://bucket/dnm.ht", overwrite),
-        ]
+        written = [] if empty else [("write", "gs://bucket/dnm.ht", overwrite)]
+        assert events == ["check", *["read"] * len(paths), "checkpoint", *written]
         assert reads == {paths[c]: {"args of": c} for c in files}
         assert resource_reads == [paths[c] for c in sources if c not in files]
         assert files and resource_reads
@@ -985,7 +1054,7 @@ class TestScriptResources:
         ]
         # logging keeps a lone dict argument as the record's args.
         counts = [r.args for r in caplog.records if "per cohort" in r.msg]
-        assert counts == [{c: 2 if c == first else 0 for c in paths}]
+        assert counts == ([] if empty else [{c: 2 if c == first else 1 for c in paths}])
 
     @pytest.mark.parametrize(
         "rr_flags",
@@ -1143,10 +1212,13 @@ class TestScriptResources:
 
         Regression test: no test ran the rr steps in ``main``, so the suite still
         passed with the background fraction and seed swapped or
-        ``--skip-qc-flagged-gene-filter`` ignored. The site features record the
+        ``--skip-qc-flagged-gene-filter`` ignored. The DNM Table is checked against
+        ``get_dnm_sources`` before the sites are made, and the site features record the
         genomic features they were annotated from.
         """
         calls = []
+        checks = []
+        order = []
         site_ht = mock.MagicMock()
         flags = ["--create-rr-site-features"]
         if skip_filter:
@@ -1155,9 +1227,23 @@ class TestScriptResources:
             monkeypatch,
             expected_models,
             flags,
-            {"create_rr_site_features_ht": self._recorder(calls, site_ht)},
+            {
+                "check_dnm_cohorts": self._recorder(checks, order=order, name="check"),
+                "create_rr_site_features_ht": self._recorder(
+                    calls, site_ht, order=order, name="create"
+                ),
+            },
         )
         res = resources.create_rr_site_features
+        assert order == ["check", "create"]
+        assert len(checks) == 1
+        (dnm_ht, sources), kwargs = checks[0]
+        assert dnm_ht is res.dnm_ht.ht.return_value and not kwargs
+        # A resource is a new object on each call, so compare the paths.
+        assert {c: getattr(s, "path", s) for c, s in sources.items()} == {
+            c: getattr(s, "path", s)
+            for c, s in constraint_res.get_dnm_sources().items()
+        }
         assert calls == [
             (
                 (

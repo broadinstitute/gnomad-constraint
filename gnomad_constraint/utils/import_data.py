@@ -64,9 +64,9 @@ def lift_grch37_dnms(
     )
 
 
-def format_satterstrom_2026_dnms(ht: hl.Table) -> hl.Table:
+def _key_satterstrom_2026_dnms(ht: hl.Table) -> hl.Table:
     """
-    Key the Satterstrom 2026 ASD or DDD de novo mutations (DNMs) by GRCh38 variant.
+    Key Satterstrom 2026 de novo mutations (DNMs) by their GRCh38 variant.
 
     The files have a "chrom:pos:ref:alt" ``Variant`` on GRCh38. Indels, and alleles
     that don't match the reference, are kept here, as for every cohort; they are
@@ -76,6 +76,34 @@ def format_satterstrom_2026_dnms(ht: hl.Table) -> hl.Table:
     :return: Table keyed by ``locus`` and ``alleles`` (GRCh38) with no other fields.
     """
     return ht.key_by(**hl.parse_variant(ht.Variant, reference_genome="GRCh38")).select()
+
+
+def format_satterstrom_2026_asd_dnms(ht: hl.Table) -> hl.Table:
+    """
+    Key the Satterstrom 2026 ASD de novo mutations (DNMs) by GRCh38 variant.
+
+    Calls of MEDIUM ``Confidence`` are dropped; HIGH and Published (the published
+    calls of the DDD study's autism trios) are kept. No other column filters the
+    calls: ``Role`` (proband or sibling), ``AB`` and ``gnomad_non_neuro_AF`` aren't
+    used.
+
+    :param ht: Imported Satterstrom 2026 ASD file.
+    :return: Table keyed by ``locus`` and ``alleles`` (GRCh38) with no other fields.
+    """
+    return _key_satterstrom_2026_dnms(ht.filter(ht.Confidence != "MEDIUM"))
+
+
+def format_satterstrom_2026_ddd_dnms(ht: hl.Table) -> hl.Table:
+    """
+    Key the Satterstrom 2026 DDD de novo mutations (DNMs) by GRCh38 variant.
+
+    Calls in a low-complexity region (``LCR`` true) are dropped. No other column
+    filters the calls: ``AB`` and ``gnomad_non_neuro_AF`` aren't used.
+
+    :param ht: Imported Satterstrom 2026 DDD file.
+    :return: Table keyed by ``locus`` and ``alleles`` (GRCh38) with no other fields.
+    """
+    return _key_satterstrom_2026_dnms(ht.filter(~hl.bool(ht.LCR)))
 
 
 def format_decode_psychencode_dnms(ht: hl.Table) -> hl.Table:
@@ -159,6 +187,30 @@ def combine_dnm_cohorts(
     return ht.select_globals(
         dnm_cohorts=hl.literal(cohort_sources, hl.tdict(hl.tstr, hl.tstr))
     )
+
+
+def check_dnm_cohort_counts(ht: hl.Table) -> Dict[str, int]:
+    """
+    Count each DNM cohort's variants, raising an error if a cohort has none.
+
+    A cohort with no variants (for example one whose sites all failed liftover)
+    would still be listed in ``dnm_cohorts``, and so recorded as a cohort rr was
+    trained on. Counting runs the Table's whole plan, so checkpoint it first.
+
+    :param ht: DNM Table from ``combine_dnm_cohorts``.
+    :return: Dictionary of each cohort in ``dnm_cohorts`` to its number of variants.
+    """
+    counts = ht.aggregate(hl.agg.explode(hl.agg.counter, ht.cohorts))
+    # The counter only has the cohorts it saw, so the others are filled in as 0.
+    counts = {cohort: counts.get(cohort, 0) for cohort in hl.eval(ht.dnm_cohorts)}
+    empty = sorted(cohort for cohort, n in counts.items() if not n)
+    if empty:
+        raise ValueError(
+            f"The DNM cohorts {', '.join(empty)} have no variants. Variants per"
+            f" cohort: {counts}."
+        )
+
+    return counts
 
 
 def format_genomic_features(ht: hl.Table) -> hl.Table:
@@ -258,10 +310,10 @@ they're small.
 
 DNM_COHORT_FORMATS = {
     "satterstrom_2026_asd": DnmCohortFormat(
-        format_satterstrom_2026_dnms, SATTERSTROM_2026_IMPORT_ARGS
+        format_satterstrom_2026_asd_dnms, SATTERSTROM_2026_IMPORT_ARGS
     ),
     "satterstrom_2026_ddd": DnmCohortFormat(
-        format_satterstrom_2026_dnms, SATTERSTROM_2026_IMPORT_ARGS
+        format_satterstrom_2026_ddd_dnms, SATTERSTROM_2026_IMPORT_ARGS
     ),
     "decode_psychencode": DnmCohortFormat(
         format_decode_psychencode_dnms, {"impute": True}

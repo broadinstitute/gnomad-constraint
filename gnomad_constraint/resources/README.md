@@ -765,7 +765,8 @@ cDNM_paternal_05M, CpG_island`) at the 4 flanking scales in
 De novo mutation (DNM) sites from the cohorts in
 [`get_dnm_sources`](resource_utils.py):
 
-- Satterstrom 2026 ASD and DDD (GRCh38).
+- Satterstrom 2026 ASD and DDD (GRCh38), without the ASD calls of MEDIUM
+  `Confidence` and the DDD calls in a low-complexity region (`LCR`).
 - the deCODE and PsychENCODE DNMs Gnocchi used (GRCh38). Each DNM is listed in
   both allele orientations; the one that doesn't match the reference is
   removed with the other mismatches.
@@ -779,7 +780,8 @@ lifts a GRCh37 cohort over with `lift_grch37_dnms`, and the cohorts are combined
 with [`combine_dnm_cohorts`](../utils/import_data.py). Each variant has one row, however
 many cohorts or individuals report it. Indels and alleles that don't match the
 reference are kept; they are removed when the DNMs are joined to
-`annotated_context.ht`.
+`annotated_context.ht`. The step stops with an error, before writing, if a cohort
+has no variants ([`check_dnm_cohort_counts`](../utils/import_data.py)).
 
 - **Path:** `gs://gnomad/v{version}/constraint/imported_data/gnomad.v{version}.dnm.ht`
 - **Resource fn:** [`get_dnm_ht`](resource_utils.py)
@@ -793,7 +795,9 @@ reference are kept; they are removed when the DNMs are joined to
 ### Globals
 - `dnm_cohorts: dict<str, str>` — each cohort's name and the path it was read
   from (its resource's path, for a resource), so the rr steps can record which
-  DNMs they were built from.
+  DNMs they were built from. `--create-rr-site-features` stops with an error if
+  these aren't the cohorts and paths in `get_dnm_sources`, so the DNMs have to be
+  re-imported after a cohort is added or its source changes.
 
 ---
 
@@ -865,8 +869,7 @@ variant is one row, however many DNMs were reported there.
     `upper_cov_cutoff: int32` — the coverage range of the sites, from the
     preprocessed Table's globals.
   - `dnm_cohorts: dict<str, str>` — the DNM cohorts the sites came from, and each
-    one's source file, from the DNM Table's `dnm_cohorts` global (§14); missing if
-    the DNM Table doesn't record them.
+    one's source file, from the DNM Table's `dnm_cohorts` global (§14).
 - `rr_genomic_features_globals: struct`, `rr_genomic_features_row_count: int32` —
   the globals and row count of the genomic features (§15) the sites were
   annotated from. `--create-rr-training-set` and `--compute-rr` stop with an error
@@ -876,7 +879,7 @@ variant is one row, however many DNMs were reported there.
 - `rr_dnm_globals: struct`, `rr_dnm_row_count: int32` — the same for the DNM Table
   (§14) the DNM sites came from, so DNMs re-imported after the site features stop
   those steps too if they have another number of variants, or come from other
-  cohorts or files (the DNM Table's `dnm_cohorts` global, if it records one). DNMs
+  cohorts or files (the DNM Table's `dnm_cohorts` global). DNMs
   re-imported from the same files with as many variants (for example after a fix
   to a cohort's formatting) aren't caught; rerun `--create-rr-site-features` after
   re-importing them.
