@@ -702,8 +702,14 @@ class TestAggregatePerVariantExpectedHt:
         The windows include both ends, as the pipeline's feature windows do. The first
         covers positions 1-4 of chr1 (rr 2 for the non-CpG context and 0.5 for the CpG
         one); position 5 is just past its end, so its rr is 1. The second window covers
-        positions 10 and 11 but has no rr for their context, and the chrX site has no
-        window, so their rr is 1 too. Only the expected counts change.
+        positions 10 and 11 but has no rr for their context: a missing value under the
+        context's key, as in the rr Tables ``compute_rr_ht`` writes, which have every
+        context as a key. The chrX site has no window, so its rr is 1 too, as are 10
+        and 11's. Only the expected counts change.
+
+        Guards against a lookup that treats only an absent key as no rr. Such a lookup
+        makes these sites' expected counts missing, so they drop out of the sums; it
+        passed when this fixture left the context's key out.
         """
         ht = create_per_variant_expected_ht(
             _preprocessed_ht(),
@@ -726,7 +732,10 @@ class TestAggregatePerVariantExpectedHt:
                     "interval": _window(1, 4),
                     "adj_r": {NON_CPG["context"]: 2.0, CPG["context"]: 0.5},
                 },
-                {"interval": _window(10, 11), "adj_r": {CPG["context"]: 3.0}},
+                {
+                    "interval": _window(10, 11),
+                    "adj_r": {NON_CPG["context"]: None, CPG["context"]: 3.0},
+                },
             ],
             hl.tstruct(
                 interval=hl.tinterval(hl.tlocus("GRCh38")),

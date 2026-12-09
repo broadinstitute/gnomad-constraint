@@ -208,8 +208,8 @@ fields or globals, update its description in `release_readme/` too.
   separate: `constraint_metrics.py --apply-regional-rr` multiplies expected counts
   by the rr Table from `expected_counts.py --compute-rr`. Its aggregated,
   constraint-group and metrics Tables get an `rr` path post-fix; its release Table
-  and TSVs keep the standard names and record the rr settings in
-  `regional_rr_params`.
+  and TSVs keep the standard names. The release Table records the rr settings in
+  its `regional_rr_params` global; the TSVs carry no record of rr.
 - For v4, the genomes sites resource is still v3.1.2, because v4 genomes have no
   downsamplings.
 - `--exome-coverage-metric` (`AN_percent` by default, or `median` or `AN`) and
