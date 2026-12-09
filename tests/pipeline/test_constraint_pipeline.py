@@ -896,26 +896,41 @@ class TestScriptResources:
         """
         Test what ``prepare_data.py --import-dnms`` checks, reads, combines and writes.
 
-        The step's inputs are checked before any cohort is read. Each cohort's file is
-        read from its own input path with its own import arguments (a cohort published
-        as a Hail Table with ``hl.read_table``) and formatted with its own function,
-        and the cohorts are combined with the paths they were read from as their
-        sources. The result is written to the step's output path, with
-        ``--overwrite`` passed on, and its variants are then counted per cohort.
+        The step's inputs are checked before any cohort is read. A cohort with a file
+        is read from its own input path with its own import arguments, a cohort with a
+        resource (the gnomAD de novos) is read from that resource, and each is
+        formatted with its own function. The cohorts are combined with the paths they
+        were read from as their sources. The result is written to the step's output
+        path, with ``--overwrite`` passed on, and its variants are then counted per
+        cohort.
         """
-        paths = {c: f"gs://bucket/{c}.txt" for c in constraint_res.get_dnm_paths()}
-        tables = {
-            c
-            for c in paths
-            if import_data_utils.DNM_COHORT_FORMATS[c].import_args is None
-        }
         events = []
+        resource_reads = []
+
+        class StandInResource(TableResource):
+            """A cohort's resource that records each read instead of reading."""
+
+            def ht(self, *args: Any, **kwargs: Any) -> str:
+                events.append("read")
+                resource_reads.append(self.path)
+                return f"read {self.path}"
+
+        sources = {
+            c: (
+                StandInResource(path=f"gs://bucket/{c}.ht")
+                if isinstance(source, TableResource)
+                else f"gs://bucket/{c}.txt"
+            )
+            for c, source in constraint_res.get_dnm_sources().items()
+        }
+        files = {c for c, source in sources.items() if isinstance(source, str)}
+        paths = {c: s if c in files else s.path for c, s in sources.items()}
         resources = mock.MagicMock()
         res = resources.import_dnms
         res.check_resource_existence.side_effect = lambda: events.append("check")
         res.dnm_ht.path = "gs://bucket/dnm.ht"
-        for cohort, path in paths.items():
-            setattr(res, cohort, path)
+        for cohort, source in sources.items():
+            setattr(res, cohort, source)
         monkeypatch.setattr(
             constraint_res, "get_constraint_resources", lambda *a, **k: resources
         )
@@ -927,20 +942,11 @@ class TestScriptResources:
             return f"read {path}"
 
         monkeypatch.setattr(hl, "import_table", import_table)
-        table_reads = []
-
-        def read_table(path: str) -> str:
-            events.append("read")
-            table_reads.append(path)
-            return f"read {path}"
-
-        monkeypatch.setattr(hl, "read_table", read_table)
         formats = {
             cohort: import_data_utils.DnmCohortFormat(
-                lambda ht, cohort=cohort: (cohort, ht),
-                None if cohort in tables else {"args of": cohort},
+                lambda ht, cohort=cohort: (cohort, ht), {"args of": cohort}
             )
-            for cohort in paths
+            for cohort in sources
         }
         monkeypatch.setattr(import_data_utils, "DNM_COHORT_FORMATS", formats)
         combined = []
@@ -971,10 +977,9 @@ class TestScriptResources:
             *["read"] * len(paths),
             ("write", "gs://bucket/dnm.ht", overwrite),
         ]
-        assert reads == {
-            path: {"args of": c} for c, path in paths.items() if c not in tables
-        }
-        assert table_reads == [paths[c] for c in paths if c in tables]
+        assert reads == {paths[c]: {"args of": c} for c in files}
+        assert resource_reads == [paths[c] for c in sources if c not in files]
+        assert files and resource_reads
         assert combined == [
             ({c: (c, f"read {path}") for c, path in paths.items()}, paths)
         ]

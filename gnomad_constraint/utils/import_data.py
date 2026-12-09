@@ -221,10 +221,10 @@ class DnmCohortFormat(NamedTuple):
 
     format_dnms: Callable[[hl.Table], hl.Table]
     """Keys the imported file by GRCh38 variant, with no other fields."""
-    import_args: Optional[Dict[str, Any]]
+    import_args: Optional[Dict[str, Any]] = None
     """
-    Keyword arguments for ``hl.import_table`` on the cohort's file, or None for a
-    cohort published as a Hail Table, which is read with ``hl.read_table``.
+    Keyword arguments for ``hl.import_table`` on the cohort's file. A cohort whose
+    source is a resource is read from it, so it has none.
     """
 
 
@@ -245,9 +245,9 @@ DNM_COHORT_FORMATS = {
     "decode_psychencode": DnmCohortFormat(
         format_decode_psychencode_dnms, {"impute": True}
     ),
-    "gnomad_v4_1": DnmCohortFormat(format_gnomad_v4_1_de_novos, None),
+    "gnomad_v4_1": DnmCohortFormat(format_gnomad_v4_1_de_novos),
 }
 """
 Each DNM cohort's format, keyed by the names in
-:func:`~gnomad_constraint.resources.resource_utils.get_dnm_paths`.
+:func:`~gnomad_constraint.resources.resource_utils.get_dnm_sources`.
 """

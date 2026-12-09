@@ -564,23 +564,25 @@ def get_syn_adj_r_ht() -> TableResource:
     )
 
 
-def get_dnm_paths() -> Dict[str, str]:
+def get_dnm_sources() -> Dict[str, Union[str, TableResource]]:
     """
-    Return the paths of the de novo mutation (DNM) cohorts used to train the rr models.
+    Return the sources of the de novo mutation (DNM) cohorts used to train the rr models.
 
-    The cohorts, and the genome build of their positions:
+    A cohort's source is the path of its published file, or, for a cohort released as
+    a gnomAD Hail Table, its gnomad_methods resource. The cohorts, and the genome
+    build of their positions:
 
         - ``satterstrom_2026_asd``, ``satterstrom_2026_ddd``: Satterstrom 2026 autism
           (ASD) and developmental disorder (DDD) DNMs, GRCh38.
         - ``decode_psychencode``: the deCODE and PsychENCODE DNMs Gnocchi used,
           GRCh38.
-        - ``gnomad_v4_1``: gnomAD v4.1 high-quality coding de novos, a GRCh38 Hail
-          Table (the path of the public release resource).
+        - ``gnomad_v4_1``: gnomAD v4.1 high-quality coding de novos, GRCh38 (the
+          ``de_novo`` public release resource).
 
     Each cohort is read and keyed by its entry in
     :data:`gnomad_constraint.utils.import_data.DNM_COHORT_FORMATS`.
 
-    :return: Dictionary of cohort name to its file path.
+    :return: Dictionary of cohort name to its file path or resource.
     """
     grch38 = "gs://regional_missense_constraint/resources/GRCh38/reference_data"
     return {
@@ -589,7 +591,7 @@ def get_dnm_paths() -> Dict[str, str]:
         "decode_psychencode": (
             "gs://gnomad-nc-constraint-v31-paper/misc/DNM_decode_psychencode.flip2hl.txt"
         ),
-        "gnomad_v4_1": gnomad_grch38.de_novo().versions["4.1"].path,
+        "gnomad_v4_1": gnomad_grch38.de_novo().versions["4.1"],
     }
 
 
@@ -803,7 +805,7 @@ def get_constraint_resources(
     import_dnms = PipelineStepResourceCollection(
         "prepare_data.py --import-dnms",
         output_resources={"dnm_ht": get_dnm_ht(version=version, test=test)},
-        input_resources={"published DNMs": get_dnm_paths()},
+        input_resources={"published DNMs": get_dnm_sources()},
     )
     import_genomic_features = PipelineStepResourceCollection(
         "prepare_data.py --import-genomic-features",
