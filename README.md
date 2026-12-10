@@ -33,7 +33,7 @@ Many of the functions are imported from
 | `release_readme/` | Field descriptions for the released constraint and mutation rate Tables |
 | `requirements.txt` | What the pipeline needs to run: gnomad_methods, gnomad_qc, and Hail |
 | `requirements-dev.in`, `requirements-dev.txt` | Development tools; the `.txt` is generated from the `.in` |
-| `.claude/` | Shared Claude Code configuration (`settings.json`): a hook that clones [gnomad-skills](https://github.com/broadinstitute/gnomad-skills) into `~/.claude/gnomad-skills` (or `$GNOMAD_SKILLS_DIR`), links its skills into `~/.claude/skills/`, and pulls it at most once a day (set `GNOMAD_SKIP_SKILLS_HOOK=1` to turn it off), and `attribution` settings that put `Assisted by Claude Code.` in PR descriptions and nothing on commits. |
+| `.claude/` | Shared Claude Code configuration (`settings.json`): a hook that offers the shared skills and, once you say yes, clones [gnomad-skills](https://github.com/broadinstitute/gnomad-skills) into `~/.claude/gnomad-skills` (or `$GNOMAD_SKILLS_DIR`), links its skills into `~/.claude/skills/`, and pulls it at most once a day (it downloads nothing before you answer; set `GNOMAD_SKIP_SKILLS_HOOK=1` to turn it off), and `attribution` settings that put `Assisted by Claude Code.` in PR descriptions and nothing on commits. |
 
 ## Pipeline steps
 
