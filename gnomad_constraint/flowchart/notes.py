@@ -71,15 +71,22 @@ NOTES = {
             "note": (
                 "Per-context ``adj_r`` and ``syn_adj_r`` on autosomes, carried"
                 " through to the per-variant Table but not applied. And the inputs of"
-                " the regional mutation rate (rr): the Satterstrom 2026 ASD and DDD de"
-                " novo mutations, the Gnocchi 1kb genomic features, and the gene flags"
-                " of the v4.1.2 constraint metrics."
+                " the regional mutation rate (rr): the de novo mutations of eight"
+                " cohorts (Satterstrom 2026 ASD and DDD, deCODE and PsychENCODE, gnomAD"
+                " v4.1, and four smaller disease cohorts), the Gnocchi 1kb genomic"
+                " features, and the gene flags of the v4.1.2 constraint metrics."
             ),
             "members": [
                 "adj_r_ht",
                 "syn_adj_r_ht",
-                "asd_dnm_path",
-                "ddd_dnm_path",
+                "satterstrom_2026_asd",
+                "satterstrom_2026_ddd",
+                "decode_psychencode",
+                "gnomad_v4_1",
+                "ofc_2020",
+                "chd_2017",
+                "ee_2014",
+                "cdh_2021",
                 "published_features_path",
                 "gene_flags_ht",
             ],
@@ -906,9 +913,24 @@ NOTES = {
         },
         "import_dnms": {
             "summary": (
-                "Import the Satterstrom 2026 ASD and DDD de novo mutations as a Table of"
-                " DNM sites"
+                "Import the de novo mutations of the eight DNM cohorts as one Table of"
+                " DNM sites, with the cohorts that list each"
             ),
+            "notes": [
+                (
+                    "Each cohort is keyed by GRCh38 variant by its own ``format_*``"
+                    " function (``DNM_COHORT_FORMATS``); the three GRCh37 cohorts are"
+                    " lifted over. Satterstrom 2026 drops its MEDIUM-confidence ASD"
+                    " calls, the SPARK and ASC B14 calls with an allele balance below"
+                    " 0.40, and the DDD calls in a low-complexity region."
+                ),
+                (
+                    "The ``dnm_cohorts`` global records each cohort's source, and"
+                    " ``--create-rr-site-features`` stops if it isn't"
+                    " ``get_dnm_sources``. A change to a ``format_*`` function isn't"
+                    " recorded, so re-import after one."
+                ),
+            ],
         },
         "import_genomic_features": {
             "summary": (
