@@ -128,26 +128,62 @@ def get_coverage_ht(
     return gnomad_grch38.coverage(data_type)
 
 
-def get_gencode_ht(version: str, overwrite: bool = False) -> hl.Table:
+def get_gencode_checkpoint_root(
+    version: str = CURRENT_VERSION,
+    test: bool = False,
+    directory_post_fix: Optional[str] = None,
+) -> str:
+    """
+    Return the folder that holds a run's GENCODE checkpoints.
+
+    The checkpoints feed the gene quality metrics and the constraint metrics, so
+    they are kept under the run's own root: the testing root with ``test`` and the
+    production root otherwise, each with the directory post-fix. A test run then
+    never writes a checkpoint that a production run reads, and a production run
+    never reads one from the scratch bucket.
+
+    :param version: One of the release versions (`VERSIONS`). Default is
+        `CURRENT_VERSION`.
+    :param test: Whether the run is a test run. Default is False.
+    :param directory_post_fix: Post-fix of the run's directory. Default is None.
+    :return: Path of the folder that holds the run's GENCODE checkpoints.
+    """
+    return get_constraint_root(
+        version=version, test=test, post_fix=directory_post_fix, sub_dir="gencode"
+    )
+
+
+def get_gencode_ht(
+    version: str,
+    overwrite: bool = False,
+    test: bool = False,
+    directory_post_fix: Optional[str] = None,
+) -> hl.Table:
     """
     Retrieve GENCODE Table with transcript version annotations.
 
     Re-imports the GENCODE GTF with ``include_version=True`` so that both
     ``transcript_id_version`` and ``gene_id_version`` fields are present,
-    then checkpoints the result so subsequent calls read from the checkpoint.
+    then checkpoints the result so subsequent calls read from the checkpoint. The
+    checkpoint is kept under the run's own root
+    (:func:`get_gencode_checkpoint_root`).
 
     :param version: gnomAD version. The GENCODE version that the context Table's
         VEP version annotates with (v39 for VEP 105) is re-imported with version
         fields and checkpointed.
     :param overwrite: Whether to rebuild the checkpoint even if it exists. Default is
         False.
+    :param test: Whether the run is a test run, whose checkpoint is kept under the
+        testing root. Default is False.
+    :param directory_post_fix: Post-fix of the run's directory. Default is None.
     :return: Table of GENCODE data with version annotations.
     """
     check_param_scope(version=version)
     gencode_version = GENCODE_VERSION_MAP[VEP_VERSION_MAP[version]]
     import_args = ref_grch38.gencode.versions[gencode_version].import_args
     ht = import_gencode(**import_args, include_version=True)
-    checkpoint_path = f"gs://gnomad-tmp/gencode_{gencode_version}_with_versions.ht"
+    root = get_gencode_checkpoint_root(version, test, directory_post_fix)
+    checkpoint_path = f"{root}/gencode_{gencode_version}_with_versions.ht"
 
     return ht.checkpoint(
         checkpoint_path, overwrite=overwrite, _read_if_exists=not overwrite
@@ -157,29 +193,36 @@ def get_gencode_ht(version: str, overwrite: bool = False) -> hl.Table:
 def get_gencode_cds_ht(
     version: str = CURRENT_VERSION,
     overwrite: bool = False,
+    test: bool = False,
+    directory_post_fix: Optional[str] = None,
 ) -> TableResource:
     """Build and checkpoint a per-locus GENCODE CDS transcript ID table.
 
     Calls :func:`get_gencode_ht` to retrieve the GENCODE table and
     :func:`~gnomad_constraint.utils.constraint.get_cds_transcripts_per_locus` to get
     the transcript IDs whose CDS covers each locus (dropping chrY PAR copies, which
-    share the chrX copy's transcript ID). The result is checkpointed (read if it
-    already exists, unless ``overwrite`` is set) and returned as a
-    :class:`TableResource`.
+    share the chrX copy's transcript ID). The result is checkpointed under the run's
+    own root (:func:`get_gencode_checkpoint_root`; read if it already exists, unless
+    ``overwrite`` is set) and returned as a :class:`TableResource`.
 
     :param version: One of the release versions (`VERSIONS`). Default is
         `CURRENT_VERSION`.
     :param overwrite: Whether to rebuild the checkpoint, and the GENCODE checkpoint it
         is built from, even if they exist. Default is False.
+    :param test: Whether the run is a test run, whose checkpoints are kept under the
+        testing root. Default is False.
+    :param directory_post_fix: Post-fix of the run's directory. Default is None.
     :return: TableResource of GENCODE CDS positions, keyed by locus with
         ``transcript_id`` (array of transcript IDs whose CDS covers that
         position).
     """
     check_param_scope(version=version)
-    root = get_constraint_root(version=version, temp=True)
+    root = get_gencode_checkpoint_root(version, test, directory_post_fix)
     path = f"{root}/gencode_cds_positions.no_y_par.ht"
 
-    gencode_ht = get_cds_transcripts_per_locus(get_gencode_ht(version, overwrite))
+    gencode_ht = get_cds_transcripts_per_locus(
+        get_gencode_ht(version, overwrite, test, directory_post_fix)
+    )
     gencode_ht.checkpoint(path, overwrite=overwrite, _read_if_exists=not overwrite)
 
     return TableResource(path)

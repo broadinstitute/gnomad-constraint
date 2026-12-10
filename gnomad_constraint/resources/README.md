@@ -39,6 +39,9 @@ gs://gnomad/v{version}/constraint/
 ├── models/
 │   ├── gnomad.v{version}.plateau.he
 │   └── gnomad.v{version}.coverage.he
+├── gencode/
+│   ├── gencode_{GENCODE version}_with_versions.ht
+│   └── gencode_cds_positions.no_y_par.ht
 ├── imported_data/
 │   ├── gnomad.v{version}.dnm.ht
 │   └── gnomad.v{version}.genomic_features13_1kb.ht
@@ -68,9 +71,13 @@ gs://gnomad/v{version}/constraint/
     └── gnomad.v{version}.mutation_rate.tsv
 ```
 
-Tests use `gs://gnomad-tmp/gnomad_v{version}_testing/constraint/...` (`test=True`)
-and intermediate checkpoints use `gs://gnomad-tmp/gnomad_v{version}/constraint/...`
-(`temp=True`). These rules apply to every output, including the release files.
+Tests use `gs://gnomad-tmp/gnomad_v{version}_testing/constraint/...` (`test=True`).
+`temp=True` gives `gs://gnomad-tmp/gnomad_v{version}/constraint/...`; nothing in the
+pipeline uses it now. These rules apply to every output, including the release files.
+The two GENCODE checkpoints in `gencode/` are built on first use and reused after
+that (`--overwrite` rebuilds them). They follow `--test` and
+`--directory-post-fix` like the outputs, so a test run and a production run never
+share them, and a production run reads none from the scratch bucket.
 `--directory-post-fix` changes `constraint/` to `constraint_{post_fix}/`, and
 `--path-post-fix` adds `.{post_fix}` before the file extension of training, model,
 apply-models, metrics, and constraint-metrics release outputs. The rr imports

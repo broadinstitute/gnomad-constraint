@@ -32,6 +32,7 @@ from gnomad_constraint.resources.resource_utils import (
     get_coverage_ht,
     get_dnm_ht,
     get_gencode_cds_ht,
+    get_gencode_checkpoint_root,
     get_gene_quality_metrics_ht,
     get_genomic_features_ht,
     get_lof_threshold_tsv_path,
@@ -303,6 +304,52 @@ class TestGetGencodeCdsHt:
         gencode["ht"] = self._gencode_ht("T2")
         assert _transcripts() == ["T1"]
         assert _transcripts(overwrite=True) == ["T2"]
+
+    @pytest.mark.parametrize(
+        "kwargs,root",
+        [
+            ({}, "gs://gnomad/v4.1.3/constraint/gencode"),
+            (
+                {"test": True},
+                "gs://gnomad-tmp/gnomad_v4.1.3_testing/constraint/gencode",
+            ),
+            ({"directory_post_fix": "x"}, "gs://gnomad/v4.1.3/constraint_x/gencode"),
+            (
+                {"test": True, "directory_post_fix": "x"},
+                "gs://gnomad-tmp/gnomad_v4.1.3_testing/constraint_x/gencode",
+            ),
+        ],
+    )
+    def test_checkpoints_follow_the_run(
+        self, kwargs: Dict[str, Any], root: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """
+        Test that both GENCODE checkpoints are kept under the run's own root.
+
+        Regression test: both were at fixed paths in the scratch bucket, whatever
+        ``--test`` and ``--directory-post-fix`` said. A test run then wrote the
+        checkpoints that a production run read, and a production run used whatever
+        Table was in the scratch bucket.
+        """
+        paths = []
+
+        def _checkpoint(ht: hl.Table, path: str, **checkpoint_kwargs: Any) -> hl.Table:
+            paths.append(path)
+            return ht
+
+        monkeypatch.setattr(hl.Table, "checkpoint", _checkpoint)
+        monkeypatch.setattr(
+            resource_utils, "import_gencode", lambda **kwargs: self._gencode_ht("T1")
+        )
+
+        assert get_gencode_checkpoint_root("4.1.3", **kwargs) == root
+        cds_path = get_gencode_cds_ht("4.1.3", **kwargs).path
+        gencode_version = GENCODE_VERSION_MAP[VEP_VERSION_MAP["4.1.3"]]
+        assert paths == [
+            f"{root}/gencode_{gencode_version}_with_versions.ht",
+            f"{root}/gencode_cds_positions.no_y_par.ht",
+        ]
+        assert cds_path == paths[1]
 
 
 class TestGetSitesResource:

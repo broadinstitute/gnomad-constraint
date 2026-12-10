@@ -228,7 +228,12 @@ def main(args: argparse.Namespace) -> None:
             res = resources.compute_gene_quality_metrics
             res.check_resource_existence()
 
-            gencode_cds_ht = constraint_res.get_gencode_cds_ht(version, overwrite).ht()
+            gencode_cds_ht = constraint_res.get_gencode_cds_ht(
+                version,
+                overwrite,
+                test=test,
+                directory_post_fix=directory_post_fix,
+            ).ht()
             exomes_sites_ht = res.exomes_sites_ht.ht()
             if test:
                 gencode_cds_ht = filter_for_test(
