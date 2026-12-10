@@ -19,6 +19,8 @@ from gnomad.utils.liftover import default_lift_data
 from gnomad_constraint.resources.constants import (
     GENOMIC_FEATURE_COLUMNS,
     GENOMIC_FEATURE_MISSING,
+    SATTERSTROM_2026_AB_FILTERED_DATASETS,
+    SATTERSTROM_2026_MIN_AB,
 )
 
 
@@ -83,14 +85,20 @@ def format_satterstrom_2026_asd_dnms(ht: hl.Table) -> hl.Table:
     Key the Satterstrom 2026 ASD de novo mutations (DNMs) by GRCh38 variant.
 
     Calls of MEDIUM ``Confidence`` are dropped; HIGH and Published (the published
-    calls of the DDD study's autism trios) are kept. No other column filters the
-    calls: ``Role`` (proband or sibling), ``AB`` and ``gnomad_non_neuro_AF`` aren't
-    used.
+    calls of the DDD study's autism trios) are kept. The SPARK and ASC B14 calls
+    (``Dataset`` in ``SATTERSTROM_2026_AB_FILTERED_DATASETS``) with an allele balance
+    (``AB``) below ``SATTERSTROM_2026_MIN_AB`` are dropped too, as sequencing errors.
+    A variant stays while any of its calls is kept. No other column filters the
+    calls: ``Role`` (proband or sibling) and ``gnomad_non_neuro_AF`` aren't used.
 
     :param ht: Imported Satterstrom 2026 ASD file.
     :return: Table keyed by ``locus`` and ``alleles`` (GRCh38) with no other fields.
     """
-    return _key_satterstrom_2026_dnms(ht.filter(ht.Confidence != "MEDIUM"))
+    low_ab = hl.literal(set(SATTERSTROM_2026_AB_FILTERED_DATASETS)).contains(
+        ht.Dataset
+    ) & (hl.float64(ht.AB) < SATTERSTROM_2026_MIN_AB)
+
+    return _key_satterstrom_2026_dnms(ht.filter((ht.Confidence != "MEDIUM") & ~low_ab))
 
 
 def format_satterstrom_2026_ddd_dnms(ht: hl.Table) -> hl.Table:
