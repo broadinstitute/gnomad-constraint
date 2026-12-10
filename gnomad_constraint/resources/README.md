@@ -769,6 +769,9 @@ De novo mutation (DNM) sites from the cohorts in
   `Confidence`, the SPARK and ASC B14 calls with an allele balance (`AB`) below 0.40
   (`SATTERSTROM_2026_MIN_AB` in [`constants.py`](constants.py)), which carry an excess
   of A>C sequencing errors, and the DDD calls in a low-complexity region (`LCR`).
+- the deCODE and PsychENCODE DNMs Gnocchi used (GRCh38). Each DNM is listed in
+  both allele orientations; the one that doesn't match the reference is
+  removed with the other mismatches.
 
 Produced by `--import-dnms`. Each cohort's file is keyed by GRCh38 variant with its
 own `format_*` function ([`DNM_COHORT_FORMATS`](../utils/import_data.py)), which

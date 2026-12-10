@@ -128,6 +128,7 @@ class TestDnmCohortFormats:
                 "GRCh38",
             ),
             ("satterstrom_2026_ddd", "Variant,LCR\nchr1:100:A:G,FALSE\n", "GRCh38"),
+            ("decode_psychencode", "locus\tref\talt\nchr1:100\tA\tG\n", "GRCh38"),
         ],
     )
     def test_cohorts(

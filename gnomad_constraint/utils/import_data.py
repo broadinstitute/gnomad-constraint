@@ -114,6 +114,23 @@ def format_satterstrom_2026_ddd_dnms(ht: hl.Table) -> hl.Table:
     return _key_satterstrom_2026_dnms(ht.filter(~hl.bool(ht.LCR)))
 
 
+def format_decode_psychencode_dnms(ht: hl.Table) -> hl.Table:
+    """
+    Key the deCODE and PsychENCODE de novo mutations (DNMs) Gnocchi used by variant.
+
+    The file has a "chrom:pos" ``locus`` and ``ref`` and ``alt`` on GRCh38, and lists
+    each DNM in both allele orientations; the one that doesn't match the reference
+    drops out when the DNMs are joined to the context Table.
+
+    :param ht: Imported deCODE/PsychENCODE file.
+    :return: Table keyed by ``locus`` and ``alleles`` (GRCh38) with no other fields.
+    """
+    return ht.key_by(
+        locus=hl.parse_locus(ht.locus, reference_genome="GRCh38"),
+        alleles=hl.array([ht.ref, ht.alt]),
+    ).select()
+
+
 def combine_dnm_cohorts(
     cohort_hts: Dict[str, hl.Table], cohort_sources: Dict[str, str]
 ) -> hl.Table:
@@ -268,6 +285,9 @@ DNM_COHORT_FORMATS = {
     ),
     "satterstrom_2026_ddd": DnmCohortFormat(
         format_satterstrom_2026_ddd_dnms, SATTERSTROM_2026_IMPORT_ARGS
+    ),
+    "decode_psychencode": DnmCohortFormat(
+        format_decode_psychencode_dnms, {"impute": True}
     ),
 }
 """
