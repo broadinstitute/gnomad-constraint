@@ -766,7 +766,9 @@ De novo mutation (DNM) sites from the cohorts in
 [`get_dnm_paths`](resource_utils.py):
 
 - Satterstrom 2026 ASD and DDD (GRCh38), without the ASD calls of MEDIUM
-  `Confidence` and the DDD calls in a low-complexity region (`LCR`).
+  `Confidence`, the SPARK and ASC B14 calls with an allele balance (`AB`) below 0.40
+  (`SATTERSTROM_2026_MIN_AB` in [`constants.py`](constants.py)), which carry an excess
+  of A>C sequencing errors, and the DDD calls in a low-complexity region (`LCR`).
 
 Produced by `--import-dnms`. Each cohort's file is keyed by GRCh38 variant with its
 own `format_*` function ([`DNM_COHORT_FORMATS`](../utils/import_data.py)), which
