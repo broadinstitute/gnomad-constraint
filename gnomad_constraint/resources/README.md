@@ -793,7 +793,8 @@ has no variants ([`check_dnm_cohort_counts`](../utils/import_data.py)).
   from, so the rr steps can record which DNMs they were built from.
   `--create-rr-site-features` stops with an error if these aren't the cohorts and
   files in `get_dnm_paths`, so the DNMs have to be re-imported after a cohort is
-  added or its file changes.
+  added or its file changes. A change to a cohort's `format_*` function, such as a
+  new call filter, isn't recorded, so the DNMs have to be re-imported after one too.
 
 ---
 
