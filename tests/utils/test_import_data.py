@@ -6,6 +6,7 @@ from typing import List
 
 import hail as hl
 import pytest
+from gnomad.resources.resource_utils import TableResource
 
 from gnomad_constraint.resources.constants import (
     GENOMIC_FEATURE_COLUMNS,
@@ -115,8 +116,19 @@ class TestDnmCohortFormats:
     EXPECTED = [hl.Struct(locus=hl.Locus("chr1", 100, "GRCh38"), alleles=["A", "G"])]
 
     def test_every_cohort_has_a_format(self) -> None:
-        """Test that every cohort in get_dnm_sources has a format, and no other."""
-        assert set(DNM_COHORT_FORMATS) == set(get_dnm_sources())
+        """
+        Test that every cohort in get_dnm_sources has a format, and no other.
+
+        A cohort read from a file needs its import arguments and a cohort read from a
+        resource has none, so a file cohort registered without them fails here, with
+        its name, rather than with a TypeError at ``--import-dnms``.
+        """
+        sources = get_dnm_sources()
+        assert set(DNM_COHORT_FORMATS) == set(sources)
+        for cohort, source in sources.items():
+            assert (DNM_COHORT_FORMATS[cohort].import_args is None) == isinstance(
+                source, TableResource
+            ), cohort
 
     @pytest.mark.parametrize(
         "cohort, text, build",
