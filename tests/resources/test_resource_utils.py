@@ -78,17 +78,16 @@ class TestGetConstraintRoot:
         [
             ({}, "gs://gnomad/v4.1.1/constraint"),
             ({"test": True}, "gs://gnomad-tmp/gnomad_v4.1.1_testing/constraint"),
-            ({"temp": True}, "gs://gnomad-tmp/gnomad_v4.1.1/constraint"),
             ({"post_fix": "ukb"}, "gs://gnomad/v4.1.1/constraint_ukb"),
             ({"sub_dir": "metrics"}, "gs://gnomad/v4.1.1/constraint/metrics"),
             (
-                {"test": True, "temp": True, "post_fix": "x", "sub_dir": "release"},
+                {"test": True, "post_fix": "x", "sub_dir": "release"},
                 "gs://gnomad-tmp/gnomad_v4.1.1_testing/constraint_x/release",
             ),
         ],
     )
     def test_root(self, kwargs: dict, expected: str) -> None:
-        """Test the root for each combination of test, temp, post-fix, and sub_dir."""
+        """Test the root for each combination of test, post-fix, and sub_dir."""
         assert get_constraint_root(version="4.1.1", **kwargs) == expected
 
     def test_default_version(self) -> None:

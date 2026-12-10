@@ -72,8 +72,7 @@ gs://gnomad/v{version}/constraint/
 ```
 
 Tests use `gs://gnomad-tmp/gnomad_v{version}_testing/constraint/...` (`test=True`).
-`temp=True` gives `gs://gnomad-tmp/gnomad_v{version}/constraint/...`; nothing in the
-pipeline uses it now. These rules apply to every output, including the release files.
+This applies to every output, including the release files.
 The two GENCODE checkpoints in `gencode/` are built on first use and reused after
 that (`--overwrite` rebuilds them). They follow `--test` and
 `--directory-post-fix` like the outputs, so a test run and a production run never

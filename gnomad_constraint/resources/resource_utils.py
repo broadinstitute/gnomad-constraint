@@ -232,7 +232,6 @@ def get_constraint_root(
     version: str = CURRENT_VERSION,
     test: bool = False,
     post_fix: Optional[str] = None,
-    temp: bool = False,
     sub_dir: Optional[str] = None,
 ) -> str:
     """
@@ -241,7 +240,6 @@ def get_constraint_root(
     :param version: Version of constraint path to return. Default is CURRENT_VERSION.
     :param test: Whether to use a tmp path. Default is False.
     :param post_fix: Postfix to append to the path. Default is None.
-    :param temp: Whether to use a temp path. Default is False.
     :param sub_dir: Subdirectory to append to the path. Default is None.
     :return: Root path to constraint resources folder.
     """
@@ -257,8 +255,6 @@ def get_constraint_root(
 
     if test:
         return f"gs://gnomad-tmp/gnomad_v{version}_testing/{constraint_dir}"
-    if temp:
-        return f"gs://gnomad-tmp/gnomad_v{version}/{constraint_dir}"
 
     return f"gs://gnomad/v{version}/{constraint_dir}"
 
@@ -271,7 +267,6 @@ def get_constraint_data(
     sub_dir: Optional[str] = None,
     extension: str = "ht",
     path_post_fix: Optional[str] = None,
-    temp: bool = False,
 ) -> Union[TableResource, str, ExpressionResource]:
     """
     Return path, TableResource, or ExpressionResource of requested constraint data.
@@ -298,7 +293,6 @@ def get_constraint_data(
         test=test,
         post_fix=directory_post_fix,
         sub_dir=sub_dir,
-        temp=temp,
     )
     path = f"{root_dir}/gnomad.v{version}.{name}{path_post_fix}.{extension}"
 
