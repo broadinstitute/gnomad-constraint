@@ -13,6 +13,11 @@
 #   sh .claude/hooks/update-gnomad-skills.sh --enable    # yes: install now
 #   sh .claude/hooks/update-gnomad-skills.sh --disable   # no: don't ask again
 #
+# A no changes nothing on disk. Someone who already has the skills (an earlier
+# version of this hook installed them without asking) keeps the checkout and the
+# links, and so the skills, until they remove them; the hook just stops pulling
+# and relinking them.
+#
 # After a yes, the skills live in a checkout of gnomad-skills: the one
 # ~/.claude/skills is already linked to, if any, or else $GNOMAD_SKILLS_DIR
 # (default ~/.claude/gnomad-skills), cloned on first use. Every session runs the
@@ -20,9 +25,11 @@
 # and leaves alone any skill directory it did not make. The checkout is pulled
 # at most once a day. The hook is silent when offline or already current, and
 # prints only when there is something to tell the user. Set
-# GNOMAD_SKIP_SKILLS_HOOK=1 to turn it off without answering.
+# GNOMAD_SKIP_SKILLS_HOOK=1 to turn the hook off without answering. It only
+# silences the hook run: --enable and --disable are the user's own commands, and
+# still do what they say.
 
-[ -n "$GNOMAD_SKIP_SKILLS_HOOK" ] && exit 0
+[ -n "$GNOMAD_SKIP_SKILLS_HOOK" ] && [ -z "$1" ] && exit 0
 [ -n "$HOME" ] || exit 0
 mkdir -p "$HOME/.claude" 2>/dev/null
 
@@ -39,16 +46,17 @@ export GIT_TERMINAL_PROMPT=0
 # --enable and --disable are run by the user, or by Claude for the user, and not
 # by the hook, so what they print is plain text instead of the hook's JSON.
 manual=""
+disabled=""
 case "$1" in
     "") ;;
     --enable)
         manual=1
         echo yes > "$consent" || exit 1
+        [ -n "$GNOMAD_SKIP_SKILLS_HOOK" ] && echo "GNOMAD_SKIP_SKILLS_HOOK is set, so the hook stays off at session start: the skills are set up now, but not kept current until you unset it."
         ;;
     --disable)
         echo no > "$consent" || exit 1
-        echo "The shared gnomAD skills will not be installed. Run this script with --enable to change that."
-        exit 0
+        disabled=1
         ;;
     *)
         echo "usage: $0 [--enable | --disable]" >&2
@@ -88,6 +96,15 @@ if [ -L "$link" ]; then
 fi
 today=$(date +%Y%m%d)
 
+# A no installs and removes nothing, so say what is left on disk, if anything.
+if [ -n "$disabled" ]; then
+    echo "This hook will not install or update the shared gnomAD skills. Run this script with --enable to change that."
+    if is_checkout "$src"; then
+        echo "What is already installed stays: the gnomad-skills checkout at $src and the links into it in ~/.claude/skills, so those skills still load. To remove them, delete those links, and the checkout if nothing else uses it. A repository whose hook installs without asking can still update that checkout."
+    fi
+    exit 0
+fi
+
 # Nothing below runs without a yes: it clones or pulls a repository and runs a
 # script from it. "no" is final until the user runs --enable. With no answer
 # yet, ask once a day, and tell Claude to ask too.
@@ -96,13 +113,18 @@ if [ "$answer" != "yes" ]; then
     [ -z "$answer" ] || exit 0
     [ "$(cat "$asked" 2>/dev/null)" = "$today" ] && exit 0
     echo "$today" > "$asked"
+    # Someone an earlier version of this hook installed for already has the
+    # checkout, and the skills linked from it load whatever this hook does, so
+    # the question is about updates, not about installing.
     if is_checkout "$src"; then
-        what="Turning them on pulls the gnomad-skills checkout at $src at most once a day and runs its scripts/link-skills.sh at every session start."
+        have="The shared gnomAD skills ($names) already have a checkout at $src, and the skills linked from it still load, but this hook does not update them without a yes."
+        what="A yes pulls that checkout at most once a day and runs its scripts/link-skills.sh at every session start. A no changes nothing on disk: the checkout and the links in ~/.claude/skills stay as they are."
     else
-        what="Installing them clones $repo into $src, links its skills into ~/.claude/skills, and from then on pulls that checkout at most once a day and runs its scripts/link-skills.sh at every session start."
+        have="The shared gnomAD skills ($names) are not installed."
+        what="A yes clones $repo into $src, links its skills into ~/.claude/skills, and from then on pulls that checkout at most once a day and runs its scripts/link-skills.sh at every session start. A no installs nothing."
     fi
-    for_user="The shared gnomAD skills ($names) are not turned on here. $what Tell Claude yes or no, or run: sh \"$0\" --enable (or --disable to stop this message)."
-    for_claude="The shared gnomAD skills ($names) are not turned on for this user, who has not yet said whether they want them. $what In your first reply, ask the user whether to turn them on. Run 'sh \"$0\" --enable' only if they say yes, and 'sh \"$0\" --disable' if they say no. Run neither without their answer."
+    for_user="$have $what Tell Claude yes or no, or run: sh \"$0\" --enable (or --disable to say no and stop this message)."
+    for_claude="$have $what The user has not yet said yes or no: ask them in your first reply. Run 'sh \"$0\" --enable' only if they say yes, and 'sh \"$0\" --disable' if they say no. Run neither without their answer. If the command fails because it can't write under ~/.claude (a sandboxed shell), don't retry it another way: give the user the command to run in their own terminal."
     printf '{"systemMessage": "%s", "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "%s"}}\n' \
         "$(json_escape "$for_user")" "$(json_escape "$for_claude")"
     exit 0
