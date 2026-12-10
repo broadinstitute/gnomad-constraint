@@ -152,9 +152,13 @@ verified.
 
 Use the shared skills from
 [gnomad-skills](https://github.com/broadinstitute/gnomad-skills). A SessionStart
-hook in `.claude/settings.json` installs them the first time you open this repo:
-it clones gnomad-skills into `~/.claude/gnomad-skills` (set `GNOMAD_SKILLS_DIR`
-to put it elsewhere) and links each skill into `~/.claude/skills`. If
+hook in `.claude/settings.json` asks once a day, until you answer, whether it may
+install them and keep them current, and downloads nothing until you say yes:
+answer when Claude asks, or run
+`sh .claude/hooks/update-gnomad-skills.sh --enable` (`--disable` to say no and not
+be asked again; skills you already have stay installed). After a yes it clones
+gnomad-skills into `~/.claude/gnomad-skills` (set `GNOMAD_SKILLS_DIR` to put it
+elsewhere) and links each skill into `~/.claude/skills`. If
 `gnomad-pr-review` is already linked from your own checkout of gnomad-skills, it
 uses that checkout instead. After that it relinks the skills at every session
 start and pulls the checkout at most once a day. Set `GNOMAD_SKIP_SKILLS_HOOK=1`

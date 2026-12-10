@@ -13,6 +13,8 @@ os.environ["HAIL_QUERY_BACKEND"] = "spark"
 # before Hail is imported:
 #   - Bind the driver to the loopback address. On macOS the hostname often does not
 #     resolve to a routable IP, and the driver then fails with a `BindException`.
+#   - Turn off the Spark web UI. No test uses it, and it listens on every network
+#     interface, whatever address the driver is bound to.
 #   - Give the driver a 4 GB heap. Spark's default of 1 GB runs out of memory
 #     partway through the suite.
 # Each argument is added only if it isn't already set, and each is checked on its
@@ -20,6 +22,7 @@ os.environ["HAIL_QUERY_BACKEND"] = "spark"
 _SPARK_SUBMIT_ARGS = {
     "spark.driver.bindAddress": "--conf spark.driver.bindAddress=127.0.0.1",
     "spark.driver.host": "--conf spark.driver.host=127.0.0.1",
+    "spark.ui.enabled": "--conf spark.ui.enabled=false",
     "--driver-memory": "--driver-memory 4g",
 }
 _existing_args = os.environ.get("PYSPARK_SUBMIT_ARGS", "pyspark-shell")

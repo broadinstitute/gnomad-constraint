@@ -128,26 +128,62 @@ def get_coverage_ht(
     return gnomad_grch38.coverage(data_type)
 
 
-def get_gencode_ht(version: str, overwrite: bool = False) -> hl.Table:
+def get_gencode_checkpoint_root(
+    version: str = CURRENT_VERSION,
+    test: bool = False,
+    directory_post_fix: Optional[str] = None,
+) -> str:
+    """
+    Return the folder that holds a run's GENCODE checkpoints.
+
+    The checkpoints feed the gene quality metrics and the constraint metrics, so
+    they are kept under the run's own root: the testing root with ``test`` and the
+    production root otherwise, each with the directory post-fix. A test run then
+    never writes a checkpoint that a production run reads, and a production run
+    never reads one from the scratch bucket.
+
+    :param version: One of the release versions (`VERSIONS`). Default is
+        `CURRENT_VERSION`.
+    :param test: Whether the run is a test run. Default is False.
+    :param directory_post_fix: Post-fix of the run's directory. Default is None.
+    :return: Path of the folder that holds the run's GENCODE checkpoints.
+    """
+    return get_constraint_root(
+        version=version, test=test, post_fix=directory_post_fix, sub_dir="gencode"
+    )
+
+
+def get_gencode_ht(
+    version: str,
+    overwrite: bool = False,
+    test: bool = False,
+    directory_post_fix: Optional[str] = None,
+) -> hl.Table:
     """
     Retrieve GENCODE Table with transcript version annotations.
 
     Re-imports the GENCODE GTF with ``include_version=True`` so that both
     ``transcript_id_version`` and ``gene_id_version`` fields are present,
-    then checkpoints the result so subsequent calls read from the checkpoint.
+    then checkpoints the result so subsequent calls read from the checkpoint. The
+    checkpoint is kept under the run's own root
+    (:func:`get_gencode_checkpoint_root`).
 
     :param version: gnomAD version. The GENCODE version that the context Table's
         VEP version annotates with (v39 for VEP 105) is re-imported with version
         fields and checkpointed.
     :param overwrite: Whether to rebuild the checkpoint even if it exists. Default is
         False.
+    :param test: Whether the run is a test run, whose checkpoint is kept under the
+        testing root. Default is False.
+    :param directory_post_fix: Post-fix of the run's directory. Default is None.
     :return: Table of GENCODE data with version annotations.
     """
     check_param_scope(version=version)
     gencode_version = GENCODE_VERSION_MAP[VEP_VERSION_MAP[version]]
     import_args = ref_grch38.gencode.versions[gencode_version].import_args
     ht = import_gencode(**import_args, include_version=True)
-    checkpoint_path = f"gs://gnomad-tmp/gencode_{gencode_version}_with_versions.ht"
+    root = get_gencode_checkpoint_root(version, test, directory_post_fix)
+    checkpoint_path = f"{root}/gencode_{gencode_version}_with_versions.ht"
 
     return ht.checkpoint(
         checkpoint_path, overwrite=overwrite, _read_if_exists=not overwrite
@@ -157,29 +193,36 @@ def get_gencode_ht(version: str, overwrite: bool = False) -> hl.Table:
 def get_gencode_cds_ht(
     version: str = CURRENT_VERSION,
     overwrite: bool = False,
+    test: bool = False,
+    directory_post_fix: Optional[str] = None,
 ) -> TableResource:
     """Build and checkpoint a per-locus GENCODE CDS transcript ID table.
 
     Calls :func:`get_gencode_ht` to retrieve the GENCODE table and
     :func:`~gnomad_constraint.utils.constraint.get_cds_transcripts_per_locus` to get
     the transcript IDs whose CDS covers each locus (dropping chrY PAR copies, which
-    share the chrX copy's transcript ID). The result is checkpointed (read if it
-    already exists, unless ``overwrite`` is set) and returned as a
-    :class:`TableResource`.
+    share the chrX copy's transcript ID). The result is checkpointed under the run's
+    own root (:func:`get_gencode_checkpoint_root`; read if it already exists, unless
+    ``overwrite`` is set) and returned as a :class:`TableResource`.
 
     :param version: One of the release versions (`VERSIONS`). Default is
         `CURRENT_VERSION`.
     :param overwrite: Whether to rebuild the checkpoint, and the GENCODE checkpoint it
         is built from, even if they exist. Default is False.
+    :param test: Whether the run is a test run, whose checkpoints are kept under the
+        testing root. Default is False.
+    :param directory_post_fix: Post-fix of the run's directory. Default is None.
     :return: TableResource of GENCODE CDS positions, keyed by locus with
         ``transcript_id`` (array of transcript IDs whose CDS covers that
         position).
     """
     check_param_scope(version=version)
-    root = get_constraint_root(version=version, temp=True)
+    root = get_gencode_checkpoint_root(version, test, directory_post_fix)
     path = f"{root}/gencode_cds_positions.no_y_par.ht"
 
-    gencode_ht = get_cds_transcripts_per_locus(get_gencode_ht(version, overwrite))
+    gencode_ht = get_cds_transcripts_per_locus(
+        get_gencode_ht(version, overwrite, test, directory_post_fix)
+    )
     gencode_ht.checkpoint(path, overwrite=overwrite, _read_if_exists=not overwrite)
 
     return TableResource(path)
@@ -189,7 +232,6 @@ def get_constraint_root(
     version: str = CURRENT_VERSION,
     test: bool = False,
     post_fix: Optional[str] = None,
-    temp: bool = False,
     sub_dir: Optional[str] = None,
 ) -> str:
     """
@@ -198,7 +240,6 @@ def get_constraint_root(
     :param version: Version of constraint path to return. Default is CURRENT_VERSION.
     :param test: Whether to use a tmp path. Default is False.
     :param post_fix: Postfix to append to the path. Default is None.
-    :param temp: Whether to use a temp path. Default is False.
     :param sub_dir: Subdirectory to append to the path. Default is None.
     :return: Root path to constraint resources folder.
     """
@@ -214,8 +255,6 @@ def get_constraint_root(
 
     if test:
         return f"gs://gnomad-tmp/gnomad_v{version}_testing/{constraint_dir}"
-    if temp:
-        return f"gs://gnomad-tmp/gnomad_v{version}/{constraint_dir}"
 
     return f"gs://gnomad/v{version}/{constraint_dir}"
 
@@ -228,7 +267,6 @@ def get_constraint_data(
     sub_dir: Optional[str] = None,
     extension: str = "ht",
     path_post_fix: Optional[str] = None,
-    temp: bool = False,
 ) -> Union[TableResource, str, ExpressionResource]:
     """
     Return path, TableResource, or ExpressionResource of requested constraint data.
@@ -255,7 +293,6 @@ def get_constraint_data(
         test=test,
         post_fix=directory_post_fix,
         sub_dir=sub_dir,
-        temp=temp,
     )
     path = f"{root_dir}/gnomad.v{version}.{name}{path_post_fix}.{extension}"
 
@@ -713,7 +750,11 @@ def get_constraint_resources(
     :param test: Whether to use test resources.
     :param models: Models to use. Default is ("plateau", "coverage").
     :param directory_post_fix: Post-fix to add to the directory path of the resources.
-    :param path_post_fix: Post-fix to add to the path of the resources.
+    :param path_post_fix: Post-fix to add to the path of the resources. It can't end
+        in a tag this function adds itself (``rr``, ``rr_{RR_GNOCCHI_POST_FIX}``, or
+        ``RR_GNOCCHI_POST_FIX``), which would give the run another run's paths, or
+        start with ``aggregated`` or ``downsampling``, which would give one output
+        the path that another run gives a different output.
     :param skip_pre_rank_metrics: Whether ``--compute-constraint-metrics`` reuses an
         existing pre-rank metrics Table, which then becomes its input instead of
         an output. Default is False.
@@ -747,6 +788,33 @@ def get_constraint_resources(
         raise ValueError(
             "--apply-regional-rr can't be combined with --use-aggregated-expected:"
             " the --apply-models-aggregated output has no rr."
+        )
+
+    # The tags below are added to the path post-fix of rr runs. A path post-fix that
+    # already ends in one would give this run the paths of another kind of run: "rr"
+    # without --apply-regional-rr names the Tables of an rr run with no post-fix.
+    reserved_tags = ("rr", f"rr_{RR_GNOCCHI_POST_FIX}", RR_GNOCCHI_POST_FIX)
+    if path_post_fix and path_post_fix.split(".")[-1] in reserved_tags:
+        raise ValueError(
+            f"--path-post-fix can't end in {', '.join(reserved_tags)}: the pipeline"
+            " adds those tags itself to the paths of --apply-regional-rr and"
+            " --gnocchi-rr runs, so this run would read and write another run's"
+            " Tables. Use another post-fix."
+        )
+
+    # A path post-fix goes between an output's name and its extension, and two
+    # outputs are named after another one plus a dotted part:
+    # "per_variant_expected.aggregated" and "constraint_metrics.downsampling". A path
+    # post-fix that starts with that part would give the first output of the pair
+    # (the per-variant expected Table, the release TSV) the path that a run without
+    # that part gives the second.
+    reserved_names = ("aggregated", "downsampling")
+    if path_post_fix and path_post_fix.split(".")[0] in reserved_names:
+        raise ValueError(
+            f"--path-post-fix can't start with {' or '.join(reserved_names)}: those"
+            " are parts of output names (per_variant_expected.aggregated and"
+            " constraint_metrics.downsampling), so an output of this run would get"
+            " the path of a different output of another run. Use another post-fix."
         )
 
     # Initialize constraint pipeline resource collection.
