@@ -1009,6 +1009,59 @@ class TestGetConstraintResources:
                 apply_regional_rr=True,
             )
 
+    @pytest.mark.parametrize(
+        "path_post_fix",
+        ["rr", "p.rr", "rr_gnocchi", "p.rr_gnocchi", "gnocchi", "p.gnocchi"],
+    )
+    def test_reserved_path_post_fix(self, path_post_fix: str) -> None:
+        """
+        Test that a path post-fix can't end in a tag the rr runs add themselves.
+
+        With one, a run would share Tables with another kind of run: ``rr`` without
+        ``--apply-regional-rr`` names the Tables of an rr run with no path post-fix.
+        """
+        with pytest.raises(ValueError, match="can't end in"):
+            get_constraint_resources(
+                version="4.1.1",
+                overwrite=False,
+                test=True,
+                path_post_fix=path_post_fix,
+            )
+
+    @pytest.mark.parametrize(
+        "path_post_fix",
+        ["aggregated", "aggregated.p", "downsampling", "downsampling.p"],
+    )
+    def test_path_post_fix_matching_output_name(self, path_post_fix: str) -> None:
+        """
+        Test that a path post-fix can't start with a part of an output's name.
+
+        With ``aggregated``, the per-variant expected Table would get the path of the
+        aggregated per-variant expected Table of a run with no path post-fix, and
+        with ``downsampling`` the release TSV would get that of the downsampling TSV.
+        """
+        with pytest.raises(ValueError, match="can't start with"):
+            get_constraint_resources(
+                version="4.1.1",
+                overwrite=False,
+                test=True,
+                path_post_fix=path_post_fix,
+            )
+
+    @pytest.mark.parametrize(
+        "path_post_fix", ["p", "p.aggregated", "p.downsampling", "rr.p", "gnocchi_v2"]
+    )
+    def test_other_path_post_fixes_are_accepted(self, path_post_fix: str) -> None:
+        """
+        Test that the reserved-value checks refuse nothing else.
+
+        Only a reserved tag as the last dot-separated part, or a reserved name as the
+        first, gives a run the paths of another: the same words elsewhere don't.
+        """
+        get_constraint_resources(
+            version="4.1.1", overwrite=False, test=True, path_post_fix=path_post_fix
+        )
+
     def test_inputs_read_by_steps_are_declared(
         self, resources: PipelineResourceCollection
     ) -> None:
