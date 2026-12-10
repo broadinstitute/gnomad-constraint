@@ -180,6 +180,22 @@ def format_chd_2017_dnms(ht: hl.Table) -> hl.Table:
     ).select()
 
 
+def format_ee_2014_dnms(ht: hl.Table) -> hl.Table:
+    """
+    Key the 2014 epileptic encephalopathy de novo mutations (DNMs) by GRCh38 variant.
+
+    The file has ``hg19 coordinates (chr:position)`` and ``Ref/Alt alleles``
+    ("ref/alt") on GRCh37, lifted over with :func:`lift_grch37_dnms`.
+
+    :param ht: Imported epileptic encephalopathy file.
+    :return: Table keyed by ``locus`` and ``alleles`` (GRCh38) with no other fields.
+    """
+    position = ht["hg19 coordinates (chr:position)"].replace("chr", "").split(":")
+    return lift_grch37_dnms(
+        ht, position[0], position[1], ht["Ref/Alt alleles"].split("/")
+    ).select()
+
+
 def combine_dnm_cohorts(
     cohort_hts: Dict[str, hl.Table], cohort_sources: Dict[str, str]
 ) -> hl.Table:
@@ -344,6 +360,7 @@ DNM_COHORT_FORMATS = {
     "gnomad_v4_1": DnmCohortFormat(format_gnomad_v4_1_de_novos),
     "ofc_2020": DnmCohortFormat(format_ofc_2020_dnms, {"impute": True}),
     "chd_2017": DnmCohortFormat(format_chd_2017_dnms, {"impute": True}),
+    "ee_2014": DnmCohortFormat(format_ee_2014_dnms, {"impute": True}),
 }
 """
 Each DNM cohort's format, keyed by the names in
