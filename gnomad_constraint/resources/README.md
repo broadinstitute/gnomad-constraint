@@ -437,7 +437,8 @@ was selected or the fit had too few usable sites, or whose model
 didn't converge, which get rr 1), `per_variant_apply_models_globals: struct` (the `apply_models_globals` of the
 per-variant expected Table rr was normalized on) and `per_variant_row_count: int64`
 (that Table's row count); `--apply-regional-rr` stops with an error if either differs
-from the per-variant expected Table being aggregated.
+from the per-variant expected Table being aggregated, or if the rr models changed
+after rr was computed from them (§20).
 
 ### Rows
 - `annotation, modifier, gene, gene_id, transcript, canonical, mane_select` — key.
@@ -749,8 +750,7 @@ the `--import-dnms` and `--import-genomic-features` steps of
 [prepare_data.py](../pipeline/prepare_data.py) (§14-15), the rr model steps of
 [expected_models.py](../pipeline/expected_models.py) (§16-19, and the optional
 feature screen, §21), and `--compute-rr` in
-[expected_counts.py](../pipeline/expected_counts.py) (§20). Only the two imports
-(§14-15) have no globals.
+[expected_counts.py](../pipeline/expected_counts.py) (§20).
 
 The genomic feature columns are named `{feature}_{scale}` for the 13 features in
 `GENOMIC_FEATURES` (`dist2telo, dist2cent, GC_content, LCR, SINE, LINE,
@@ -762,18 +762,51 @@ cDNM_paternal_05M, CpG_island`) at the 4 flanking scales in
 
 ## 14. `imported_data/dnm.ht`
 
-De novo mutation (DNM) sites from the Satterstrom 2026 ASD and DDD files
-([`get_dnm_paths`](resource_utils.py)), produced by `--import-dnms` /
-[`format_dnm_ht`](../utils/import_data.py). Each variant has one row, however many
-files or individuals report it. Indels and alleles that don't match the reference
-are kept; they are removed when the DNMs are joined to `annotated_context.ht`.
+De novo mutation (DNM) sites from the cohorts in
+[`get_dnm_sources`](resource_utils.py):
+
+- Satterstrom 2026 ASD and DDD (GRCh38), without the ASD calls of MEDIUM
+  `Confidence`, the SPARK and ASC B14 calls with an allele balance (`AB`) below 0.40
+  (`SATTERSTROM_2026_MIN_AB` in [`constants.py`](constants.py)), which carry an excess
+  of A>C sequencing errors, and the DDD calls in a low-complexity region (`LCR`).
+- the deCODE and PsychENCODE DNMs Gnocchi used (GRCh38). Each DNM is listed in
+  both allele orientations; the one that doesn't match the reference is
+  removed with the other mismatches.
+- the gnomAD v4.1 high-quality coding de novos (GRCh38), read from the gnomad_methods
+  `de_novo` resource. The release keeps only coding variants outside low-complexity
+  and segmental duplication regions that pass the `AS_VQSR` and `InbreedingCoeff`
+  filters, with a gnomAD v4.1 exome AF below 0.001, called de novo in at most 15 trios.
+- Orofacial cleft (2020), with GRCh38 positions.
+- Congenital heart disease (2017), lifted over from GRCh37.
+- Epileptic encephalopathy (2014), lifted over from GRCh37.
+- Congenital diaphragmatic hernia (2021), lifted over from GRCh37.
+
+Produced by `--import-dnms`. Each cohort's file is keyed by GRCh38 variant with its
+own `format_*` function ([`DNM_COHORT_FORMATS`](../utils/import_data.py)), which
+lifts a GRCh37 cohort over with `lift_grch37_dnms`, and the cohorts are combined
+with [`combine_dnm_cohorts`](../utils/import_data.py). Each variant has one row, however
+many cohorts or individuals report it. Indels and alleles that don't match the
+reference are kept; they are removed when the DNMs are joined to
+`annotated_context.ht`. The step stops with an error, before writing, if a cohort
+has no variants ([`check_dnm_cohort_counts`](../utils/import_data.py)).
 
 - **Path:** `gs://gnomad/v{version}/constraint/imported_data/gnomad.v{version}.dnm.ht`
 - **Resource fn:** [`get_dnm_ht`](resource_utils.py)
 - **Key:** `locus`, `alleles`
 
 ### Rows
-- `locus: locus<GRCh38>`, `alleles: array<str>` — key; no other fields.
+- `locus: locus<GRCh38>`, `alleles: array<str>` — key.
+- `cohorts: set<str>` — the cohorts that list the variant (names as in
+  `get_dnm_sources`).
+
+### Globals
+- `dnm_cohorts: dict<str, str>` — each cohort's name and the path it was read
+  from (its resource's path, for a resource), so the rr steps can record which
+  DNMs they were built from. `--create-rr-site-features` stops with an error if
+  these aren't the cohorts and paths in `get_dnm_sources`, so the DNMs have to be
+  re-imported after a cohort is added or its source changes. A change to a cohort's
+  `format_*` function, such as a new call filter, isn't recorded, so the DNMs have
+  to be re-imported after one too.
 
 ---
 
@@ -787,6 +820,16 @@ The published Gnocchi 1kb regional genomic feature matrix
 - **Path:** `gs://gnomad/v{version}/constraint/imported_data/gnomad.v{version}.genomic_features13_1kb.ht`
 - **Resource fn:** [`get_genomic_features_ht`](resource_utils.py)
 - **Key:** `interval`
+
+### Globals
+- `feature_summary: struct` — a summary of the windows and values, from
+  [`annotate_genomic_feature_summary`](../utils/import_data.py), so the rr steps'
+  record of this Table (§16) changes when it is re-imported with other values or
+  windows, not only with another number of windows:
+  - `window_start_sum: int64` — the sum of the windows' start positions
+    (`global_position`).
+  - `{feature}_{scale}: struct{sum: float64, n_defined: int64}` — for each feature,
+    the sum and number of its defined values.
 
 ### Rows
 - `interval: interval<locus<GRCh38>>` — the BED window in `element_id` in 1-based
@@ -835,16 +878,20 @@ variant is one row, however many DNMs were reported there.
     `upper_cov_cutoff: int32` — the coverage range of the sites, from the
     preprocessed Table's globals.
   - `dnm_cohorts: dict<str, str>` — the DNM cohorts the sites came from, and each
-    one's source file, from the DNM Table's `dnm_cohorts` global (§14); missing if
-    the DNM Table doesn't record them.
+    one's source file, from the DNM Table's `dnm_cohorts` global (§14).
 - `rr_genomic_features_globals: struct`, `rr_genomic_features_row_count: int32` —
   the globals and row count of the genomic features (§15) the sites were
   annotated from. `--create-rr-training-set` and `--compute-rr` stop with an error
   if the genomic features differ, since they were then re-imported after the site
-  features.
+  features. The globals include the features' `feature_summary`, so other values
+  or windows are caught even with as many windows.
 - `rr_dnm_globals: struct`, `rr_dnm_row_count: int32` — the same for the DNM Table
-  (§14) the DNM sites came from, so DNMs re-imported after the site features (for
-  example from other cohorts) stop those steps too.
+  (§14) the DNM sites came from, so DNMs re-imported after the site features stop
+  those steps too if they have another number of variants, or come from other
+  cohorts or files (the DNM Table's `dnm_cohorts` global). DNMs
+  re-imported from the same files with as many variants (for example after a fix
+  to a cohort's formatting) aren't caught; rerun `--create-rr-site-features` after
+  re-importing them.
 
 ### Rows
 - `locus: locus<GRCh38>` — key.
@@ -1021,6 +1068,10 @@ would then be missing in every window and applying it would change nothing.
   - `per_variant_apply_models_globals: struct` — the `apply_models_globals` of the
     per-variant expected Table rr was normalized on (see §7).
   - `per_variant_row_count: int64` — that Table's row count (see §7).
+- `rr_models_globals: struct`, `rr_models_row_count: int32` — the globals and row
+  count of the rr models Table (§19) rr was computed from. `--apply-regional-rr`
+  stops with an error if the models differ, since they were then retrained after rr.
+  Not copied to the aggregated Table or the release.
 
 ### Rows
 - `interval: interval<locus<GRCh38>>` — 1kb window, as in

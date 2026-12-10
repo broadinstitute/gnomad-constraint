@@ -2,8 +2,8 @@
 Import the external data and prepare the per-site data every constraint step reads.
 
 The steps, in order:
-    - --import-dnms: import the published de novo mutations (DNMs) the regional
-      mutation rate (rr) is modeled from, as a Table of DNM sites.
+    - --import-dnms: import the published de novo mutation (DNM) cohorts the
+      regional mutation rate (rr) is modeled from, as a Table of DNM sites.
     - --import-genomic-features: import the Gnocchi 1kb regional genomic feature
       matrix rr is modeled from.
     - --prepare-context-ht: annotate the VEP context Table with methylation,
@@ -20,8 +20,10 @@ Then run expected_models.py.
 
 import argparse
 import logging
+from typing import Dict, Union
 
 import hail as hl
+from gnomad.resources.resource_utils import TableResource
 from gnomad.utils.constraint import calculate_gerp_cutoffs
 from gnomad.utils.reference_genome import get_reference_genome
 from hail.utils.misc import new_temp_file
@@ -39,12 +41,13 @@ from gnomad_constraint.utils.constraint import (
     prepare_ht_for_constraint_calculations,
 )
 from gnomad_constraint.utils.import_data import (
+    DNM_COHORT_FORMATS,
+    annotate_genomic_feature_summary,
+    check_dnm_cohort_counts,
     check_unique_windows,
-    format_dnm_ht,
+    combine_dnm_cohorts,
     format_genomic_features,
-    get_dnm_import_args,
     get_genomic_feature_import_args,
-    union_dnm_hts,
 )
 
 logging.basicConfig(
@@ -74,6 +77,36 @@ def check_gerp_cutoffs_step(
             "--calculate-gerp-cutoffs doesn't save its cutoffs, and only"
             " --preprocess-data in the same command uses them. Add --preprocess-data."
         )
+
+
+def import_dnm_cohorts(
+    cohort_sources: Dict[str, Union[str, TableResource]],
+) -> hl.Table:
+    """
+    Read and format each DNM cohort and combine the cohorts into one Table.
+
+    A cohort with a file is read with the import arguments its entry in
+    ``DNM_COHORT_FORMATS`` gives, and a cohort with a resource is read from the
+    resource. Each is then formatted with its entry's function.
+
+    :param cohort_sources: Dictionary of cohort name to the path of its DNM file or
+        its resource, as in ``get_dnm_sources``.
+    :return: Table from ``combine_dnm_cohorts``, with each cohort's path (its
+        resource's, for a resource) as its source.
+    """
+    cohort_hts = {}
+    paths = {}
+    for cohort, source in cohort_sources.items():
+        cohort_format = DNM_COHORT_FORMATS[cohort]
+        if isinstance(source, TableResource):
+            ht = source.ht()
+            paths[cohort] = source.path
+        else:
+            ht = hl.import_table(source, **cohort_format.import_args)
+            paths[cohort] = source
+        cohort_hts[cohort] = cohort_format.format_dnms(ht)
+
+    return combine_dnm_cohorts(cohort_hts, paths)
 
 
 def main(args: argparse.Namespace) -> None:
@@ -107,20 +140,25 @@ def main(args: argparse.Namespace) -> None:
 
     try:
         if args.import_dnms:
-            logger.info("Importing the DNMs...")
+            logger.info("Importing the DNM cohorts...")
             res = resources.import_dnms
             res.check_resource_existence()
 
-            # TODO: The calls aren't QC-filtered. The ASD file has Confidence and Role
-            #  columns and the DDD file has LCR and gnomad_non_neuro_AF columns that a
-            #  filter could use.
-            ht = union_dnm_hts(
-                [
-                    hl.import_table(path, **get_dnm_import_args())
-                    for path in [res.asd_dnm_path, res.ddd_dnm_path]
-                ]
+            cohort_sources = {
+                cohort: getattr(res, cohort)
+                for cohort in constraint_res.get_dnm_sources()
+            }
+            ht = import_dnm_cohorts(cohort_sources).checkpoint(
+                new_temp_file("dnm", "ht")
             )
-            format_dnm_ht(ht).write(res.dnm_ht.path, overwrite=overwrite)
+            # Check before writing, so a cohort that comes out empty (e.g. one whose
+            # liftover failed) never replaces a good Table. The DNM Table is small
+            # and checkpointed, so counting it is cheap.
+            logger.info(
+                "DNM variants per cohort, before the join to the context Table: %s",
+                check_dnm_cohort_counts(ht),
+            )
+            ht.write(res.dnm_ht.path, overwrite=overwrite)
             logger.info("Done importing the DNMs.")
 
         if args.import_genomic_features:
@@ -137,6 +175,7 @@ def main(args: argparse.Namespace) -> None:
             ht = ht.checkpoint(new_temp_file("genomic_features", "ht"))
             # Check before writing, so a bad matrix never replaces a good Table.
             check_unique_windows(ht)
+            ht = annotate_genomic_feature_summary(ht)
             ht.write(res.genomic_features_ht.path, overwrite=overwrite)
             logger.info("Done importing the regional genomic feature matrix.")
 
@@ -315,7 +354,10 @@ def get_script_argument_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--import-dnms",
-        help="Import the published DNMs as a Table of DNM sites.",
+        help=(
+            "Import the published DNM cohorts as a Table of DNM sites, with the"
+            " cohorts that list each."
+        ),
         action="store_true",
     )
     parser.add_argument(

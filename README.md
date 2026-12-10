@@ -106,13 +106,16 @@ full dataset's expected counts, so the downsamplings' synonymous totals can shif
 slightly. It reads the rr Table with the same `--version`, `--test`,
 `--directory-post-fix` and `--path-post-fix`, and stops with an error if that Table
 was normalized on a per-variant expected Table with other models or another row
-count, or doesn't record which. The aggregated, constraint-group and metrics Tables
+count, or was computed from rr models that have since been retrained, or doesn't
+record which. The aggregated, constraint-group and metrics Tables
 of an rr run get an `rr` path post-fix, so they sit beside the ones without rr. Its
 release Table and TSVs keep their standard names, since they are what gets released,
-so an rr run's release replaces one without rr (use `--directory-post-fix` to keep
-both). Pass `--apply-regional-rr` to every `constraint_metrics.py` step of an rr run;
-it can't be combined with `--use-aggregated-expected`. The release Table records the
-rr settings in its `regional_rr_params` global.
+so an rr run's release replaces one without rr. Since the metrics Tables with and
+without rr are kept side by side, either release can be rebuilt by rerunning
+`--prepare-release` and the TSV exports with `--overwrite`, with or without
+`--apply-regional-rr`. Pass `--apply-regional-rr` to every `constraint_metrics.py`
+step of an rr run; it can't be combined with `--use-aggregated-expected`. The release
+Table records the rr settings in its `regional_rr_params` global.
 
 `prepare_data.py` imports the DNMs and genomic features rr is modeled from, writing
 under `imported_data/` in the constraint output directory (with `--test`, in the
@@ -120,7 +123,7 @@ testing bucket, and with neither post-fix):
 
 | Flag | Step |
 |---|---|
-| `--import-dnms` | Import the Satterstrom 2026 ASD and DDD DNMs as a Table of DNM sites |
+| `--import-dnms` | Import the published DNM cohorts (`get_dnm_sources`) as a Table of DNM sites, with the cohorts that list each |
 | `--import-genomic-features` | Import the Gnocchi 1kb regional genomic feature matrix (chr1-22, so chrX and chrY get no rr) |
 
 The rr steps then read those Tables, the preprocessed Table, and the
@@ -210,6 +213,13 @@ Steps run on a Dataproc cluster. Package `gnomad_constraint`, `gnomad_qc`, and
 `gnomad_methods` (at the commit pinned in `requirements.txt`) into a single zip:
 if you pass hailctl more than one file, it repackages them and nests the
 packages incorrectly.
+
+The zip installs nothing, so the cluster must already have every package the code
+imports. At the pinned gnomad_methods, importing `gnomad.utils.constraint` imports
+scikit-learn, so every script needs scikit-learn 1.2 or later on the cluster (the
+rr fits use its `newton-cholesky` solver), even in steps that fit no model. Start
+the cluster with it, for example with
+`hailctl dataproc start <cluster> --packages 'scikit-learn>=1.2'`.
 
 ```bash
 rm -f /tmp/pyfiles.zip

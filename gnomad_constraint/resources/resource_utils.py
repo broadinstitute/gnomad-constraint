@@ -27,6 +27,7 @@ from gnomad_constraint.resources.constants import (
     GENCODE_VERSION_MAP,
     MODEL_TYPES,
     RR_GENE_FLAGS_VERSION,
+    RR_GNOCCHI_POST_FIX,
     SITES_VERSION_MAP,
     VEP_ANNOTATION,
     VEP_VERSION_MAP,
@@ -563,21 +564,55 @@ def get_syn_adj_r_ht() -> TableResource:
     )
 
 
-def get_dnm_paths() -> Dict[str, str]:
+def get_dnm_sources() -> Dict[str, Union[str, TableResource]]:
     """
-    Return the paths of the de novo mutation (DNM) files used to train the rr models.
+    Return the sources of the de novo mutation (DNM) cohorts used to train the rr models.
 
-    These are the Satterstrom 2026 SNV and indel DNMs of an autism (ASD) and a
-    developmental disorder (DDD) cohort, on GRCh38, with a "chrom:pos:ref:alt"
-    ``Variant`` column.
+    A cohort's source is the path of its published file, or, for a cohort released as
+    a gnomAD Hail Table, its gnomad_methods resource. The cohorts, and the genome
+    build of their positions:
 
-    :return: Dictionary with the ``asd_dnm_path`` and ``ddd_dnm_path`` paths.
+        - ``satterstrom_2026_asd``, ``satterstrom_2026_ddd``: Satterstrom 2026 autism
+          (ASD) and developmental disorder (DDD) DNMs, GRCh38.
+        - ``decode_psychencode``: the deCODE and PsychENCODE DNMs Gnocchi used,
+          GRCh38.
+        - ``gnomad_v4_1``: gnomAD v4.1 high-quality coding de novos, GRCh38 (the
+          ``de_novo`` public release resource).
+        - ``ofc_2020``: orofacial cleft DNMs, with GRCh38 positions.
+        - ``chd_2017``: congenital heart disease DNMs, GRCh37.
+        - ``ee_2014``: epileptic encephalopathy DNMs, GRCh37.
+        - ``cdh_2021``: congenital diaphragmatic hernia DNMs, GRCh37.
+
+    Each cohort is read and keyed by its entry in
+    :data:`gnomad_constraint.utils.import_data.DNM_COHORT_FORMATS`.
+
+    :return: Dictionary of cohort name to its file path or resource.
     """
-    path = (
-        "gs://regional_missense_constraint/resources/GRCh38/reference_data/"
-        "Satterstrom_2026_{}_dnv_SNV_indel.txt.gz"
-    )
-    return {f"{c.lower()}_dnm_path": path.format(c) for c in ["ASD", "DDD"]}
+    grch38 = "gs://regional_missense_constraint/resources/GRCh38/reference_data"
+    return {
+        "satterstrom_2026_asd": f"{grch38}/Satterstrom_2026_ASD_dnv_SNV_indel.txt.gz",
+        "satterstrom_2026_ddd": f"{grch38}/Satterstrom_2026_DDD_dnv_SNV_indel.txt.gz",
+        "decode_psychencode": (
+            "gs://gnomad-nc-constraint-v31-paper/misc/DNM_decode_psychencode.flip2hl.txt"
+        ),
+        "gnomad_v4_1": gnomad_grch38.de_novo().versions["4.1"],
+        "ofc_2020": (
+            "gs://regional_missense_constraint/resources/GRCh37/reference_data/"
+            "OFC_2020_denovos.txt"
+        ),
+        "chd_2017": (
+            "gs://regional_missense_constraint/resources/GRCh37/reference_data/"
+            "CHD_2017_denovos.txt"
+        ),
+        "ee_2014": (
+            "gs://regional_missense_constraint/resources/GRCh37/reference_data/"
+            "EE_2014_denovos.txt"
+        ),
+        "cdh_2021": (
+            "gs://regional_missense_constraint/resources/GRCh37/reference_data/"
+            "CDH_2021_denovos.txt"
+        ),
+    }
 
 
 def get_published_genomic_features_path() -> str:
@@ -702,7 +737,7 @@ def get_constraint_resources(
     use_aggregated_expected: bool = False,
     apply_regional_rr: bool = False,
     rr_feature_screen: bool = False,
-    rr_post_fix: Optional[str] = None,
+    gnocchi_rr: bool = False,
 ) -> PipelineResourceCollection:
     """
     Get PipelineResourceCollection for all resources needed in the constraint pipeline.
@@ -721,7 +756,8 @@ def get_constraint_resources(
         ``--aggregate-per-variant-expected`` output. Default is False.
     :param apply_regional_rr: Whether the constraint metrics steps use the regional
         rr. ``--aggregate-per-variant-expected`` then applies the rr Table, which
-        becomes one of its inputs, and the outputs from that step through
+        becomes one of its inputs, as do the rr models it checks rr was computed
+        from, and the outputs from that step through
         ``--compute-constraint-metrics`` get an ``rr`` path post-fix, so they don't
         replace the Tables without rr. The release Table and TSVs keep their
         standard names. Can't be combined with ``use_aggregated_expected``. Default
@@ -729,14 +765,15 @@ def get_constraint_resources(
     :param rr_feature_screen: Whether ``--create-rr-training-set`` selects the rr
         model features from the ``--screen-rr-features`` output, which then becomes one
         of its inputs. Default is False.
-    :param rr_post_fix: Post-fix of an rr run's own Tables, such as
-        ``RR_GNOCCHI_POST_FIX`` for ``--gnocchi-rr``: it is added to the paths of the
-        rr training set, penalty tuning, models, and rr Table (after the path
-        post-fix), and with ``apply_regional_rr``, the outputs from
-        ``--aggregate-per-variant-expected`` on, the release Table and TSVs
-        included, get ``rr_{rr_post_fix}`` in place of ``rr``, so such a run never
-        replaces the release. The site features and feature screen don't take it.
-        Default is None.
+    :param gnocchi_rr: Whether this is a ``--gnocchi-rr`` run. ``RR_GNOCCHI_POST_FIX``
+        is then added to the paths of the rr training set, penalty tuning, models,
+        and rr Table (after the path post-fix), and with ``apply_regional_rr``, the
+        outputs from ``--aggregate-per-variant-expected`` on, the release Table and
+        TSVs included, get ``rr_{RR_GNOCCHI_POST_FIX}`` in place of ``rr``, so such a
+        run never replaces the release. The steps that write those four rr Tables
+        are named with ``--gnocchi-rr``, so a missing-input error names the command
+        that writes the Gnocchi Table. The site features and feature screen don't
+        take it. Default is False.
     :return: PipelineResourceCollection containing resources for all steps of the
         constraint pipeline.
     """
@@ -770,6 +807,9 @@ def get_constraint_resources(
         "directory_post_fix": directory_post_fix,
     }
 
+    rr_post_fix = RR_GNOCCHI_POST_FIX if gnocchi_rr else None
+    gnocchi_flag = " --gnocchi-rr" if gnocchi_rr else ""
+
     # With rr, the outputs from --aggregate-per-variant-expected through
     # --compute-constraint-metrics get an "rr" path post-fix, so they sit beside the
     # Tables without rr instead of replacing them. The release Table and TSVs keep
@@ -785,7 +825,7 @@ def get_constraint_resources(
     import_dnms = PipelineStepResourceCollection(
         "prepare_data.py --import-dnms",
         output_resources={"dnm_ht": get_dnm_ht(version=version, test=test)},
-        input_resources={"published DNMs": get_dnm_paths()},
+        input_resources={"published DNMs": get_dnm_sources()},
     )
     import_genomic_features = PipelineStepResourceCollection(
         "prepare_data.py --import-genomic-features",
@@ -895,7 +935,7 @@ def get_constraint_resources(
         pipeline_input_steps=[create_rr_site_features],
     )
     create_rr_training_set = PipelineStepResourceCollection(
-        "expected_models.py --create-rr-training-set",
+        f"expected_models.py --create-rr-training-set{gnocchi_flag}",
         output_resources={"rr_training_ht": get_rr_training_ht(**rr_model_params)},
         # The genomic features and DNMs are read only to check the site features are
         # of them.
@@ -907,7 +947,7 @@ def get_constraint_resources(
         + ([screen_rr_features] if rr_feature_screen else []),
     )
     tune_rr_penalty = PipelineStepResourceCollection(
-        "expected_models.py --tune-rr-penalty",
+        f"expected_models.py --tune-rr-penalty{gnocchi_flag}",
         output_resources={
             "rr_penalty_tuning_ht": get_rr_penalty_tuning_ht(**rr_model_params)
         },
@@ -915,7 +955,7 @@ def get_constraint_resources(
         pipeline_input_steps=[create_rr_site_features, create_rr_training_set],
     )
     train_rr_models = PipelineStepResourceCollection(
-        "expected_models.py --train-rr-models",
+        f"expected_models.py --train-rr-models{gnocchi_flag}",
         output_resources={"rr_models_ht": get_rr_models_ht(**rr_model_params)},
         pipeline_input_steps=[
             create_rr_site_features,
@@ -924,7 +964,7 @@ def get_constraint_resources(
         ],
     )
     compute_rr = PipelineStepResourceCollection(
-        "expected_counts.py --compute-rr",
+        f"expected_counts.py --compute-rr{gnocchi_flag}",
         output_resources={"regional_rr_ht": get_regional_rr_ht(**rr_params)},
         # The DNMs, site features, and training set are read only to check the
         # models are of them.
@@ -945,11 +985,15 @@ def get_constraint_resources(
             )
         },
         pipeline_input_steps=[apply_models_per_variant],
+        # The rr models are read only to check rr was computed from them.
         add_input_resources=(
             {
-                "expected_counts.py --compute-rr": {
+                f"expected_counts.py --compute-rr{gnocchi_flag}": {
                     "regional_rr_ht": get_regional_rr_ht(**rr_params)
-                }
+                },
+                f"expected_models.py --train-rr-models{gnocchi_flag}": {
+                    "rr_models_ht": get_rr_models_ht(**rr_model_params)
+                },
             }
             if apply_regional_rr
             else None

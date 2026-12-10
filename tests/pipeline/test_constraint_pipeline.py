@@ -22,6 +22,7 @@ import gnomad_constraint.pipeline.expected_counts as expected_counts
 import gnomad_constraint.pipeline.expected_models as expected_models
 import gnomad_constraint.resources.resource_utils as constraint_res
 import gnomad_constraint.utils.constraint as constraint_utils
+import gnomad_constraint.utils.import_data as import_data_utils
 from gnomad_constraint.pipeline.constraint_metrics import (
     check_constraint_group_input,
     check_regional_rr_input,
@@ -32,6 +33,7 @@ from gnomad_constraint.pipeline.expected_counts import (
     get_coverage_model,
 )
 from gnomad_constraint.pipeline.expected_models import (
+    check_dnm_cohorts,
     check_gnocchi_rr_args,
     check_rr_input_record,
     check_rr_site_features_ht,
@@ -42,15 +44,19 @@ from gnomad_constraint.pipeline.expected_models import (
 from gnomad_constraint.pipeline.prepare_data import check_gerp_cutoffs_step
 from gnomad_constraint.resources.constants import (
     CURRENT_VERSION,
+    GENOMIC_FEATURE_COLUMNS,
     RR_BACKGROUND_FRACTION,
     RR_BACKGROUND_SEED,
     RR_CONTEXT_FEATURES,
     RR_FEATURE_SELECTION_ALL,
     RR_GENE_FLAGS_VERSION,
-    RR_GNOCCHI_POST_FIX,
     RR_RIDGE_PENALTIES,
     RR_RIDGE_PENALTY,
     RR_TRAINING_N_PARTITIONS,
+)
+from gnomad_constraint.utils.import_data import (
+    annotate_genomic_feature_summary,
+    format_genomic_features,
 )
 
 
@@ -192,6 +198,41 @@ class TestCheckRrSiteFeaturesHt:
         with pytest.raises(ValueError, match="doesn't record"):
             check_rr_site_features_ht(hl.utils.range_table(3), features_ht, dnm_ht)
 
+    def test_site_features_of_other_genomic_feature_values(self) -> None:
+        """
+        Test that site features made from other feature values in as many windows are rejected.
+
+        Regression test: the genomic features import wrote no globals, so the site
+        features' record of it was an empty struct and a row count, and a corrected
+        matrix with the same windows passed. The import now records a summary of its
+        windows and values (``annotate_genomic_feature_summary``).
+        """
+
+        def features_ht(value: float) -> hl.Table:
+            ht = hl.Table.parallelize(
+                [
+                    {"element_id": e, **dict.fromkeys(GENOMIC_FEATURE_COLUMNS, value)}
+                    for e in ["chr1-0-1000", "chr1-1000-2000"]
+                ],
+                hl.tstruct(
+                    element_id=hl.tstr,
+                    **dict.fromkeys(GENOMIC_FEATURE_COLUMNS, hl.tfloat64),
+                ),
+            )
+            return annotate_genomic_feature_summary(format_genomic_features(ht))
+
+        imported_ht = features_ht(1.0)
+        dnm_ht = hl.utils.range_table(4)
+        site_ht = hl.utils.range_table(3).annotate_globals(
+            rr_genomic_features_globals=imported_ht.index_globals(),
+            rr_genomic_features_row_count=imported_ht.count(),
+            rr_dnm_globals=dnm_ht.index_globals(),
+            rr_dnm_row_count=dnm_ht.count(),
+        )
+        check_rr_site_features_ht(site_ht, features_ht(1.0), dnm_ht)
+        with pytest.raises(ValueError, match="other feature_summary globals"):
+            check_rr_site_features_ht(site_ht, features_ht(2.0), dnm_ht)
+
     @pytest.mark.parametrize("change", ["rows", "cohorts"])
     def test_site_features_of_other_dnms(self, change: str) -> None:
         """
@@ -216,6 +257,64 @@ class TestCheckRrSiteFeaturesHt:
         )
         with pytest.raises(ValueError, match="Rerun --create-rr-site-features"):
             check_rr_site_features_ht(site_ht, features_ht, new_dnm_ht)
+
+
+class TestCheckDnmCohorts:
+    """Test the check_dnm_cohorts function."""
+
+    PATHS = {"asd": "gs://bucket/asd.txt", "ddd": "gs://bucket/ddd.txt"}
+
+    def test_cohorts_as_listed(self) -> None:
+        """Test that a DNM Table of the listed cohorts and files passes."""
+        ht = hl.utils.range_table(1).annotate_globals(dnm_cohorts=self.PATHS)
+        check_dnm_cohorts(ht, self.PATHS)
+
+    @pytest.mark.parametrize(
+        "recorded, match",
+        [
+            (None, "doesn't record"),
+            ({"asd": "gs://bucket/asd.txt"}, r"\(ddd\)"),
+            ({**PATHS, "chd": "gs://bucket/chd.txt"}, r"\(chd\)"),
+            ({**PATHS, "asd": "gs://bucket/asd_v2.txt"}, r"\(asd\)"),
+        ],
+    )
+    def test_other_cohorts(self, recorded: Optional[dict], match: str) -> None:
+        """
+        Test that DNMs imported from other cohorts or files than listed now are rejected.
+
+        Regression test: ``--create-rr-site-features`` used whatever DNM Table was on
+        disk, so a run after a cohort was added (ddd), removed (chd) or given a new
+        file (asd), but before the DNMs were re-imported, trained rr on the old
+        cohorts with no error.
+        """
+        ht = hl.utils.range_table(1)
+        if recorded is not None:
+            ht = ht.annotate_globals(dnm_cohorts=recorded)
+        with pytest.raises(ValueError, match=match):
+            check_dnm_cohorts(ht, self.PATHS)
+
+    def test_resource_compared_by_path(self) -> None:
+        """
+        Test that a cohort read from a resource is compared by the resource's path.
+
+        The import records a resource's path (the gnomAD de novos), so the DNM Table
+        of the listed resource passes and one of another path is rejected.
+        """
+        sources = {**self.PATHS, "gnomad": TableResource(path="gs://bucket/dn.ht")}
+        ht = hl.utils.range_table(1)
+        check_dnm_cohorts(
+            ht.annotate_globals(
+                dnm_cohorts={**self.PATHS, "gnomad": "gs://bucket/dn.ht"}
+            ),
+            sources,
+        )
+        with pytest.raises(ValueError, match=r"\(gnomad\)"):
+            check_dnm_cohorts(
+                ht.annotate_globals(
+                    dnm_cohorts={**self.PATHS, "gnomad": "gs://bucket/old.ht"}
+                ),
+                sources,
+            )
 
 
 class TestCheckRrTrainingHt:
@@ -643,19 +742,26 @@ def _script_path(script: str) -> str:
     return os.path.join(os.path.dirname(pipeline.__file__), f"{script}.py")
 
 
-def _run_script(monkeypatch: pytest.MonkeyPatch, script: str, flags: List[str]) -> None:
+def _run_script(
+    monkeypatch: pytest.MonkeyPatch, script: str, flags: List[str], stop: bool = True
+) -> None:
     """
-    Run a pipeline script as ``__main__`` until a stand-in raises ``_StopRun``.
+    Run a pipeline script as ``__main__``, until a stand-in raises ``_StopRun``.
 
     :param monkeypatch: pytest monkeypatch fixture.
     :param script: Script name, without ``.py``.
     :param flags: Command line flags.
+    :param stop: Whether a stand-in ends the run by raising ``_StopRun``. If False,
+        the script runs to its end. Default is True.
     :return: None.
     """
     monkeypatch.setattr(hl, "init", lambda *args, **kwargs: None)
     monkeypatch.setattr(hl, "copy_log", lambda *args, **kwargs: None)
     monkeypatch.setattr(sys, "argv", [f"{script}.py"] + flags)
-    with pytest.raises(_StopRun):
+    if stop:
+        with pytest.raises(_StopRun):
+            runpy.run_path(_script_path(script), run_name="__main__")
+    else:
         runpy.run_path(_script_path(script), run_name="__main__")
 
 
@@ -703,13 +809,13 @@ class TestScriptResources:
             (
                 "expected_models",
                 ["--gnocchi-rr"],
-                {"rr_feature_screen": True, "rr_post_fix": RR_GNOCCHI_POST_FIX},
+                {"rr_feature_screen": True, "gnocchi_rr": True},
             ),
-            ("expected_counts", ["--gnocchi-rr"], {"rr_post_fix": RR_GNOCCHI_POST_FIX}),
+            ("expected_counts", ["--gnocchi-rr"], {"gnocchi_rr": True}),
             (
                 "constraint_metrics",
                 ["--apply-regional-rr", "--gnocchi-rr"],
-                {"apply_regional_rr": True, "rr_post_fix": RR_GNOCCHI_POST_FIX},
+                {"apply_regional_rr": True, "gnocchi_rr": True},
             ),
         ],
     )
@@ -755,9 +861,57 @@ class TestScriptResources:
             "use_aggregated_expected": False,
             "apply_regional_rr": False,
             "rr_feature_screen": False,
-            "rr_post_fix": None,
+            "gnocchi_rr": False,
             **expected,
         }
+
+    def test_import_genomic_features_records_summary(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """
+        Test that ``prepare_data.py --import-genomic-features`` writes the feature summary.
+
+        Regression test: the import wrote no globals, so the rr steps' record of the
+        genomic features was an empty struct and a row count, and re-imported
+        features with other values in as many windows passed their checks.
+        """
+        imported = hl.Table.parallelize(
+            [
+                {
+                    "element_id": "chr1-0-1000",
+                    **dict.fromkeys(GENOMIC_FEATURE_COLUMNS, 2.0),
+                },
+            ],
+            hl.tstruct(
+                element_id=hl.tstr,
+                **dict.fromkeys(GENOMIC_FEATURE_COLUMNS, hl.tfloat64),
+            ),
+        )
+        resources = mock.MagicMock()
+        res = resources.import_genomic_features
+        res.genomic_features_ht.path = "gs://bucket/features.ht"
+        monkeypatch.setattr(
+            constraint_res, "get_constraint_resources", lambda *a, **k: resources
+        )
+        monkeypatch.setattr(hl, "import_table", lambda *a, **k: imported)
+        monkeypatch.setattr(hl.Table, "checkpoint", lambda ht, *a, **k: ht)
+        written = []
+
+        def write(ht: hl.Table, path: str, overwrite: bool = False) -> None:
+            written.append((path, hl.eval(ht.globals)))
+            raise _StopRun
+
+        monkeypatch.setattr(hl.Table, "write", write)
+        _run_script(monkeypatch, "prepare_data", ["--import-genomic-features"])
+
+        expected = hl.eval(
+            annotate_genomic_feature_summary(
+                format_genomic_features(imported)
+            ).feature_summary
+        )
+        assert written == [
+            ("gs://bucket/features.ht", hl.Struct(feature_summary=expected))
+        ]
 
     @pytest.mark.parametrize("skip_coverage_model", [False, True])
     def test_preprocess_data_skip_coverage_model(
@@ -791,9 +945,123 @@ class TestScriptResources:
 
         assert calls[0]["skip_coverage_model"] == skip_coverage_model
 
-    @pytest.mark.parametrize("apply_regional_rr", [False, True])
+    @pytest.mark.parametrize("overwrite", [False, True])
+    @pytest.mark.parametrize("empty", [False, True])
+    def test_import_dnms(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+        overwrite: bool,
+        empty: bool,
+    ) -> None:
+        """
+        Test what ``prepare_data.py --import-dnms`` checks, reads, combines and writes.
+
+        The step's inputs are checked before any cohort is read. A cohort with a file
+        is read from its own input path with its own import arguments, a cohort with a
+        resource (the gnomAD de novos) is read from that resource, and each is
+        formatted with its own function. The cohorts are combined with the paths they
+        were read from as their sources. The result is checkpointed to a temporary
+        file and its variants counted per cohort; only if every cohort has variants is
+        it written to the step's output path, with ``--overwrite`` passed on.
+        """
+        events = []
+        resource_reads = []
+
+        class StandInResource(TableResource):
+            """A cohort's resource that records each read instead of reading."""
+
+            def ht(self, *args: Any, **kwargs: Any) -> str:
+                events.append("read")
+                resource_reads.append(self.path)
+                return f"read {self.path}"
+
+        sources = {
+            c: (
+                StandInResource(path=f"gs://bucket/{c}.ht")
+                if isinstance(source, TableResource)
+                else f"gs://bucket/{c}.txt"
+            )
+            for c, source in constraint_res.get_dnm_sources().items()
+        }
+        files = {c for c, source in sources.items() if isinstance(source, str)}
+        paths = {c: s if c in files else s.path for c, s in sources.items()}
+        resources = mock.MagicMock()
+        res = resources.import_dnms
+        res.check_resource_existence.side_effect = lambda: events.append("check")
+        res.dnm_ht.path = "gs://bucket/dnm.ht"
+        for cohort, source in sources.items():
+            setattr(res, cohort, source)
+        monkeypatch.setattr(
+            constraint_res, "get_constraint_resources", lambda *a, **k: resources
+        )
+        reads = {}
+
+        def import_table(path: str, **kwargs: Any) -> str:
+            events.append("read")
+            reads[path] = kwargs
+            return f"read {path}"
+
+        monkeypatch.setattr(hl, "import_table", import_table)
+        formats = {
+            cohort: import_data_utils.DnmCohortFormat(
+                lambda ht, cohort=cohort: (cohort, ht), {"args of": cohort}
+            )
+            for cohort in sources
+        }
+        monkeypatch.setattr(import_data_utils, "DNM_COHORT_FORMATS", formats)
+        combined = []
+        # Every cohort lists one variant, and the first cohort another, unless one is
+        # empty: then only the first cohort lists any.
+        first = next(iter(paths))
+        dnm_ht = hl.Table.parallelize(
+            [{"cohorts": {first}}, {"cohorts": set() if empty else set(paths)}],
+            hl.tstruct(cohorts=hl.tset(hl.tstr)),
+        ).annotate_globals(dnm_cohorts=paths)
+
+        def checkpoint(path: str) -> hl.Table:
+            events.append("checkpoint")
+            return dnm_ht
+
+        monkeypatch.setattr(
+            hl.Table,
+            "write",
+            lambda ht, path, overwrite=False: events.append(("write", path, overwrite)),
+        )
+
+        def combine(
+            cohort_hts: Dict[str, Any], cohort_sources: Dict[str, str]
+        ) -> mock.MagicMock:
+            combined.append((cohort_hts, cohort_sources))
+            return mock.MagicMock(checkpoint=checkpoint)
+
+        monkeypatch.setattr(import_data_utils, "combine_dnm_cohorts", combine)
+        flags = ["--import-dnms"] + (["--overwrite"] if overwrite else [])
+        with caplog.at_level(logging.INFO, logger="prepare_data"):
+            if empty:
+                with pytest.raises(ValueError, match="have no variants"):
+                    _run_script(monkeypatch, "prepare_data", flags, stop=False)
+            else:
+                _run_script(monkeypatch, "prepare_data", flags, stop=False)
+
+        written = [] if empty else [("write", "gs://bucket/dnm.ht", overwrite)]
+        assert events == ["check", *["read"] * len(paths), "checkpoint", *written]
+        assert reads == {paths[c]: {"args of": c} for c in files}
+        assert resource_reads == [paths[c] for c in sources if c not in files]
+        assert files and resource_reads
+        assert combined == [
+            ({c: (c, f"read {path}") for c, path in paths.items()}, paths)
+        ]
+        # logging keeps a lone dict argument as the record's args.
+        counts = [r.args for r in caplog.records if "per cohort" in r.msg]
+        assert counts == ([] if empty else [{c: 2 if c == first else 1 for c in paths}])
+
+    @pytest.mark.parametrize(
+        "rr_flags",
+        [[], ["--apply-regional-rr"], ["--apply-regional-rr", "--gnocchi-rr"]],
+    )
     def test_aggregate_per_variant_expected_rr(
-        self, monkeypatch: pytest.MonkeyPatch, apply_regional_rr: bool
+        self, monkeypatch: pytest.MonkeyPatch, rr_flags: List[str]
     ) -> None:
         """
         Test that ``--aggregate-per-variant-expected`` checks and applies rr with the flag.
@@ -801,7 +1069,11 @@ class TestScriptResources:
         Regression test: no test ran this part of ``main``, so the suite still passed
         with the check removed and the rr Table no longer passed to
         ``aggregate_per_variant_expected_ht``, which would write unscaled counts.
+        Also guards against applying rr computed from models that ``--train-rr-models``
+        has since replaced: the rr Table's record of its models is checked too, and
+        with ``--gnocchi-rr`` the error names the command that writes the Gnocchi rr.
         """
+        apply_regional_rr = bool(rr_flags)
         parse_args = argparse.ArgumentParser.parse_args
         parsers = []
 
@@ -811,13 +1083,11 @@ class TestScriptResources:
 
         monkeypatch.setattr(argparse.ArgumentParser, "parse_args", get_parser)
         _run_script(monkeypatch, "constraint_metrics", [])
-        flags = ["--aggregate-per-variant-expected"]
-        if apply_regional_rr:
-            flags.append("--apply-regional-rr")
-        args = parse_args(parsers[0], flags)
+        args = parse_args(parsers[0], ["--aggregate-per-variant-expected", *rr_flags])
 
         resources = mock.MagicMock()
         checks = []
+        record_checks = []
         aggregates = []
 
         def aggregate(ht: Any, **kwargs: Any) -> mock.MagicMock:
@@ -831,6 +1101,11 @@ class TestScriptResources:
             constraint_metrics, "check_regional_rr_input", lambda *a: checks.append(a)
         )
         monkeypatch.setattr(
+            constraint_metrics,
+            "check_rr_input_record",
+            lambda *a: record_checks.append(a),
+        )
+        monkeypatch.setattr(
             constraint_metrics, "aggregate_per_variant_expected_ht", aggregate
         )
         monkeypatch.setattr(hl, "_set_flags", lambda **kwargs: None)
@@ -840,6 +1115,18 @@ class TestScriptResources:
         per_variant_ht = res.per_variant_apply_ht.ht.return_value
         rr_ht = res.regional_rr_ht.ht.return_value if apply_regional_rr else None
         assert checks == ([(per_variant_ht, rr_ht)] if apply_regional_rr else [])
+        assert record_checks == (
+            [
+                (
+                    rr_ht,
+                    res.rr_models_ht.ht.return_value,
+                    "rr_models",
+                    " ".join(["expected_counts.py --compute-rr", *rr_flags[1:]]),
+                )
+            ]
+            if apply_regional_rr
+            else []
+        )
         assert aggregates == [(per_variant_ht, {"regional_rr_ht": rr_ht})]
 
     def test_gnocchi_rr_needs_apply_regional_rr(
@@ -925,10 +1212,13 @@ class TestScriptResources:
 
         Regression test: no test ran the rr steps in ``main``, so the suite still
         passed with the background fraction and seed swapped or
-        ``--skip-qc-flagged-gene-filter`` ignored. The site features record the
+        ``--skip-qc-flagged-gene-filter`` ignored. The DNM Table is checked against
+        ``get_dnm_sources`` before the sites are made, and the site features record the
         genomic features they were annotated from.
         """
         calls = []
+        checks = []
+        order = []
         site_ht = mock.MagicMock()
         flags = ["--create-rr-site-features"]
         if skip_filter:
@@ -937,9 +1227,23 @@ class TestScriptResources:
             monkeypatch,
             expected_models,
             flags,
-            {"create_rr_site_features_ht": self._recorder(calls, site_ht)},
+            {
+                "check_dnm_cohorts": self._recorder(checks, order=order, name="check"),
+                "create_rr_site_features_ht": self._recorder(
+                    calls, site_ht, order=order, name="create"
+                ),
+            },
         )
         res = resources.create_rr_site_features
+        assert order == ["check", "create"]
+        assert len(checks) == 1
+        (dnm_ht, sources), kwargs = checks[0]
+        assert dnm_ht is res.dnm_ht.ht.return_value and not kwargs
+        # A resource is a new object on each call, so compare the paths.
+        assert {c: getattr(s, "path", s) for c, s in sources.items()} == {
+            c: getattr(s, "path", s)
+            for c, s in constraint_res.get_dnm_sources().items()
+        }
         assert calls == [
             (
                 (
@@ -1232,7 +1536,8 @@ class TestScriptResources:
         normalized unless ``--skip-rr-normalization`` or ``--gnocchi-rr`` is given.
         Before that, the site features are checked against the genomic features, the
         training set against the site features, and the models against the training
-        set.
+        set. The rr Table records the models' globals and row count, which
+        ``--apply-regional-rr`` checks.
         """
         calls = []
         site_checks = []
@@ -1293,7 +1598,14 @@ class TestScriptResources:
                 {"normalize": normalize},
             )
         ]
-        rr_ht.write.assert_called_once_with(res.regional_rr_ht.path, overwrite=False)
+        models_ht = res.rr_models_ht.ht.return_value
+        rr_ht.annotate_globals.assert_called_once_with(
+            rr_models_globals=models_ht.index_globals.return_value,
+            rr_models_row_count=models_ht.count.return_value,
+        )
+        rr_ht.annotate_globals.return_value.write.assert_called_once_with(
+            res.regional_rr_ht.path, overwrite=False
+        )
 
     @pytest.mark.parametrize("script", SCRIPTS)
     def test_reads_only_its_own_options(

@@ -77,14 +77,16 @@ def create_rr_site_features_ht(
 
     A preprocessed Table that doesn't record its exome coverage metric, written
     before ``apply_models_globals`` had ``exome_coverage_metric``, raises an error,
-    since the coverage range of the sites couldn't be recorded.
+    since the coverage range of the sites couldn't be recorded. So does a DNM Table
+    that doesn't record its cohorts, since the release couldn't say which DNMs
+    trained rr.
 
     :param preprocessed_ht: Preprocessed Table with ``vep``, ``context``,
         ``filters``, ``exomes_coverage``, a ``build_models_globals`` global with
         ``high_cov_cutoff`` and ``upper_cov_cutoff``, and an
         ``apply_models_globals`` global with ``exome_coverage_metric``.
     :param dnm_ht: DNM Table keyed by ``locus`` and ``alleles``, with a
-        ``dnm_cohorts`` global (each cohort's source) if its import recorded one.
+        ``dnm_cohorts`` global (each cohort's source).
     :param features_ht: Genomic feature Table keyed by ``interval``.
     :param background_fraction: Fraction of non-mutated sites to sample.
     :param seed: Random seed used for sampling.
@@ -98,12 +100,17 @@ def create_rr_site_features_ht(
         with ``background_fraction``, ``background_seed``,
         ``qc_flagged_gene_filter``, ``gene_flags_version``, the coverage range
         (``exome_coverage_metric``, ``high_cov_cutoff``, ``upper_cov_cutoff``), and
-        ``dnm_cohorts`` (``dnm_ht``'s, or missing if it has none).
+        ``dnm_cohorts`` (``dnm_ht``'s).
     """
     if "exome_coverage_metric" not in preprocessed_ht.apply_models_globals:
         raise ValueError(
             "The preprocessed Table doesn't record its exome coverage metric in"
             " apply_models_globals. Rerun prepare_data.py --preprocess-data."
+        )
+    if "dnm_cohorts" not in dnm_ht.globals:
+        raise ValueError(
+            "The DNM Table doesn't record its cohorts in dnm_cohorts. Rerun"
+            " prepare_data.py --import-dnms."
         )
 
     coverage = preprocessed_ht.exomes_coverage
@@ -155,11 +162,7 @@ def create_rr_site_features_ht(
                 preprocessed_globals.build_models_globals.upper_cov_cutoff
             ),
             # Which DNMs trained rr, for the release.
-            dnm_cohorts=(
-                dnm_ht.index_globals().dnm_cohorts
-                if "dnm_cohorts" in dnm_ht.globals
-                else hl.missing(hl.tdict(hl.tstr, hl.tstr))
-            ),
+            dnm_cohorts=dnm_ht.index_globals().dnm_cohorts,
         )
     )
 
