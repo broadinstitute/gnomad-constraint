@@ -1032,6 +1032,7 @@ class TestGetConstraintResourcesImportSteps:
         assert sorted(cohorts) == [
             "decode_psychencode",
             "gnomad_v4_1",
+            "ofc_2020",
             "satterstrom_2026_asd",
             "satterstrom_2026_ddd",
         ]

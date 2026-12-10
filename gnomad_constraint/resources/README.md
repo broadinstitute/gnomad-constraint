@@ -776,6 +776,7 @@ De novo mutation (DNM) sites from the cohorts in
   `de_novo` resource. The release keeps only coding variants outside low-complexity
   and segmental duplication regions that pass the `AS_VQSR` and `InbreedingCoeff`
   filters, with a gnomAD v4.1 exome AF below 0.001, called de novo in at most 15 trios.
+- Orofacial cleft (2020), with GRCh38 positions.
 
 Produced by `--import-dnms`. Each cohort's file is keyed by GRCh38 variant with its
 own `format_*` function ([`DNM_COHORT_FORMATS`](../utils/import_data.py)), which
