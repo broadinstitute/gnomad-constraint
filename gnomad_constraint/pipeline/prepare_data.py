@@ -296,8 +296,11 @@ if __name__ == "__main__":
             " counts, constraint groups, constraint metrics, and the release"
             " constraint metrics Table and TSVs), but not to the annotated context,"
             " preprocessed, gene quality metrics, mutation rate, rr model, or release"
-            " mutation rate outputs. None of this script's outputs take it; here it"
-            " only names the log."
+            " mutation rate outputs. Its last dot-separated part can't be rr,"
+            " rr_gnocchi, or gnocchi, and its first can't be aggregated or"
+            " downsampling: the pipeline uses those in its own file names, so the"
+            " run would get another run's paths. None of this script's outputs take"
+            " it; here it only names the log."
         ),
         type=str,
         default=None,

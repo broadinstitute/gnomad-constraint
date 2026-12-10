@@ -92,6 +92,11 @@ post-fix, if any) to its training set, penalty tuning, models and rr Table
 (§17-20), and its `--apply-regional-rr` outputs, its release Table and TSVs
 included, get `.rr_gnocchi`, so they sit beside the default rr run's and the
 release. The site features (§16) and feature screen (§21) are shared.
+Since the pipeline adds those tags itself, the last dot-separated part of a
+`--path-post-fix` can't be `rr`, `rr_gnocchi` or `gnocchi`, and since
+`per_variant_expected.aggregated` and `constraint_metrics.downsampling` are output
+names, its first can't be `aggregated` or `downsampling`: either would give the run
+a path that another run uses, so `get_constraint_resources` raises an error.
 
 ---
 

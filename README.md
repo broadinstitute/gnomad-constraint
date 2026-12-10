@@ -83,7 +83,10 @@ instead, so a test run never touches production outputs. `--directory-post-fix`
 and `--path-post-fix` keep separate runs of the same version apart. The directory
 post-fix applies to every output except the rr imports; the path post-fix only to
 the outputs from `--create-training-set` onward, except the rr model Tables and the
-release mutation rate files.
+release mutation rate files. The last dot-separated part of a path post-fix can't
+be `rr`, `rr_gnocchi` or `gnocchi`, and its first can't be `aggregated` or
+`downsampling`: the pipeline uses those in its own file names, so the scripts stop
+with an error before they read or write anything.
 
 ### Regional mutation rate (rr)
 

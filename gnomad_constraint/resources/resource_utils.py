@@ -754,7 +754,7 @@ def get_constraint_resources(
         in a tag this function adds itself (``rr``, ``rr_{RR_GNOCCHI_POST_FIX}``, or
         ``RR_GNOCCHI_POST_FIX``), which would give the run another run's paths, or
         start with ``aggregated`` or ``downsampling``, which would give one output
-        the path of another.
+        the path that another run gives a different output.
     :param skip_pre_rank_metrics: Whether ``--compute-constraint-metrics`` reuses an
         existing pre-rank metrics Table, which then becomes its input instead of
         an output. Default is False.
@@ -806,14 +806,15 @@ def get_constraint_resources(
     # outputs are named after another one plus a dotted part:
     # "per_variant_expected.aggregated" and "constraint_metrics.downsampling". A path
     # post-fix that starts with that part would give the first output of the pair
-    # (the per-variant expected Table, the release TSV) the path of the second.
+    # (the per-variant expected Table, the release TSV) the path that a run without
+    # that part gives the second.
     reserved_names = ("aggregated", "downsampling")
     if path_post_fix and path_post_fix.split(".")[0] in reserved_names:
         raise ValueError(
             f"--path-post-fix can't start with {' or '.join(reserved_names)}: those"
             " are parts of output names (per_variant_expected.aggregated and"
-            " constraint_metrics.downsampling), so one output of this run would get"
-            " the path of another. Use another post-fix."
+            " constraint_metrics.downsampling), so an output of this run would get"
+            " the path of a different output of another run. Use another post-fix."
         )
 
     # Initialize constraint pipeline resource collection.
