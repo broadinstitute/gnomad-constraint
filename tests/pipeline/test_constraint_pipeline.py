@@ -293,6 +293,29 @@ class TestCheckDnmCohorts:
         with pytest.raises(ValueError, match=match):
             check_dnm_cohorts(ht, self.PATHS)
 
+    def test_resource_compared_by_path(self) -> None:
+        """
+        Test that a cohort read from a resource is compared by the resource's path.
+
+        The import records a resource's path (the gnomAD de novos), so the DNM Table
+        of the listed resource passes and one of another path is rejected.
+        """
+        sources = {**self.PATHS, "gnomad": TableResource(path="gs://bucket/dn.ht")}
+        ht = hl.utils.range_table(1)
+        check_dnm_cohorts(
+            ht.annotate_globals(
+                dnm_cohorts={**self.PATHS, "gnomad": "gs://bucket/dn.ht"}
+            ),
+            sources,
+        )
+        with pytest.raises(ValueError, match=r"\(gnomad\)"):
+            check_dnm_cohorts(
+                ht.annotate_globals(
+                    dnm_cohorts={**self.PATHS, "gnomad": "gs://bucket/old.ht"}
+                ),
+                sources,
+            )
+
 
 class TestCheckRrTrainingHt:
     """Test the check_rr_training_ht function."""
@@ -934,21 +957,41 @@ class TestScriptResources:
         """
         Test what ``prepare_data.py --import-dnms`` checks, reads, combines and writes.
 
-        The step's inputs are checked before any cohort is read. Each cohort's file is
-        read from its own input path with its own import arguments and formatted with
-        its own function, and the cohorts are combined with the paths they were read
-        from as their sources. The result is checkpointed to a temporary file and its
-        variants counted per cohort; only if every cohort has variants is it written
-        to the step's output path, with ``--overwrite`` passed on.
+        The step's inputs are checked before any cohort is read. A cohort with a file
+        is read from its own input path with its own import arguments, a cohort with a
+        resource (the gnomAD de novos) is read from that resource, and each is
+        formatted with its own function. The cohorts are combined with the paths they
+        were read from as their sources. The result is checkpointed to a temporary
+        file and its variants counted per cohort; only if every cohort has variants is
+        it written to the step's output path, with ``--overwrite`` passed on.
         """
-        paths = {c: f"gs://bucket/{c}.txt" for c in constraint_res.get_dnm_paths()}
         events = []
+        resource_reads = []
+
+        class StandInResource(TableResource):
+            """A cohort's resource that records each read instead of reading."""
+
+            def ht(self, *args: Any, **kwargs: Any) -> str:
+                events.append("read")
+                resource_reads.append(self.path)
+                return f"read {self.path}"
+
+        sources = {
+            c: (
+                StandInResource(path=f"gs://bucket/{c}.ht")
+                if isinstance(source, TableResource)
+                else f"gs://bucket/{c}.txt"
+            )
+            for c, source in constraint_res.get_dnm_sources().items()
+        }
+        files = {c for c, source in sources.items() if isinstance(source, str)}
+        paths = {c: s if c in files else s.path for c, s in sources.items()}
         resources = mock.MagicMock()
         res = resources.import_dnms
         res.check_resource_existence.side_effect = lambda: events.append("check")
         res.dnm_ht.path = "gs://bucket/dnm.ht"
-        for cohort, path in paths.items():
-            setattr(res, cohort, path)
+        for cohort, source in sources.items():
+            setattr(res, cohort, source)
         monkeypatch.setattr(
             constraint_res, "get_constraint_resources", lambda *a, **k: resources
         )
@@ -964,7 +1007,7 @@ class TestScriptResources:
             cohort: import_data_utils.DnmCohortFormat(
                 lambda ht, cohort=cohort: (cohort, ht), {"args of": cohort}
             )
-            for cohort in paths
+            for cohort in sources
         }
         monkeypatch.setattr(import_data_utils, "DNM_COHORT_FORMATS", formats)
         combined = []
@@ -1003,7 +1046,9 @@ class TestScriptResources:
 
         written = [] if empty else [("write", "gs://bucket/dnm.ht", overwrite)]
         assert events == ["check", *["read"] * len(paths), "checkpoint", *written]
-        assert reads == {path: {"args of": c} for c, path in paths.items()}
+        assert reads == {paths[c]: {"args of": c} for c in files}
+        assert resource_reads == [paths[c] for c in sources if c not in files]
+        assert files and resource_reads
         assert combined == [
             ({c: (c, f"read {path}") for c, path in paths.items()}, paths)
         ]
@@ -1168,7 +1213,7 @@ class TestScriptResources:
         Regression test: no test ran the rr steps in ``main``, so the suite still
         passed with the background fraction and seed swapped or
         ``--skip-qc-flagged-gene-filter`` ignored. The DNM Table is checked against
-        ``get_dnm_paths`` before the sites are made, and the site features record the
+        ``get_dnm_sources`` before the sites are made, and the site features record the
         genomic features they were annotated from.
         """
         calls = []
@@ -1191,9 +1236,14 @@ class TestScriptResources:
         )
         res = resources.create_rr_site_features
         assert order == ["check", "create"]
-        assert checks == [
-            ((res.dnm_ht.ht.return_value, constraint_res.get_dnm_paths()), {})
-        ]
+        assert len(checks) == 1
+        (dnm_ht, sources), kwargs = checks[0]
+        assert dnm_ht is res.dnm_ht.ht.return_value and not kwargs
+        # A resource is a new object on each call, so compare the paths.
+        assert {c: getattr(s, "path", s) for c, s in sources.items()} == {
+            c: getattr(s, "path", s)
+            for c, s in constraint_res.get_dnm_sources().items()
+        }
         assert calls == [
             (
                 (

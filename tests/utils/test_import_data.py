@@ -6,13 +6,14 @@ from typing import List
 
 import hail as hl
 import pytest
+from gnomad.resources.resource_utils import TableResource
 
 from gnomad_constraint.resources.constants import (
     GENOMIC_FEATURE_COLUMNS,
     GENOMIC_FEATURE_MISSING,
     SATTERSTROM_2026_AB_FILTERED_DATASETS,
 )
-from gnomad_constraint.resources.resource_utils import get_dnm_paths
+from gnomad_constraint.resources.resource_utils import get_dnm_sources
 from gnomad_constraint.utils.import_data import (
     DNM_COHORT_FORMATS,
     SATTERSTROM_2026_IMPORT_ARGS,
@@ -115,8 +116,19 @@ class TestDnmCohortFormats:
     EXPECTED = [hl.Struct(locus=hl.Locus("chr1", 100, "GRCh38"), alleles=["A", "G"])]
 
     def test_every_cohort_has_a_format(self) -> None:
-        """Test that every cohort in get_dnm_paths has a format, and no other."""
-        assert set(DNM_COHORT_FORMATS) == set(get_dnm_paths())
+        """
+        Test that every cohort in get_dnm_sources has a format, and no other.
+
+        A cohort read from a file needs its import arguments and a cohort read from a
+        resource has none, so a file cohort registered without them fails here, with
+        its name, rather than with a TypeError at ``--import-dnms``.
+        """
+        sources = get_dnm_sources()
+        assert set(DNM_COHORT_FORMATS) == set(sources)
+        for cohort, source in sources.items():
+            assert (DNM_COHORT_FORMATS[cohort].import_args is None) == isinstance(
+                source, TableResource
+            ), cohort
 
     @pytest.mark.parametrize(
         "cohort, text, build",
@@ -154,6 +166,21 @@ class TestDnmCohortFormats:
             hl.import_table(str(path), **cohort_format.import_args)
         )
         assert lifted == ([GRCH37_KEY] if build == "GRCh37" else [])
+        assert list(ht.key) == ["locus", "alleles"]
+        assert ht.row.dtype == VARIANT_KEY_TYPE
+        assert ht.collect() == self.EXPECTED
+
+    def test_gnomad_v4_1(self) -> None:
+        """Test that the gnomAD de novos, read from their resource, keep only their key."""
+        cohort_format = DNM_COHORT_FORMATS["gnomad_v4_1"]
+        assert cohort_format.import_args is None
+        ht = hl.Table.parallelize(
+            [{"locus": hl.Locus("chr1", 100, "GRCh38"), "alleles": ["A", "G"], "x": 1}],
+            hl.tstruct(
+                locus=hl.tlocus("GRCh38"), alleles=hl.tarray(hl.tstr), x=hl.tint32
+            ),
+        )
+        ht = cohort_format.format_dnms(ht)
         assert list(ht.key) == ["locus", "alleles"]
         assert ht.row.dtype == VARIANT_KEY_TYPE
         assert ht.collect() == self.EXPECTED

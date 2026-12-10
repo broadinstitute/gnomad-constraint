@@ -763,7 +763,7 @@ cDNM_paternal_05M, CpG_island`) at the 4 flanking scales in
 ## 14. `imported_data/dnm.ht`
 
 De novo mutation (DNM) sites from the cohorts in
-[`get_dnm_paths`](resource_utils.py):
+[`get_dnm_sources`](resource_utils.py):
 
 - Satterstrom 2026 ASD and DDD (GRCh38), without the ASD calls of MEDIUM
   `Confidence`, the SPARK and ASC B14 calls with an allele balance (`AB`) below 0.40
@@ -772,6 +772,10 @@ De novo mutation (DNM) sites from the cohorts in
 - the deCODE and PsychENCODE DNMs Gnocchi used (GRCh38). Each DNM is listed in
   both allele orientations; the one that doesn't match the reference is
   removed with the other mismatches.
+- the gnomAD v4.1 high-quality coding de novos (GRCh38), read from the gnomad_methods
+  `de_novo` resource. The release keeps only coding variants outside low-complexity
+  and segmental duplication regions that pass the `AS_VQSR` and `InbreedingCoeff`
+  filters, with a gnomAD v4.1 exome AF below 0.001, called de novo in at most 15 trios.
 
 Produced by `--import-dnms`. Each cohort's file is keyed by GRCh38 variant with its
 own `format_*` function ([`DNM_COHORT_FORMATS`](../utils/import_data.py)), which
@@ -789,15 +793,16 @@ has no variants ([`check_dnm_cohort_counts`](../utils/import_data.py)).
 ### Rows
 - `locus: locus<GRCh38>`, `alleles: array<str>` — key.
 - `cohorts: set<str>` — the cohorts that list the variant (names as in
-  `get_dnm_paths`).
+  `get_dnm_sources`).
 
 ### Globals
 - `dnm_cohorts: dict<str, str>` — each cohort's name and the path it was read
-  from, so the rr steps can record which DNMs they were built from.
-  `--create-rr-site-features` stops with an error if these aren't the cohorts and
-  files in `get_dnm_paths`, so the DNMs have to be re-imported after a cohort is
-  added or its file changes. A change to a cohort's `format_*` function, such as a
-  new call filter, isn't recorded, so the DNMs have to be re-imported after one too.
+  from (its resource's path, for a resource), so the rr steps can record which
+  DNMs they were built from. `--create-rr-site-features` stops with an error if
+  these aren't the cohorts and paths in `get_dnm_sources`, so the DNMs have to be
+  re-imported after a cohort is added or its source changes. A change to a cohort's
+  `format_*` function, such as a new call filter, isn't recorded, so the DNMs have
+  to be re-imported after one too.
 
 ---
 

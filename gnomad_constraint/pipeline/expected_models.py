@@ -27,9 +27,10 @@ Then run expected_counts.py.
 
 import argparse
 import logging
-from typing import Dict
+from typing import Dict, Union
 
 import hail as hl
+from gnomad.resources.resource_utils import TableResource
 from gnomad.utils.constraint import (
     build_models,
     choose_regional_mutation_rate_penalty,
@@ -231,18 +232,26 @@ def check_rr_site_features_ht(
     check_rr_input_record(site_ht, dnm_ht, "rr_dnm", "--create-rr-site-features")
 
 
-def check_dnm_cohorts(dnm_ht: hl.Table, cohort_paths: Dict[str, str]) -> None:
+def check_dnm_cohorts(
+    dnm_ht: hl.Table, cohort_sources: Dict[str, Union[str, TableResource]]
+) -> None:
     """
-    Check that the DNM Table was imported from the cohorts and files listed now.
+    Check that the DNM Table was imported from the cohorts and sources listed now.
 
-    A DNM Table imported before a cohort was added to ``get_dnm_paths``, or before a
-    cohort's file changed, would otherwise train rr on the old cohorts with no error.
+    A DNM Table imported before a cohort was added to ``get_dnm_sources``, or before a
+    cohort's source changed, would otherwise train rr on the old cohorts with no
+    error. A cohort with a resource is compared by the resource's path, which is
+    what the import records.
 
     :param dnm_ht: DNM Table, with a ``dnm_cohorts`` global.
-    :param cohort_paths: Dictionary of cohort name to the path of its DNM file, as
-        from ``get_dnm_paths``.
+    :param cohort_sources: Dictionary of cohort name to the path of its DNM file or
+        its resource, as from ``get_dnm_sources``.
     :return: None.
     """
+    cohort_paths = {
+        cohort: source.path if isinstance(source, TableResource) else source
+        for cohort, source in cohort_sources.items()
+    }
     rerun = "Rerun prepare_data.py --import-dnms."
     if "dnm_cohorts" not in dnm_ht.globals:
         raise ValueError(
@@ -256,8 +265,8 @@ def check_dnm_cohorts(dnm_ht: hl.Table, cohort_paths: Dict[str, str]) -> None:
     )
     if changed:
         raise ValueError(
-            "The DNM Table was imported from other cohorts or files than"
-            f" get_dnm_paths lists ({', '.join(changed)}). {rerun}"
+            "The DNM Table was imported from other cohorts or sources than"
+            f" get_dnm_sources lists ({', '.join(changed)}). {rerun}"
         )
 
 
@@ -393,7 +402,7 @@ def main(args: argparse.Namespace) -> None:
 
             features_ht = res.genomic_features_ht.ht()
             dnm_ht = res.dnm_ht.ht()
-            check_dnm_cohorts(dnm_ht, constraint_res.get_dnm_paths())
+            check_dnm_cohorts(dnm_ht, constraint_res.get_dnm_sources())
             ht = create_rr_site_features_ht(
                 res.temp_preprocess_data_ht.ht(),
                 dnm_ht,

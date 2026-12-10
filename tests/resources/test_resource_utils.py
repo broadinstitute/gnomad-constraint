@@ -31,7 +31,7 @@ from gnomad_constraint.resources.resource_utils import (
     get_constraint_root,
     get_coverage_ht,
     get_dnm_ht,
-    get_dnm_paths,
+    get_dnm_sources,
     get_gencode_cds_ht,
     get_gene_quality_metrics_ht,
     get_genomic_features_ht,
@@ -1017,7 +1017,8 @@ class TestGetConstraintResourcesImportSteps:
         Test that the inputs the import steps read are the published files.
 
         Every DNM cohort is an input of the step, under its name, so the step checks
-        they all exist and reads each by name.
+        they all exist and reads each by name. The gnomAD de novos are the
+        gnomad_methods resource, so they are read from it rather than from a path.
         """
         resources = get_constraint_resources("4.1.1", overwrite=False, test=True)
         dnm_dir = "gs://regional_missense_constraint/resources/GRCh38/reference_data"
@@ -1027,14 +1028,18 @@ class TestGetConstraintResourcesImportSteps:
         assert resources.import_dnms.satterstrom_2026_ddd == (
             f"{dnm_dir}/Satterstrom_2026_DDD_dnv_SNV_indel.txt.gz"
         )
-        cohorts = get_dnm_paths()
+        cohorts = get_dnm_sources()
         assert sorted(cohorts) == [
             "decode_psychencode",
+            "gnomad_v4_1",
             "satterstrom_2026_asd",
             "satterstrom_2026_ddd",
         ]
-        for cohort, path in cohorts.items():
-            assert getattr(resources.import_dnms, cohort) == path
+        for cohort, source in cohorts.items():
+            assert _path(getattr(resources.import_dnms, cohort)) == _path(source)
+        de_novo = resources.import_dnms.gnomad_v4_1
+        assert isinstance(de_novo, TableResource)
+        assert de_novo.path == gnomad_grch38.de_novo().versions["4.1"].path
         assert resources.import_genomic_features.published_features_path == (
             "gs://gnomad-nc-constraint-v31-paper/misc/genomic_features13_genome_1kb.txt"
         )
