@@ -146,6 +146,7 @@ class TestDnmCohortFormats:
                 "Chromosome\tPosition (build 38)\tRef\tAlt\n1\t100\tA\tG\n",
                 "GRCh38",
             ),
+            ("chd_2017", "CHROM\tPOS\tREF\tALT\n1\t100\tA\tG\n", "GRCh37"),
         ],
     )
     def test_cohorts(

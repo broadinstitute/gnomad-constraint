@@ -165,6 +165,21 @@ def format_ofc_2020_dnms(ht: hl.Table) -> hl.Table:
     ).select()
 
 
+def format_chd_2017_dnms(ht: hl.Table) -> hl.Table:
+    """
+    Key the 2017 congenital heart disease de novo mutations (DNMs) by GRCh38 variant.
+
+    The file has ``CHROM``, ``POS``, ``REF`` and ``ALT`` on GRCh37, lifted over with
+    :func:`lift_grch37_dnms`.
+
+    :param ht: Imported congenital heart disease file.
+    :return: Table keyed by ``locus`` and ``alleles`` (GRCh38) with no other fields.
+    """
+    return lift_grch37_dnms(
+        ht, hl.str(ht.CHROM), ht.POS, hl.array([ht.REF, ht.ALT])
+    ).select()
+
+
 def combine_dnm_cohorts(
     cohort_hts: Dict[str, hl.Table], cohort_sources: Dict[str, str]
 ) -> hl.Table:
@@ -328,6 +343,7 @@ DNM_COHORT_FORMATS = {
     ),
     "gnomad_v4_1": DnmCohortFormat(format_gnomad_v4_1_de_novos),
     "ofc_2020": DnmCohortFormat(format_ofc_2020_dnms, {"impute": True}),
+    "chd_2017": DnmCohortFormat(format_chd_2017_dnms, {"impute": True}),
 }
 """
 Each DNM cohort's format, keyed by the names in
