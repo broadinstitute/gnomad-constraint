@@ -766,7 +766,9 @@ De novo mutation (DNM) sites from the cohorts in
 [`get_dnm_paths`](resource_utils.py):
 
 - Satterstrom 2026 ASD and DDD (GRCh38), without the ASD calls of MEDIUM
-  `Confidence` and the DDD calls in a low-complexity region (`LCR`).
+  `Confidence`, the SPARK and ASC B14 calls with an allele balance (`AB`) below 0.40
+  (`SATTERSTROM_2026_MIN_AB` in [`constants.py`](constants.py)), which carry an excess
+  of A>C sequencing errors, and the DDD calls in a low-complexity region (`LCR`).
 - the deCODE and PsychENCODE DNMs Gnocchi used (GRCh38). Each DNM is listed in
   both allele orientations; the one that doesn't match the reference is
   removed with the other mismatches.
@@ -794,7 +796,8 @@ has no variants ([`check_dnm_cohort_counts`](../utils/import_data.py)).
   from, so the rr steps can record which DNMs they were built from.
   `--create-rr-site-features` stops with an error if these aren't the cohorts and
   files in `get_dnm_paths`, so the DNMs have to be re-imported after a cohort is
-  added or its file changes.
+  added or its file changes. A change to a cohort's `format_*` function, such as a
+  new call filter, isn't recorded, so the DNMs have to be re-imported after one too.
 
 ---
 

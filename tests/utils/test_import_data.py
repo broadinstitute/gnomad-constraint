@@ -10,6 +10,7 @@ import pytest
 from gnomad_constraint.resources.constants import (
     GENOMIC_FEATURE_COLUMNS,
     GENOMIC_FEATURE_MISSING,
+    SATTERSTROM_2026_AB_FILTERED_DATASETS,
 )
 from gnomad_constraint.resources.resource_utils import get_dnm_paths
 from gnomad_constraint.utils.import_data import (
@@ -122,7 +123,8 @@ class TestDnmCohortFormats:
         [
             (
                 "satterstrom_2026_asd",
-                'Variant,Study,Confidence\nchr1:100:A:G,"ASD, 2026",HIGH\n',
+                "Variant,Study,Confidence,Dataset,AB\n"
+                'chr1:100:A:G,"ASD, 2026",HIGH,CTL,0.5\n',
                 "GRCh38",
             ),
             ("satterstrom_2026_ddd", "Variant,LCR\nchr1:100:A:G,FALSE\n", "GRCh38"),
@@ -161,8 +163,8 @@ class TestDnmCohortFormats:
         [
             (
                 "satterstrom_2026_asd",
-                "Variant,Confidence\nchr1:100:A:G,HIGH\nchr1:200:A:G,MEDIUM\n"
-                "chr1:300:A:G,Published\n",
+                "Variant,Confidence,Dataset,AB\nchr1:100:A:G,HIGH,CTL,0.5\n"
+                "chr1:200:A:G,MEDIUM,CTL,0.5\nchr1:300:A:G,Published,DDD autism,0.5\n",
             ),
             (
                 "satterstrom_2026_ddd",
@@ -189,6 +191,35 @@ class TestDnmCohortFormats:
             hl.import_table(str(path), **cohort_format.import_args)
         )
         assert [r.locus.position for r in ht.collect()] == [100, 300]
+
+    @pytest.mark.parametrize("dataset", SATTERSTROM_2026_AB_FILTERED_DATASETS)
+    def test_satterstrom_2026_asd_low_ab_calls(
+        self, tmp_path: Path, dataset: str
+    ) -> None:
+        """
+        Test that the SPARK and ASC B14 calls with an AB below 0.40 are dropped.
+
+        Those calls carry an excess of A>C sequencing errors. The dataset's call
+        just below 0.40 (100) is dropped, and the one at 0.40 (200) is kept, as is
+        another dataset's call below 0.40 (300). The filter acts on calls, not
+        variants: a variant with a dropped call and a kept one (400) stays.
+        """
+        text = (
+            "Variant,Confidence,Dataset,AB\n"
+            f"chr1:100:A:G,HIGH,{dataset},0.397727272727273\n"
+            f"chr1:200:A:G,HIGH,{dataset},0.4\n"
+            "chr1:300:A:G,HIGH,CTL,0.35\n"
+            f"chr1:400:A:G,HIGH,{dataset},0.35\n"
+            "chr1:400:A:G,HIGH,ASC B15-16,0.45\n"
+        )
+        cohort_format = DNM_COHORT_FORMATS["satterstrom_2026_asd"]
+        path = tmp_path / "dnms.txt.gz"
+        with gzip.open(path, "wt") as f:
+            f.write(text)
+        ht = cohort_format.format_dnms(
+            hl.import_table(str(path), **cohort_format.import_args)
+        )
+        assert [r.locus.position for r in ht.collect()] == [200, 300, 400]
 
     def test_satterstrom_import_args(self, tmp_path: Path) -> None:
         """
