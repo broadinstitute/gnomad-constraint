@@ -1030,6 +1030,7 @@ class TestGetConstraintResourcesImportSteps:
         )
         cohorts = get_dnm_sources()
         assert sorted(cohorts) == [
+            "cdh_2021",
             "chd_2017",
             "decode_psychencode",
             "ee_2014",

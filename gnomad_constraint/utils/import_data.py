@@ -196,6 +196,21 @@ def format_ee_2014_dnms(ht: hl.Table) -> hl.Table:
     ).select()
 
 
+def format_cdh_2021_dnms(ht: hl.Table) -> hl.Table:
+    """
+    Key the 2021 congenital diaphragmatic hernia de novo mutations by GRCh38 variant.
+
+    The file has ``chr``, ``position``, ``ref`` and ``alt`` on GRCh37, lifted over
+    with :func:`lift_grch37_dnms`.
+
+    :param ht: Imported congenital diaphragmatic hernia file.
+    :return: Table keyed by ``locus`` and ``alleles`` (GRCh38) with no other fields.
+    """
+    return lift_grch37_dnms(
+        ht, hl.str(ht.chr), ht.position, hl.array([ht.ref, ht.alt])
+    ).select()
+
+
 def combine_dnm_cohorts(
     cohort_hts: Dict[str, hl.Table], cohort_sources: Dict[str, str]
 ) -> hl.Table:
@@ -361,6 +376,7 @@ DNM_COHORT_FORMATS = {
     "ofc_2020": DnmCohortFormat(format_ofc_2020_dnms, {"impute": True}),
     "chd_2017": DnmCohortFormat(format_chd_2017_dnms, {"impute": True}),
     "ee_2014": DnmCohortFormat(format_ee_2014_dnms, {"impute": True}),
+    "cdh_2021": DnmCohortFormat(format_cdh_2021_dnms, {"impute": True}),
 }
 """
 Each DNM cohort's format, keyed by the names in

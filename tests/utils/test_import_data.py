@@ -152,6 +152,7 @@ class TestDnmCohortFormats:
                 "hg19 coordinates (chr:position)\tRef/Alt alleles\nchr1:100\tA/G\n",
                 "GRCh37",
             ),
+            ("cdh_2021", "chr\tposition\tref\talt\n1\t100\tA\tG\n", "GRCh37"),
         ],
     )
     def test_cohorts(
