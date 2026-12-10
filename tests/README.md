@@ -76,9 +76,11 @@ implementations against each other is named for the comparison.
 
 ## Not covered yet
 
-Anything that reads real inputs or outputs on GCS: `get_gencode_ht`,
-`get_gencode_cds_ht` (its CDS logic is tested through
-`get_cds_transcripts_per_locus`, and where both keep their checkpoints with
-stand-in Tables), `get_gerp_ht`, and most of the pipeline `main()`
-blocks; only the rr steps and `--aggregate-per-variant-expected` are run, with
+Anything that reads real inputs or outputs on GCS: `get_gencode_ht` and
+`get_gencode_cds_ht` (the CDS logic is tested through
+`get_cds_transcripts_per_locus`, and the checkpoint paths and `overwrite` with
+stand-in Tables; the GTF import and the reads and writes are not), `get_gerp_ht`,
+and most of the pipeline `main()` blocks; only the rr steps,
+`--aggregate-per-variant-expected`, and the GENCODE calls of
+`--compute-gene-quality-metrics` and `--compute-constraint-metrics` are run, with
 stand-in resources.

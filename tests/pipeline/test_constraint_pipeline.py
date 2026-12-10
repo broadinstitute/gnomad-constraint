@@ -879,6 +879,73 @@ class TestScriptResources:
         assert calls[0]["skip_coverage_model"] == skip_coverage_model
 
     @pytest.mark.parametrize(
+        "script, step, function",
+        [
+            ("prepare_data", "--compute-gene-quality-metrics", "get_gencode_cds_ht"),
+            ("constraint_metrics", "--compute-constraint-metrics", "get_gencode_ht"),
+        ],
+    )
+    @pytest.mark.parametrize(
+        "flags, expected",
+        [
+            ([], {}),
+            (
+                COMMON_FLAGS,
+                {
+                    "version": "4.1.1",
+                    "overwrite": True,
+                    "test": True,
+                    "directory_post_fix": "dir",
+                },
+            ),
+            (["--test-gene-list"], {"test": True}),
+            (["--directory-post-fix", "dir"], {"directory_post_fix": "dir"}),
+        ],
+    )
+    def test_gencode_checkpoints_follow_the_run(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        script: str,
+        step: str,
+        function: str,
+        flags: List[str],
+        expected: Dict[str, Any],
+    ) -> None:
+        """
+        Test that the steps that read GENCODE keep its checkpoints under the run's root.
+
+        Guards against a step no longer passing ``--test``, ``--test-gene-list``,
+        ``--directory-post-fix`` or ``--overwrite`` on: without ``test``, a test run
+        would write its GENCODE checkpoints under the production root, where a
+        production run reads them. The resource tests call the functions directly, so
+        they pass whatever the scripts pass.
+        """
+        signature = inspect.signature(getattr(constraint_res, function))
+        calls = []
+
+        def get_gencode(*args: Any, **kwargs: Any) -> None:
+            calls.append(signature.bind(*args, **kwargs))
+            raise _StopRun
+
+        monkeypatch.setattr(
+            constraint_res,
+            "get_constraint_resources",
+            lambda *args, **kwargs: mock.MagicMock(),
+        )
+        monkeypatch.setattr(constraint_res, function, get_gencode)
+        _run_script(monkeypatch, script, [step, *flags])
+
+        call = calls[0]
+        call.apply_defaults()
+        assert call.arguments == {
+            "version": CURRENT_VERSION,
+            "overwrite": False,
+            "test": False,
+            "directory_post_fix": None,
+            **expected,
+        }
+
+    @pytest.mark.parametrize(
         "rr_flags",
         [[], ["--apply-regional-rr"], ["--apply-regional-rr", "--gnocchi-rr"]],
     )

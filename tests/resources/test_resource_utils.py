@@ -1,7 +1,7 @@
 """Tests for the resource utility module."""
 
 import os
-from typing import Any, Callable, Dict, List, Optional, Union
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple, Union
 
 import gnomad.resources.grch38.gnomad as gnomad_grch38
 import gnomad.resources.grch38.reference_data as ref_grch38
@@ -277,6 +277,28 @@ class TestGetGencodeCdsHt:
             key="interval",
         )
 
+    def _record_checkpoints(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> List[Tuple[str, Dict[str, Any]]]:
+        """
+        Replace the GENCODE import and ``Table.checkpoint`` with stand-ins.
+
+        :param monkeypatch: pytest monkeypatch fixture.
+        :return: List that each checkpoint call adds its path and keyword arguments
+            to.
+        """
+        calls = []
+
+        def _checkpoint(ht: hl.Table, path: str, **checkpoint_kwargs: Any) -> hl.Table:
+            calls.append((path, checkpoint_kwargs))
+            return ht
+
+        monkeypatch.setattr(hl.Table, "checkpoint", _checkpoint)
+        monkeypatch.setattr(
+            resource_utils, "import_gencode", lambda **kwargs: self._gencode_ht("T1")
+        )
+        return calls
+
     def test_overwrite_rebuilds_the_cache(
         self, tmp_path: Any, monkeypatch: pytest.MonkeyPatch
     ) -> None:
@@ -330,25 +352,36 @@ class TestGetGencodeCdsHt:
         checkpoints that a production run read, and a production run used whatever
         Table was in the scratch bucket.
         """
-        paths = []
-
-        def _checkpoint(ht: hl.Table, path: str, **checkpoint_kwargs: Any) -> hl.Table:
-            paths.append(path)
-            return ht
-
-        monkeypatch.setattr(hl.Table, "checkpoint", _checkpoint)
-        monkeypatch.setattr(
-            resource_utils, "import_gencode", lambda **kwargs: self._gencode_ht("T1")
-        )
+        calls = self._record_checkpoints(monkeypatch)
 
         assert get_gencode_checkpoint_root("4.1.3", **kwargs) == root
         cds_path = get_gencode_cds_ht("4.1.3", **kwargs).path
         gencode_version = GENCODE_VERSION_MAP[VEP_VERSION_MAP["4.1.3"]]
+        paths = [path for path, _ in calls]
         assert paths == [
             f"{root}/gencode_{gencode_version}_with_versions.ht",
             f"{root}/gencode_cds_positions.no_y_par.ht",
         ]
         assert cds_path == paths[1]
+
+    @pytest.mark.parametrize("overwrite", [False, True])
+    def test_overwrite_reaches_both_checkpoints(
+        self, overwrite: bool, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """
+        Test that ``overwrite`` decides whether each GENCODE checkpoint is rebuilt.
+
+        Guards against ``overwrite`` no longer being passed on to ``get_gencode_ht``:
+        ``--overwrite`` would then rebuild the CDS Table from a stale GENCODE
+        checkpoint. ``test_overwrite_rebuilds_the_cache`` replaces ``get_gencode_ht``,
+        so it passed with ``False`` passed on in place of ``overwrite``.
+        """
+        calls = self._record_checkpoints(monkeypatch)
+
+        get_gencode_cds_ht("4.1.3", overwrite=overwrite)
+        assert [checkpoint_kwargs for _, checkpoint_kwargs in calls] == [
+            {"overwrite": overwrite, "_read_if_exists": not overwrite}
+        ] * 2
 
 
 class TestGetSitesResource:
@@ -1047,19 +1080,60 @@ class TestGetConstraintResources:
                 path_post_fix=path_post_fix,
             )
 
+    @staticmethod
+    def _output_paths(**kwargs: Any) -> Set[str]:
+        """
+        Return the path of every output of a test run of v4.1.1.
+
+        :param kwargs: Arguments for ``get_constraint_resources``.
+        :return: Paths of the outputs of every step.
+        """
+        resources = get_constraint_resources(
+            version="4.1.1", overwrite=False, test=True, **kwargs
+        )
+        return {
+            _path(resource)
+            for step in resources.pipeline_steps.values()
+            for outputs in step.output_resources.values()
+            for resource in outputs
+        }
+
     @pytest.mark.parametrize(
-        "path_post_fix", ["p", "p.aggregated", "p.downsampling", "rr.p", "gnocchi_v2"]
+        "path_post_fix",
+        [
+            "p",
+            "p.aggregated",
+            "p.downsampling",
+            "rr.p",
+            "x.rr.y",
+            "my_rr",
+            "gnocchi_v2",
+            "aggregated_v2",
+            "downsampling_v2",
+        ],
     )
     def test_other_path_post_fixes_are_accepted(self, path_post_fix: str) -> None:
         """
         Test that the reserved-value checks refuse nothing else.
 
         Only a reserved tag as the last dot-separated part, or a reserved name as the
-        first, gives a run the paths of another: the same words elsewhere don't.
+        first, gives a run the paths of another: the same words elsewhere, or as part
+        of a longer word, don't. Guards against comparing the start or the end of the
+        post-fix instead of a whole part, which would refuse ``my_rr`` and
+        ``aggregated_v2``. An accepted post-fix shares only the outputs that take no
+        path post-fix with a run that has none, whatever rr that run applies.
         """
-        get_constraint_resources(
-            version="4.1.1", overwrite=False, test=True, path_post_fix=path_post_fix
-        )
+        outputs = self._output_paths(path_post_fix=path_post_fix)
+        take_no_path_post_fix = self._output_paths(
+            path_post_fix="a"
+        ) & self._output_paths(path_post_fix="b")
+        for rr_kwargs in [
+            {},
+            {"apply_regional_rr": True},
+            {"gnocchi_rr": True},
+            {"apply_regional_rr": True, "gnocchi_rr": True},
+        ]:
+            assert outputs & self._output_paths(**rr_kwargs) <= take_no_path_post_fix
 
     def test_inputs_read_by_steps_are_declared(
         self, resources: PipelineResourceCollection
