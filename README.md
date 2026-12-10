@@ -209,7 +209,12 @@ pip-compile requirements-dev.in
 Steps run on a Dataproc cluster. Package `gnomad_constraint`, `gnomad_qc`, and
 `gnomad_methods` (at the commit pinned in `requirements.txt`) into a single zip:
 if you pass hailctl more than one file, it repackages them and nests the
-packages incorrectly.
+packages incorrectly. From `gnomad_constraint`, zip only the three subpackages
+the pipeline imports (`pipeline`, `resources`, and `utils`), so the plots, data,
+and other local files in that directory stay off the cluster. Build the zip in a
+private temporary directory (`mktemp -d`), not at a fixed path in `/tmp` that
+another user of the machine could have written to, and chain the commands with
+`&&` so that a failed step stops the submission.
 
 The zip installs nothing, so the cluster must already have every package the code
 imports. At the pinned gnomad_methods, importing `gnomad.utils.constraint` imports
@@ -219,15 +224,15 @@ the cluster with it, for example with
 `hailctl dataproc start <cluster> --packages 'scikit-learn>=1.2'`.
 
 ```bash
-rm -f /tmp/pyfiles.zip
-(cd <gnomad-constraint checkout> && zip -r /tmp/pyfiles.zip gnomad_constraint \
-  -x '*.pyc' '*__pycache__*' '*.RData' '*/renv/*' '*.DS_Store' '*.png' '*.pdf')
-(cd <gnomad_qc checkout> && zip -r /tmp/pyfiles.zip gnomad_qc -x '*.pyc' '*__pycache__*')
-(cd <gnomad_methods checkout at the pinned commit> && zip -r /tmp/pyfiles.zip gnomad -x '*.pyc' '*__pycache__*')
-
 # From the gnomad-constraint checkout:
+pyfiles="$(mktemp -d)/pyfiles.zip" &&
+(cd <gnomad-constraint checkout> && zip -r "$pyfiles" gnomad_constraint/__init__.py \
+  gnomad_constraint/pipeline gnomad_constraint/resources gnomad_constraint/utils \
+  -x '*.pyc' '*__pycache__*' '*.RData' '*/renv/*' '*.DS_Store' '*.png' '*.pdf') &&
+(cd <gnomad_qc checkout> && zip -r "$pyfiles" gnomad_qc -x '*.pyc' '*__pycache__*') &&
+(cd <gnomad_methods checkout at the pinned commit> && zip -r "$pyfiles" gnomad -x '*.pyc' '*__pycache__*') &&
 hailctl dataproc submit <cluster> gnomad_constraint/pipeline/constraint_metrics.py \
-  --pyfiles /tmp/pyfiles.zip -- --compute-constraint-metrics --test
+  --pyfiles "$pyfiles" -- --compute-constraint-metrics --test
 ```
 
 Run a step with `--test` and check its output before running it at full scale.
