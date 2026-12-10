@@ -4,6 +4,10 @@ on:
     branches:
       - main
   pull_request:
+# The checks only read the repo, so the job's GITHUB_TOKEN gets read access and
+# nothing else, whatever the repo's default token permission is.
+permissions:
+  contents: read
 jobs:
   checks:
     name: Checks
