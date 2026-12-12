@@ -49,7 +49,7 @@ Each runs one or more of its steps per invocation, each enabled by a flag:
 | | `--compute-gene-quality-metrics` | Per-transcript coverage, mapping quality, segmental duplication, and low-complexity region metrics |
 | `expected_models.py` | `--calculate-mutation-rate` | Compute the mutation rate for each substitution and context |
 | | `--create-training-set` | Count observed and possible synonymous variants for model training |
-| | `--build-models` | Build the plateau and coverage models |
+| | `--build-models` | Build the plateau models, exponential by default or linear with `--plateau-model-form linear` (see [Plateau models](#plateau-models)), and the coverage model |
 | | `--create-rr-site-features`, `--screen-rr-features`, `--create-rr-training-set`, `--tune-rr-penalty`, `--train-rr-models` | Train the regional mutation rate models; see [Regional mutation rate (rr)](#regional-mutation-rate-rr) |
 | `expected_counts.py` | `--apply-models-per-variant` | Apply the models to compute expected counts per variant |
 | | `--compute-rr` | Compute the regional mutation rate per 1kb window and context, normalized on the `--apply-models-per-variant` output; see [Regional mutation rate (rr)](#regional-mutation-rate-rr) |
@@ -84,6 +84,27 @@ and `--path-post-fix` keep separate runs of the same version apart. The director
 post-fix applies to every output except the rr imports; the path post-fix only to
 the outputs from `--create-training-set` onward, except the rr model Tables and the
 release mutation rate files.
+
+### Plateau models
+
+The plateau models give the expected proportion of possible variants observed at a
+site from its mutation rate `mu`, as observed at high coverage synonymous sites. By
+default (`--plateau-model-form exponential`), each genomic region and frequency entry
+gets `1 - c - c0 * exp(-k * mu)`, fit by binomial maximum likelihood to the observed
+and possible counts of each context, substitution, and methylation level
+(gnomad_methods `build_models`). It levels off at `1 - c` at the high mutation rates of
+methylated CpG transitions, so CpG and non-CpG sites share a model. The lines of the
+v4.1.x releases (`--plateau-model-form linear`, one per CpG status and genomic region)
+keep rising instead, so they overestimate the expected counts of the least mutable
+sites. The coverage model, which corrects the expected counts of low coverage sites,
+is the same for both forms, and rr multiplies the calibrated expected counts either
+way.
+
+The apply steps read the form from the saved models, so `--apply-models-per-variant`
+and `--apply-models-aggregated` need no flag for it. Use `--path-post-fix` to keep runs
+of the two forms side by side. New models change the expected counts rr is normalized
+on, so rerun `--compute-rr` after `--apply-models-per-variant`;
+`--apply-regional-rr` stops with an error until then.
 
 ### Regional mutation rate (rr)
 
@@ -192,7 +213,8 @@ python -m pytest
 ```
 
 The pipeline needs gnomad_methods at or after the per-base constraint changes
-(gnomad_methods #824, not yet on PyPI), installed from GitHub at the commit
+(gnomad_methods #824) and the exponential plateau models (`build_models`'
+`plateau_model_form`), neither on PyPI yet, installed from GitHub at the commit
 pinned in `requirements.txt`, and Hail 0.2.137 or later for the gamma
 confidence interval, except 0.2.139, which `requirements.txt` excludes for a
 driver memory regression.

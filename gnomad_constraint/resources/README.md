@@ -135,9 +135,12 @@ Carries the previous two plus the fitted models (after `--apply-models-*`).
 - `exome_coverage_metric: str` — the `--exome-coverage-metric` used for
   `exomes_coverage` (`AN_percent`, `median`, or `AN`). The cutoffs are in its
   units, and `--compute-gene-quality-metrics` requires `AN_percent`.
-- `plateau_models: dict<struct{cpg: bool, genomic_region: str}, array<array<float64>>>`
-  — fitted plateau slope/intercept per (cpg, genomic_region). Each value is
-  an array parallel to `exomes_freq_meta` (one fit per frequency entry).
+- `plateau_models` — the fitted plateau models (§5), exponential
+  (`dict<struct{genomic_region: str}, array<struct{c: float64, c0: float64, k: float64}>>`,
+  the default) or linear
+  (`dict<struct{cpg: bool, genomic_region: str}, array<array<float64>>>`,
+  `[intercept, slope]`). Each value is an array parallel to `exomes_freq_meta` (one
+  fit per frequency entry).
 - `coverage_model: array<float64>` — `[intercept, slope]` of the coverage
   correction regression.
 - `log10_coverage: bool` — whether the coverage model is in log10 space.
@@ -329,7 +332,8 @@ Same shared pipeline parameter globals as `mutation_rate.ht`.
 - `cpg`, `transition`, `mutation_type`, `mutation_type_model` — mutation-type annotations.
 - `genomic_region: str` — `autosome_or_par` / `chrx_nonpar` / `chry_nonpar`.
 - `build_model: struct{high_or_low_coverage: str, model_group: struct{cpg: bool, genomic_region: str}}`
-  — the (coverage-band × cpg × region) bucket whose plateau model this row trains.
+  — the coverage band and (cpg × region) group of this row. The linear plateau models
+  are fit per group, the exponential ones per region.
 - `exomes_coverage: int32` — exome coverage, as in §2; rows are grouped by it.
 - `observed_variants: array<int64>` — aggregated observed SNV counts per freq entry.
 - `possible_variants: int64` — aggregated possible SNV count.
@@ -351,10 +355,23 @@ pickled Hail expressions reread by `apply_models_globals`.
 - **Resource fn:** [`get_models`](resource_utils.py)
 
 ### Types and meaning
-- `plateau.he : dict<struct{cpg: bool, genomic_region: str}, array<array<float64>>>`
-  — for each (cpg, genomic_region) bucket, a list of `[intercept, slope]`
-  pairs parallel to `exomes_freq_meta` (one entry per exome frequency index).
-  The global-adj fit is at the index of `{group: adj}` in `exomes_freq_meta`;
+- `plateau.he` — the plateau models, which give the proportion of possible variants
+  observed at a site from its `mu_snp`, in the form set by `--plateau-model-form`.
+  The apply steps read the form from the type, so models of either form apply:
+  - exponential (the default):
+    `dict<struct{genomic_region: str}, array<struct{c: float64, c0: float64, k: float64}>>`
+    — for each genomic region, a model of `1 - c - c0 * exp(-k * mu_snp)` per
+    frequency entry, fit by binomial maximum likelihood to the high coverage
+    synonymous sites of each context, substitution, and methylation level
+    (gnomad_methods `build_models`). It levels off at `1 - c` at high mutation
+    rates, so CpG and non-CpG sites share a model. `k` is per unit of `mu_snp`
+    (`k * 1e-8` is per 1e-8).
+  - linear (`--plateau-model-form linear`, as for v4.1.x):
+    `dict<struct{cpg: bool, genomic_region: str}, array<array<float64>>>` — for each
+    (cpg, genomic_region) bucket, an `[intercept, slope]` per frequency entry.
+
+  Each value is a list parallel to `exomes_freq_meta` (one entry per exome frequency
+  index). The global-adj fit is at the index of `{group: adj}` in `exomes_freq_meta`;
   `calculate_mu_globals.downsampling_idx` instead indexes the genome mutation rates.
 - `coverage.he : struct{coefficients: array<float64>, log10_coverage: bool}` —
   `coefficients` is the `[intercept, slope]` of the linear regression mapping
