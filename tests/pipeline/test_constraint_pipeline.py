@@ -364,6 +364,93 @@ class TestCheckSkipCoverageModel:
             check_skip_coverage_model(params_expr, skip_coverage_model)
 
 
+class TestLogPlateauModels:
+    """Test the log_plateau_models function."""
+
+    def test_logs_full_dataset_models_and_counts(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """
+        Test that each region's full-dataset model is logged with its counts.
+
+        The adj entry is second in the frequency metadata, so reading the first
+        fails. Only high coverage rows count, and a point at two coverages counts
+        once, while two methylation levels of one substitution are two points.
+        """
+        rows = [
+            # Methylation level, coverage band, CpG, region, observed per entry,
+            # possible.
+            (0, "high", False, "autosome_or_par", [9, 2], 10),
+            (0, "high", False, "autosome_or_par", [9, 3], 10),
+            (1, "high", True, "autosome_or_par", [9, 4], 10),
+            (0, "low", None, "autosome_or_par", [9, 9], 10),
+            (0, "high", False, "chrx_nonpar", [9, 1], 5),
+        ]
+        ht = hl.Table.parallelize(
+            [
+                dict(
+                    context="ACG",
+                    ref="C",
+                    alt="T",
+                    methylation_level=level,
+                    build_model=hl.Struct(
+                        high_or_low_coverage=band,
+                        model_group=hl.Struct(cpg=cpg, genomic_region=region),
+                    ),
+                    observed_variants=observed,
+                    possible_variants=possible,
+                )
+                for level, band, cpg, region, observed, possible in rows
+            ],
+            hl.tstruct(
+                context=hl.tstr,
+                ref=hl.tstr,
+                alt=hl.tstr,
+                methylation_level=hl.tint32,
+                build_model=hl.tstruct(
+                    high_or_low_coverage=hl.tstr,
+                    model_group=hl.tstruct(cpg=hl.tbool, genomic_region=hl.tstr),
+                ),
+                observed_variants=hl.tarray(hl.tint64),
+                possible_variants=hl.tint64,
+            ),
+        )
+        ht = ht.annotate_globals(
+            exomes_freq_meta=[
+                {"group": "adj", "gen_anc": "afr", "downsampling": "10"},
+                {"group": "adj"},
+            ]
+        )
+        plateau_models = hl.literal(
+            {
+                hl.Struct(genomic_region="autosome_or_par"): [
+                    hl.Struct(c=0.5, c0=0.4, k=1.0),
+                    hl.Struct(c=0.1, c0=0.8, k=2.0),
+                ],
+                hl.Struct(genomic_region="chrx_nonpar"): [
+                    hl.Struct(c=0.6, c0=0.3, k=1.0),
+                    hl.Struct(c=0.2, c0=0.7, k=3.0),
+                ],
+            }
+        )
+
+        with caplog.at_level(logging.INFO, logger="expected_models"):
+            expected_models.log_plateau_models(ht, plateau_models)
+
+        messages = {
+            region: message
+            for message in caplog.messages
+            for region in ["autosome_or_par", "chrx_nonpar"]
+            if region in message
+        }
+        assert "{'points': 2, 'possible': 30, 'observed': 9}" in (
+            messages["autosome_or_par"]
+        )
+        assert "c=0.1, c0=0.8, k=2.0" in messages["autosome_or_par"]
+        assert "{'points': 1, 'possible': 5, 'observed': 1}" in messages["chrx_nonpar"]
+        assert "c=0.2, c0=0.7, k=3.0" in messages["chrx_nonpar"]
+
+
 class TestCheckApplyModelsResources:
     """Test the check_apply_models_resources function."""
 
@@ -1202,6 +1289,60 @@ class TestScriptResources:
             return mock.MagicMock() if out is None else out
 
         return record
+
+    @pytest.mark.parametrize(
+        "flags, form",
+        [([], "exponential"), (["--plateau-model-form", "linear"], "linear")],
+    )
+    def test_build_models(
+        self, monkeypatch: pytest.MonkeyPatch, flags: List[str], form: str
+    ) -> None:
+        """
+        Test that ``--build-models`` builds and saves plateau models of the chosen form.
+
+        The exponential form is the default. The build model groups come from
+        ``get_build_plateau_model_expr``, which groups the exponential models by
+        region alone, and the saved models are logged.
+        """
+        groupings = []
+        builds = []
+        writes = []
+        logs = []
+        plateau_models = mock.MagicMock()
+        monkeypatch.setattr(hl.experimental, "write_expression", self._recorder(writes))
+        resources = self._run_main(
+            monkeypatch,
+            expected_models,
+            ["--build-models"] + flags,
+            {
+                "print_global_struct": lambda *args: None,
+                "check_skip_coverage_model": lambda *args: None,
+                "get_build_plateau_model_expr": self._recorder(groupings, "groups"),
+                "build_models": self._recorder(builds, ([0.5, 0.01], plateau_models)),
+                "log_plateau_models": self._recorder(logs),
+            },
+        )
+        res = resources.build_models
+        ht = res.train_ht.ht.return_value
+        assert groupings == [((ht.build_model, form), {})]
+        assert builds == [
+            (
+                (ht, ht.exomes_coverage),
+                {
+                    "weighted": False,
+                    "model_group_expr": "groups",
+                    "skip_coverage_model": False,
+                    "log10_coverage": False,
+                    "plateau_model_form": form,
+                },
+            )
+        ]
+        assert writes[0] == (
+            (plateau_models, res.model_plateau.path),
+            {"overwrite": False},
+        )
+        assert writes[1][0][1] == res.model_coverage.path
+        assert logs == [((ht, res.model_plateau.he.return_value), {})]
 
     @pytest.mark.parametrize("skip_filter", [False, True])
     def test_create_rr_site_features(
