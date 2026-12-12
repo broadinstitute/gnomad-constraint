@@ -93,6 +93,36 @@ the CpG model [0.4, 0.2], and the chrX non-PAR model [0.2, 0.1], so a site's
 expected counts show which model it got.
 """
 
+EXPONENTIAL_PLATEAU_MODELS = {
+    hl.Struct(genomic_region="autosome_or_par"): [
+        hl.Struct(c=0.1, c0=0.8, k=2e7),
+        hl.Struct(c=0.2, c0=0.7, k=1e7),
+    ],
+    hl.Struct(genomic_region="chrx_nonpar"): [
+        hl.Struct(c=0.3, c0=0.6, k=1e7),
+        hl.Struct(c=0.4, c0=0.5, k=5e6),
+    ],
+}
+"""
+One exponential model per frequency group, keyed by genomic region alone.
+
+As the pipeline builds them, CpG and non-CpG sites in a region share a model.
+"""
+
+
+def _exponential_ppo(genomic_region: str, mu: float) -> List[float]:
+    """Return the exponential models' predicted proportion observed of a region."""
+    models = EXPONENTIAL_PLATEAU_MODELS[hl.Struct(genomic_region=genomic_region)]
+    return [1 - m.c - m.c0 * math.exp(-m.k * mu) for m in models]
+
+
+def _plateau_models(form: str) -> hl.expr.DictExpression:
+    """Return the linear or the exponential plateau models as a Hail expression."""
+    return hl.literal(
+        {"linear": PLATEAU_MODELS, "exponential": EXPONENTIAL_PLATEAU_MODELS}[form]
+    )
+
+
 COVERAGE_MODEL = (0.1, 0.02)
 """[intercept, slope] of the coverage model on linear coverage."""
 
@@ -322,12 +352,17 @@ def _prepared(use_mane_select: bool) -> Tuple[List[str], List[str], List[hl.Stru
 
 
 @functools.lru_cache(maxsize=None)
-def _per_variant_expected(coverage_model: Optional[Tuple[float, float]]) -> Dict:
-    """Return the fields, globals, and rows of ``create_per_variant_expected_ht``."""
+def _per_variant_expected(
+    coverage_model: Optional[Tuple[float, float]], form: str = "linear"
+) -> Dict:
+    """Return the fields, globals, and rows of ``create_per_variant_expected_ht``.
+
+    ``form`` picks the linear or the exponential plateau models.
+    """
     ht = create_per_variant_expected_ht(
         _preprocessed_ht(skip_coverage_model=coverage_model is None),
         _mutation_ht(),
-        hl.literal(PLATEAU_MODELS),
+        _plateau_models(form),
         _coverage_model_expr(coverage_model),
         use_mane_select=True,
     )
@@ -343,18 +378,20 @@ def _path_sums(
     path: str,
     coverage_model: Optional[Tuple[float, float]],
     log10_coverage: bool = False,
+    form: str = "linear",
 ) -> Dict:
     """Return the key, row type, globals, and rows of one path's per-group sums.
 
     ``path`` is "per_variant" (apply the models per variant, then aggregate) or
-    "aggregated" (aggregate the counts, then apply the models).
+    "aggregated" (aggregate the counts, then apply the models). ``form`` picks the
+    linear or the exponential plateau models.
     """
     preprocessed_ht = _preprocessed_ht(skip_coverage_model=coverage_model is None)
     if path == "per_variant":
         ht = create_per_variant_expected_ht(
             preprocessed_ht,
             _mutation_ht(),
-            hl.literal(PLATEAU_MODELS),
+            _plateau_models(form),
             _coverage_model_expr(coverage_model),
             log10_coverage=log10_coverage,
             use_mane_select=True,
@@ -364,7 +401,7 @@ def _path_sums(
         ht = create_aggregated_expected_ht(
             preprocessed_ht,
             _mutation_ht(),
-            hl.literal(PLATEAU_MODELS),
+            _plateau_models(form),
             _coverage_model_expr(coverage_model),
             log10_coverage=log10_coverage,
             use_mane_select=True,
@@ -528,6 +565,13 @@ class TestApplyConstraintModels:
         with pytest.raises(Exception, match="No plateau model"):
             ht.collect()
 
+    def test_plateau_model_key_not_in_model_group(self) -> None:
+        """Test that models keyed by a field the model groups lack raise up front."""
+        with pytest.raises(ValueError, match="genomic_region"):
+            _apply_constraint_models(
+                self._ht(["high"]), _plateau_models("exponential"), None
+            )
+
     @pytest.mark.parametrize(
         "coverage_model, expected", [(None, None), ([0.1, 0.02], [0.1, 0.02])]
     )
@@ -577,6 +621,53 @@ class TestCreatePerVariantExpectedHt:
         row = _per_variant_expected(COVERAGE_MODEL)["rows"][site]
         assert row.predicted_proportion_observed == pytest.approx(ppo)
         assert row.expected_variants == pytest.approx(ppo)
+
+    @pytest.mark.parametrize(
+        "site, genomic_region, mu, correction",
+        [
+            ((1, "T1"), "autosome_or_par", MU_SNP[False], 1.0),
+            # CpG, with the same model as the non-CpG sites of its region.
+            ((3, "T1"), "autosome_or_par", MU_SNP[True], 1.0),
+            ((2, "T1"), "autosome_or_par", MU_SNP[False], LOW_COV_CORRECTION),
+            ((3_000_000, "TX"), "chrx_nonpar", MU_SNP[False], 1.0),
+        ],
+    )
+    def test_exponential_plateau_model_lookup(
+        self,
+        site: Tuple[int, str],
+        genomic_region: str,
+        mu: float,
+        correction: float,
+    ) -> None:
+        """
+        Test that each site gets the exponential model of its region.
+
+        The models are keyed by ``genomic_region`` alone, so they're looked up by that
+        field of the ``(cpg, genomic_region)`` model group, and the coverage model
+        multiplies them at low coverage.
+        """
+        row = _per_variant_expected(COVERAGE_MODEL, "exponential")["rows"][site]
+        ppo = _exponential_ppo(genomic_region, mu)
+        assert row.predicted_proportion_observed == pytest.approx(ppo)
+        assert row.expected_variants == pytest.approx([p * correction for p in ppo])
+
+    def test_missing_exponential_plateau_model(self) -> None:
+        """Test that a site whose region has no exponential model raises an error."""
+        autosome = hl.Struct(genomic_region="autosome_or_par")
+        ht = create_per_variant_expected_ht(
+            _preprocessed_ht(),
+            _mutation_ht(),
+            hl.literal({autosome: EXPONENTIAL_PLATEAU_MODELS[autosome]}),
+            _coverage_model_expr(COVERAGE_MODEL),
+            use_mane_select=True,
+        )
+        with pytest.raises(Exception, match="No plateau model.*chrx_nonpar"):
+            ht.collect()
+
+    def test_exponential_globals(self) -> None:
+        """Test that the globals record the exponential plateau models."""
+        params = _per_variant_expected(COVERAGE_MODEL, "exponential")["params"]
+        assert params.plateau_models == EXPONENTIAL_PLATEAU_MODELS
 
     def test_low_coverage_site(self) -> None:
         """Test that the coverage model corrects a low coverage site."""
@@ -835,15 +926,24 @@ class TestPerVariantAndAggregatedPathsAgree:
     """
 
     @pytest.mark.parametrize(
-        "coverage_model, log10_coverage",
-        [(COVERAGE_MODEL, False), (COVERAGE_MODEL, True), (None, False)],
+        "coverage_model, log10_coverage, form",
+        [
+            (COVERAGE_MODEL, False, "linear"),
+            (COVERAGE_MODEL, True, "linear"),
+            (None, False, "linear"),
+            (COVERAGE_MODEL, False, "exponential"),
+        ],
     )
     def test_same_sums(
-        self, coverage_model: Optional[Tuple[float, float]], log10_coverage: bool
+        self,
+        coverage_model: Optional[Tuple[float, float]],
+        log10_coverage: bool,
+        form: str,
     ) -> None:
         """Test every summed field for every transcript and consequence."""
-        per_variant = _path_sums("per_variant", coverage_model, log10_coverage)["rows"]
-        aggregated = _path_sums("aggregated", coverage_model, log10_coverage)["rows"]
+        per_variant = _path_sums("per_variant", coverage_model, log10_coverage, form)
+        aggregated = _path_sums("aggregated", coverage_model, log10_coverage, form)
+        per_variant, aggregated = per_variant["rows"], aggregated["rows"]
         assert set(per_variant) == set(aggregated)
 
         for group, pv_row in per_variant.items():

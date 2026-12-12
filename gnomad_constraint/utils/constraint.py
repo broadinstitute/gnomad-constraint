@@ -907,10 +907,17 @@ def _apply_constraint_models(
     """
     Apply plateau and coverage models to a Table with ``mu_snp`` and ``apply_model``.
 
+    Each site gets the plateau model of its ``apply_model.model_group``, looked up by
+    the fields the models are keyed by. Exponential models keyed by
+    ``genomic_region`` alone thus apply to CpG and non-CpG sites alike, and linear
+    models keyed by ``cpg`` and ``genomic_region`` apply as before, with no change to
+    the preprocessed Table.
+
     :param ht: Table with ``mu_snp``, ``possible_variants``, ``exomes_coverage``,
         and ``apply_model`` fields.
-    :param plateau_models: Plateau models for the constraint calculations, keyed by
-        model group (as returned by ``build_models``).
+    :param plateau_models: Plateau models for the constraint calculations, linear or
+        exponential, keyed by model group (as returned by ``build_models``). Their key
+        fields must all be in ``apply_model.model_group``.
     :param coverage_model: Coverage model for the constraint calculations as
         ``[intercept, slope]`` (as returned by ``build_models``). If None, only the
         plateau models are applied and ``coverage_correction`` is 1.
@@ -920,10 +927,20 @@ def _apply_constraint_models(
         ``coverage_correction``). Raises an error for a row whose model group has no
         plateau model, rather than leaving its expected count missing.
     """
+    key_fields = plateau_models.dtype.key_type.fields
+    missing_fields = [
+        f for f in key_fields if f not in ht.apply_model.model_group.dtype.fields
+    ]
+    if missing_fields:
+        raise ValueError(
+            f"The plateau models are keyed by {list(key_fields)}, but"
+            f" apply_model.model_group has no {missing_fields}."
+        )
+
     # A missing plateau model would leave the expected count missing, so it would
     # drop out of the sums while the observed count stayed. Raise instead, as
     # annotate_with_mu does for a missing mutation rate.
-    model_group = ht.apply_model.model_group
+    model_group = ht.apply_model.model_group.select(*key_fields)
     plateau_model = (
         hl.case()
         .when(plateau_models.contains(model_group), plateau_models[model_group])
@@ -964,7 +981,8 @@ def _annotate_apply_models_globals(
     to the existing struct. Otherwise a new struct is created.
 
     :param ht: Input Table.
-    :param plateau_models: Plateau models used, keyed by model group.
+    :param plateau_models: Plateau models used, linear or exponential, keyed by model
+        group.
     :param coverage_model: Coverage model used. If None, the global is missing.
     :param log10_coverage: Whether log10 coverage was used.
     :param groupings: List of grouping field names.
@@ -1016,8 +1034,9 @@ def create_per_variant_expected_ht(
 
     :param ht: Table prepared using ``prepare_ht_for_constraint_calculations``.
     :param mutation_ht: Mutation rate Table.
-    :param plateau_models: Plateau models for the constraint calculations, keyed by
-        model group (as returned by ``build_models``).
+    :param plateau_models: Plateau models for the constraint calculations, linear or
+        exponential, keyed by model group (as returned by ``build_models``; see
+        ``_apply_constraint_models``).
     :param coverage_model: Coverage model for the constraint calculations as
         ``[intercept, slope]`` (as returned by ``build_models``).
     :param log10_coverage: Whether to use log10 coverage. Default is False.
@@ -1143,8 +1162,9 @@ def create_aggregated_expected_ht(
 
     :param ht: Table prepared using ``prepare_ht_for_constraint_calculations``.
     :param mutation_ht: Mutation rate Table.
-    :param plateau_models: Plateau models for the constraint calculations, keyed by
-        model group (as returned by ``build_models``).
+    :param plateau_models: Plateau models for the constraint calculations, linear or
+        exponential, keyed by model group (as returned by ``build_models``; see
+        ``_apply_constraint_models``).
     :param coverage_model: Coverage model for the constraint calculations as
         ``[intercept, slope]`` (as returned by ``build_models``).
     :param log10_coverage: Whether to use log10 coverage. Default is False.
