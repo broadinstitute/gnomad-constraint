@@ -85,6 +85,17 @@ CALIBRATION_GROUPING = ("genomic_region", "build_model", "cpg", "exomes_coverage
 Annotations used to group variants for the mutation rate calibration.
 """
 
+EXPONENTIAL_PLATEAU_GROUPING = ("genomic_region",)
+"""
+Fields of the build model group that the exponential plateau models are fit per.
+
+The linear plateau models are fit per CpG status and genomic region. The exponential
+models level off at the high mutation rates of methylated CpG transitions, so one fits
+CpG and non-CpG sites, as in the analysis that proposed them. Each genomic region
+(autosomes and PAR, chrX non-PAR, chrY non-PAR) keeps its own, since each region is
+sampled in a different number of copies per sample.
+"""
+
 AGGREGATE_SUM_FIELDS = (
     "mu_snp",
     "mu",
