@@ -185,6 +185,25 @@ def check_gnocchi_rr_args(args: argparse.Namespace) -> None:
         )
 
 
+def check_plateau_model_args(args: argparse.Namespace) -> None:
+    """
+    Check that ``--use-weights`` is only combined with the linear plateau models.
+
+    The exponential fit already weighs each point by its possible variants, and it is
+    the default form, so ``--use-weights`` needs ``--plateau-model-form linear``.
+    Checking here stops the run before any step reads its inputs, rather than inside
+    gnomad_methods ``build_models``.
+
+    :param args: Parsed expected_models.py arguments.
+    :return: None.
+    """
+    if args.use_weights and args.plateau_model_form != "linear":
+        raise ValueError(
+            "--use-weights applies only to the linear plateau models, so it needs"
+            " --plateau-model-form linear."
+        )
+
+
 def check_rr_input_record(
     ht: hl.Table, input_ht: hl.Table, name: str, step: str
 ) -> None:
@@ -354,6 +373,7 @@ def main(args: argparse.Namespace) -> None:
     # coverage model.
     models = ["plateau", "coverage"] if not skip_coverage_model else ["plateau"]
     check_gnocchi_rr_args(args)
+    check_plateau_model_args(args)
     rr_feature_selection = (
         RR_BONFERRONI_CUTOFF if args.gnocchi_rr else args.rr_feature_selection
     )
@@ -723,9 +743,9 @@ if __name__ == "__main__":
         "--use-weights",
         help=(
             "With --plateau-model-form linear, generalize the plateau models to"
-            " weighted least squares using 'possible_variants'. The exponential fit"
-            " already weighs each point by its possible variants, so it can't be"
-            " combined with --plateau-model-form exponential."
+            " weighted least squares using 'possible_variants'. The exponential fit,"
+            " the default, already weighs each point by its possible variants, so"
+            " --use-weights needs --plateau-model-form linear."
         ),
         action="store_true",
     )
