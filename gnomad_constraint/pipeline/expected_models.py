@@ -730,9 +730,9 @@ if __name__ == "__main__":
         "--plateau-model-form",
         help=(
             "Form of the plateau models: 'exponential', 1 - c - c0 * exp(-k * mu), fit"
-            " by binomial maximum likelihood per genomic region"
-            " (EXPONENTIAL_PLATEAU_GROUPING), or 'linear', intercept + slope * mu, fit"
-            " per CpG status and genomic region as for the v4.1.x releases. The apply"
+            " by binomial maximum likelihood per genomic region, or 'linear',"
+            " intercept + slope * mu, fit per CpG status and genomic region as for the"
+            " v4.1.x releases. The apply"
             " steps read the form from the saved models. Default is"
             f" {DEFAULT_PLATEAU_MODEL_FORM!r}."
         ),
