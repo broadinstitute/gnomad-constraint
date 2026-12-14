@@ -393,15 +393,13 @@ class TestCheckSkipCoverageModel:
 class TestLogPlateauModels:
     """Test the log_plateau_models function."""
 
-    def test_logs_full_dataset_models_and_counts(
-        self, caplog: pytest.LogCaptureFixture
-    ) -> None:
+    @staticmethod
+    def _training_ht() -> hl.Table:
         """
-        Test that each region's full-dataset model is logged with its counts.
+        Return a training Table of two regions, with the adj entry second.
 
-        The adj entry is second in the frequency metadata, so reading the first
-        fails. Only high coverage rows count, and a point at two coverages counts
-        once, while two methylation levels of one substitution are two points.
+        Only high coverage rows count, and a point at two coverages counts once, while
+        two methylation levels of one substitution are two points.
         """
         rows = [
             # Methylation level, coverage band, CpG, region, observed per entry,
@@ -441,12 +439,23 @@ class TestLogPlateauModels:
                 possible_variants=hl.tint64,
             ),
         )
-        ht = ht.annotate_globals(
+        return ht.annotate_globals(
             exomes_freq_meta=[
                 {"group": "adj", "gen_anc": "afr", "downsampling": "10"},
                 {"group": "adj"},
             ]
         )
+
+    def test_logs_full_dataset_models_and_counts(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """
+        Test that each region's full-dataset model is logged with its counts.
+
+        The adj entry is second in the frequency metadata, so reading the first
+        fails.
+        """
+        ht = self._training_ht()
         plateau_models = hl.literal(
             {
                 hl.Struct(genomic_region="autosome_or_par"): [
@@ -475,6 +484,64 @@ class TestLogPlateauModels:
         assert "c=0.1, c0=0.8, k=2.0" in messages["autosome_or_par"]
         assert "{'points': 1, 'possible': 5, 'observed': 1}" in messages["chrx_nonpar"]
         assert "c=0.2, c0=0.7, k=3.0" in messages["chrx_nonpar"]
+
+    def test_logs_linear_models_and_counts(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """
+        Test that linear models, keyed by CpG status and region, are logged.
+
+        Each CpG status of a region gets its own counts, so a log that grouped the
+        counts by region alone fails.
+        """
+        ht = self._training_ht()
+        plateau_models = hl.literal(
+            {
+                hl.Struct(cpg=False, genomic_region="autosome_or_par"): [
+                    [0.5, 1.0],
+                    [0.1, 2.0],
+                ],
+                hl.Struct(cpg=True, genomic_region="autosome_or_par"): [
+                    [0.6, 1.0],
+                    [0.3, 4.0],
+                ],
+                hl.Struct(cpg=False, genomic_region="chrx_nonpar"): [
+                    [0.7, 1.0],
+                    [0.2, 3.0],
+                ],
+            }
+        )
+
+        with caplog.at_level(logging.INFO, logger="expected_models"):
+            expected_models.log_plateau_models(ht, plateau_models)
+
+        def _logged(cpg: bool, region: str, counts: str, model: str) -> bool:
+            """Return whether a message logs the group's counts and model."""
+            return any(
+                f"'cpg': {cpg}, 'genomic_region': '{region}'" in message
+                and counts in message
+                and model in message
+                for message in caplog.messages
+            )
+
+        assert _logged(
+            False,
+            "autosome_or_par",
+            "{'points': 1, 'possible': 20, 'observed': 5}",
+            "[0.1, 2.0]",
+        )
+        assert _logged(
+            True,
+            "autosome_or_par",
+            "{'points': 1, 'possible': 10, 'observed': 4}",
+            "[0.3, 4.0]",
+        )
+        assert _logged(
+            False,
+            "chrx_nonpar",
+            "{'points': 1, 'possible': 5, 'observed': 1}",
+            "[0.2, 3.0]",
+        )
 
 
 class TestCheckApplyModelsResources:
