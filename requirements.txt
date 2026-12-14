@@ -4,7 +4,7 @@
 # Ruchit10 fork, main at gnomad_methods #872 plus the exponential plateau model
 # (build_models' plateau_model_form). Pin its merge commit in broadinstitute main once
 # it merges. Move the pin when the code is updated to a newer API.
-git+https://github.com/Ruchit10/gnomad_methods@5b16540b4ab8e769298d3859b186158d992cb625
+git+https://github.com/Ruchit10/gnomad_methods@cf804bee8ffb685934467f71bb888e22aae6111f
 git+https://github.com/broadinstitute/gnomad_qc@main
 # Hail 0.2.137 or later is needed for hl.qgamma, which newer gnomad_methods uses for
 # the gamma oe confidence interval. gnomad_methods excludes 0.2.139 for a memory
