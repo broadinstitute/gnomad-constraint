@@ -102,9 +102,10 @@ way.
 
 The apply steps read the form from the saved models, so `--apply-models-per-variant`
 and `--apply-models-aggregated` need no flag for it. Use `--path-post-fix` to keep runs
-of the two forms side by side. New models change the expected counts rr is normalized
-on, so rerun `--compute-rr` after `--apply-models-per-variant`;
-`--apply-regional-rr` stops with an error until then.
+of the two forms side by side; the training Table takes the path post-fix too, so run
+`--create-training-set` with the same `--path-post-fix` before `--build-models`. New
+models change the expected counts rr is normalized on, so rerun `--compute-rr` after
+`--apply-models-per-variant`; `--apply-regional-rr` stops with an error until then.
 
 ### Regional mutation rate (rr)
 
