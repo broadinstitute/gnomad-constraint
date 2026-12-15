@@ -90,7 +90,7 @@ DEFAULT_PLATEAU_MODEL_FORM = "exponential"
 Default form of the plateau models, set by ``expected_models.py --plateau-model-form``.
 
 The exponential, ``1 - c - c0 * exp(-k * mu)``, levels off at high mutation rates. The
-lines of the v4.1.x releases keep rising, so they overestimate the expected counts of
+lines of v4.1.2 and earlier keep rising, so they overestimate the expected counts of
 the least mutable sites.
 """
 

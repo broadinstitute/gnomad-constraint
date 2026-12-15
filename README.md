@@ -94,7 +94,7 @@ gets `1 - c - c0 * exp(-k * mu)`, fit by binomial maximum likelihood to the obse
 and possible counts of each context, substitution, and methylation level
 (gnomad_methods `build_models`). It levels off at `1 - c` at the high mutation rates of
 methylated CpG transitions, so CpG and non-CpG sites share a model. The lines of the
-v4.1.x releases (`--plateau-model-form linear`, one per CpG status and genomic region)
+releases up to v4.1.2 (`--plateau-model-form linear`, one per CpG status and genomic region)
 keep rising instead, so they overestimate the expected counts of the least mutable
 sites. The coverage model, which corrects the expected counts of low coverage sites,
 is the same for both forms, and rr multiplies the calibrated expected counts either
@@ -106,6 +106,12 @@ of the two forms side by side; the training Table takes the path post-fix too, s
 `--create-training-set` with the same `--path-post-fix` before `--build-models`. New
 models change the expected counts rr is normalized on, so rerun `--compute-rr` after
 `--apply-models-per-variant`; `--apply-regional-rr` stops with an error until then.
+
+Any v4.1.3 outputs already built with the lines are at the same paths, since the form
+isn't part of the model path: to rebuild them with the exponential, start from
+`--build-models` with `--overwrite` and rerun every step after it. Only
+`--apply-regional-rr` (`check_regional_rr_input`) notices a downstream Table built
+from older models.
 
 ### Regional mutation rate (rr)
 

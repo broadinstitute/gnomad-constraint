@@ -366,7 +366,7 @@ pickled Hail expressions reread by `apply_models_globals`.
     (gnomad_methods `build_models`). It levels off at `1 - c` at high mutation
     rates, so CpG and non-CpG sites share a model. `k` is per unit of `mu_snp`
     (`k * 1e-8` is per 1e-8).
-  - linear (`--plateau-model-form linear`, as for v4.1.x):
+  - linear (`--plateau-model-form linear`, as for v4.1.2 and earlier):
     `dict<struct{cpg: bool, genomic_region: str}, array<array<float64>>>` — for each
     (cpg, genomic_region) bucket, an `[intercept, slope]` per frequency entry.
 
