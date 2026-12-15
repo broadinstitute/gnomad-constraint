@@ -282,6 +282,30 @@ GENOMIC_FEATURE_COLUMNS = [
 GENOMIC_FEATURE_MISSING = ["NA", "nan", "NaN", ""]
 """Spellings of a missing value in the published genomic feature matrix."""
 
+SATTERSTROM_2026_AB_FILTERED_DATASETS = (
+    "ASC B14",
+    "SPARK Pilot",
+    "SPARK WES1 GATK",
+    "SPARK iWES v2",
+)
+"""
+Satterstrom 2026 ASD datasets (``Dataset``) whose calls need an allele balance of at
+least ``SATTERSTROM_2026_MIN_AB``: the three SPARK datasets and ASC B14.
+"""
+
+SATTERSTROM_2026_MIN_AB = 0.4
+"""
+Lowest allele balance (``AB``) kept for the calls of the datasets in
+``SATTERSTROM_2026_AB_FILTERED_DATASETS``.
+
+SPARK's synonymous DNMs have about twice the A>C share of the other Satterstrom
+datasets', and ASC B14's about 1.5 times, all of the excess in calls with an AB below
+0.40: sequencing errors that read a T as a G in part of a child's reads, mostly
+before GAG in SPARK and after GG in ASC B14 (an Illumina error described by Meacham
+et al. 2011, BMC Bioinformatics 12:451). At 0.40 or more their A>C share is the
+other datasets'. The other datasets' calls are kept at any AB.
+"""
+
 RR_CONTEXTS = sorted(f"{b1}{c}{b3}" for b1 in "ACGT" for c in "AC" for b3 in "ACGT")
 """Strand-collapsed trinucleotide contexts (central base A or C) modeled for rr."""
 

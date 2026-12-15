@@ -601,21 +601,55 @@ def get_syn_adj_r_ht() -> TableResource:
     )
 
 
-def get_dnm_paths() -> Dict[str, str]:
+def get_dnm_sources() -> Dict[str, Union[str, TableResource]]:
     """
-    Return the paths of the de novo mutation (DNM) files used to train the rr models.
+    Return the sources of the de novo mutation (DNM) cohorts used to train the rr models.
 
-    These are the Satterstrom 2026 SNV and indel DNMs of an autism (ASD) and a
-    developmental disorder (DDD) cohort, on GRCh38, with a "chrom:pos:ref:alt"
-    ``Variant`` column.
+    A cohort's source is the path of its published file, or, for a cohort released as
+    a gnomAD Hail Table, its gnomad_methods resource. The cohorts, and the genome
+    build of their positions:
 
-    :return: Dictionary with the ``asd_dnm_path`` and ``ddd_dnm_path`` paths.
+        - ``satterstrom_2026_asd``, ``satterstrom_2026_ddd``: Satterstrom 2026 autism
+          (ASD) and developmental disorder (DDD) DNMs, GRCh38.
+        - ``decode_psychencode``: the deCODE and PsychENCODE DNMs Gnocchi used,
+          GRCh38.
+        - ``gnomad_v4_1``: gnomAD v4.1 high-quality coding de novos, GRCh38 (the
+          ``de_novo`` public release resource).
+        - ``ofc_2020``: orofacial cleft DNMs, with GRCh38 positions.
+        - ``chd_2017``: congenital heart disease DNMs, GRCh37.
+        - ``ee_2014``: epileptic encephalopathy DNMs, GRCh37.
+        - ``cdh_2021``: congenital diaphragmatic hernia DNMs, GRCh37.
+
+    Each cohort is read and keyed by its entry in
+    :data:`gnomad_constraint.utils.import_data.DNM_COHORT_FORMATS`.
+
+    :return: Dictionary of cohort name to its file path or resource.
     """
-    path = (
-        "gs://regional_missense_constraint/resources/GRCh38/reference_data/"
-        "Satterstrom_2026_{}_dnv_SNV_indel.txt.gz"
-    )
-    return {f"{c.lower()}_dnm_path": path.format(c) for c in ["ASD", "DDD"]}
+    grch38 = "gs://regional_missense_constraint/resources/GRCh38/reference_data"
+    return {
+        "satterstrom_2026_asd": f"{grch38}/Satterstrom_2026_ASD_dnv_SNV_indel.txt.gz",
+        "satterstrom_2026_ddd": f"{grch38}/Satterstrom_2026_DDD_dnv_SNV_indel.txt.gz",
+        "decode_psychencode": (
+            "gs://gnomad-nc-constraint-v31-paper/misc/DNM_decode_psychencode.flip2hl.txt"
+        ),
+        "gnomad_v4_1": gnomad_grch38.de_novo().versions["4.1"],
+        "ofc_2020": (
+            "gs://regional_missense_constraint/resources/GRCh37/reference_data/"
+            "OFC_2020_denovos.txt"
+        ),
+        "chd_2017": (
+            "gs://regional_missense_constraint/resources/GRCh37/reference_data/"
+            "CHD_2017_denovos.txt"
+        ),
+        "ee_2014": (
+            "gs://regional_missense_constraint/resources/GRCh37/reference_data/"
+            "EE_2014_denovos.txt"
+        ),
+        "cdh_2021": (
+            "gs://regional_missense_constraint/resources/GRCh37/reference_data/"
+            "CDH_2021_denovos.txt"
+        ),
+    }
 
 
 def get_published_genomic_features_path() -> str:
@@ -859,7 +893,7 @@ def get_constraint_resources(
     import_dnms = PipelineStepResourceCollection(
         "prepare_data.py --import-dnms",
         output_resources={"dnm_ht": get_dnm_ht(version=version, test=test)},
-        input_resources={"published DNMs": get_dnm_paths()},
+        input_resources={"published DNMs": get_dnm_sources()},
     )
     import_genomic_features = PipelineStepResourceCollection(
         "prepare_data.py --import-genomic-features",
