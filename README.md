@@ -104,8 +104,9 @@ The apply steps read the form from the saved models, so `--apply-models-per-vari
 and `--apply-models-aggregated` need no flag for it. Use `--path-post-fix` to keep runs
 of the two forms side by side; the training Table takes the path post-fix too, so run
 `--create-training-set` with the same `--path-post-fix` before `--build-models`. New
-models change the expected counts rr is normalized on, so rerun `--compute-rr` after
-`--apply-models-per-variant`; `--apply-regional-rr` stops with an error until then.
+models change every expected count, so rerun both apply steps and everything after
+them, including `--compute-rr`, since rr is normalized on them (`--apply-regional-rr`
+stops with an error until then).
 
 Any v4.1.3 outputs already built with the lines are at the same paths, since the form
 isn't part of the model path: to rebuild them with the exponential, start from
