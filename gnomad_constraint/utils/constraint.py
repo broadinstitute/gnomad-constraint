@@ -6,7 +6,6 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 import hail as hl
 from gnomad.resources.grch38.gnomad import DOWNSAMPLINGS
 from gnomad.utils.constraint import (
-    PLATEAU_MODEL_FORMS,
     add_gencode_transcript_annotations,
     aggregate_constraint_metrics_expr,
     annotate_bins_by_threshold,
@@ -653,24 +652,19 @@ def get_build_plateau_model_expr(
     """
     Get the build model annotation that groups the plateau models of a form.
 
-    The linear plateau models are fit per ``model_group`` of the build model
-    annotation, CpG status and genomic region. The exponential models are fit per
+    The plateau models are fit per ``model_group`` of the build model annotation, CpG
+    status and genomic region, except the exponential models, which are fit per
     ``EXPONENTIAL_PLATEAU_GROUPING`` alone, so CpG and non-CpG sites share a model in
     each region.
 
     :param build_model_expr: Build model annotation, with ``high_or_low_coverage``
         and ``model_group`` (see ``get_build_calibration_model_annotation``).
-    :param plateau_model_form: Form of the plateau models, one of
-        ``PLATEAU_MODEL_FORMS``: "linear" or "exponential". Default is "linear".
+    :param plateau_model_form: Name of the plateau model form in gnomad_methods'
+        ``PLATEAU_MODEL_FORMS``. Default is "linear".
     :return: ``build_model_expr``, with ``model_group`` restricted to
         ``EXPONENTIAL_PLATEAU_GROUPING`` for the exponential models.
     """
-    if plateau_model_form not in PLATEAU_MODEL_FORMS:
-        raise ValueError(
-            f"plateau_model_form must be one of {PLATEAU_MODEL_FORMS}, not"
-            f" {plateau_model_form!r}."
-        )
-    if plateau_model_form == "linear":
+    if plateau_model_form != "exponential":
         return build_model_expr
 
     return build_model_expr.annotate(

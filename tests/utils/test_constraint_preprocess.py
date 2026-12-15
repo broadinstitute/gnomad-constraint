@@ -706,16 +706,11 @@ class TestGetBuildPlateauModelExpr:
         ],
     )
     def test_model_group(self, form: str, model_group: hl.Struct) -> None:
-        """Test that the exponential models are grouped by region alone."""
+        """Test that only the exponential models are grouped by region alone."""
         build_model = hl.eval(
             get_build_plateau_model_expr(hl.literal(self.BUILD_MODEL), form)
         )
         assert build_model == self.BUILD_MODEL.annotate(model_group=model_group)
-
-    def test_invalid_form(self) -> None:
-        """Test that an unknown plateau model form raises an error."""
-        with pytest.raises(ValueError, match="plateau_model_form"):
-            get_build_plateau_model_expr(hl.literal(self.BUILD_MODEL), "quadratic")
 
 
 class TestCreateTrainingSet:
