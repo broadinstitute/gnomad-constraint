@@ -318,7 +318,9 @@ class TestGetGencodeCdsHt:
         )
 
         def _transcripts(**kwargs: Any) -> List[str]:
-            ht = get_gencode_cds_ht("4.1.3", **kwargs).ht()
+            # ``test=True`` so that a write that got past the stand-ins above
+            # would go to the testing bucket, not to the production root.
+            ht = get_gencode_cds_ht("4.1.3", test=True, **kwargs).ht()
             return ht.aggregate(hl.agg.explode(hl.agg.collect, ht.transcript_id))
 
         assert _transcripts() == ["T1"]
@@ -378,7 +380,9 @@ class TestGetGencodeCdsHt:
         """
         calls = self._record_checkpoints(monkeypatch)
 
-        get_gencode_cds_ht("4.1.3", overwrite=overwrite)
+        # ``test=True`` for the same reason as in
+        # ``test_overwrite_rebuilds_the_cache``.
+        get_gencode_cds_ht("4.1.3", overwrite=overwrite, test=True)
         assert [checkpoint_kwargs for _, checkpoint_kwargs in calls] == [
             {"overwrite": overwrite, "_read_if_exists": not overwrite}
         ] * 2
