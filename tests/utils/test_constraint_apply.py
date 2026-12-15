@@ -2,10 +2,12 @@
 
 import functools
 import math
+from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
 import hail as hl
 import pytest
+from gnomad.utils.constraint import build_models
 
 from gnomad_constraint.resources.constants import AGGREGATE_SUM_FIELDS, MU_GROUPING
 from gnomad_constraint.utils.constraint import (
@@ -16,6 +18,7 @@ from gnomad_constraint.utils.constraint import (
     aggregate_per_variant_expected_ht,
     create_aggregated_expected_ht,
     create_per_variant_expected_ht,
+    get_build_plateau_model_expr,
 )
 
 CSQ_TYPE = hl.tstruct(
@@ -650,6 +653,89 @@ class TestCreatePerVariantExpectedHt:
         ppo = _exponential_ppo(genomic_region, mu)
         assert row.predicted_proportion_observed == pytest.approx(ppo)
         assert row.expected_variants == pytest.approx([p * correction for p in ppo])
+
+    def test_built_models_apply_after_save_and_read(self, tmp_path: Path) -> None:
+        """
+        Test that models built by gnomad_methods apply after a save and a read.
+
+        The training points follow ``EXPONENTIAL_PLATEAU_MODELS`` without noise, with
+        CpG and non-CpG points in each region. The models built from them with the
+        region-only grouping, written with ``write_expression`` and read back as the
+        apply steps read ``plateau.he``, give each site its region's model, so a
+        change in the type, key or shape of the built models fails here.
+        """
+        rows = []
+        for group, models in EXPONENTIAL_PLATEAU_MODELS.items():
+            for level in range(20):
+                mu = 0.1e-8 * 1.3**level
+                rows.append(
+                    {
+                        "context": "ACA",
+                        "ref": "C",
+                        "alt": "T",
+                        "methylation_level": level,
+                        "mu_snp": mu,
+                        "build_model": hl.Struct(
+                            high_or_low_coverage="high",
+                            model_group=hl.Struct(
+                                cpg=level % 2 == 0,
+                                genomic_region=group.genomic_region,
+                            ),
+                        ),
+                        "exomes_coverage": HIGH_COV,
+                        "observed_variants": [
+                            round(1e6 * (1 - m.c - m.c0 * math.exp(-m.k * mu)))
+                            for m in models
+                        ],
+                        "possible_variants": 1_000_000,
+                    }
+                )
+        train_ht = hl.Table.parallelize(
+            rows,
+            hl.tstruct(
+                context=hl.tstr,
+                ref=hl.tstr,
+                alt=hl.tstr,
+                methylation_level=hl.tint32,
+                mu_snp=hl.tfloat64,
+                build_model=hl.tstruct(
+                    high_or_low_coverage=hl.tstr,
+                    model_group=hl.tstruct(cpg=hl.tbool, genomic_region=hl.tstr),
+                ),
+                exomes_coverage=hl.tint32,
+                observed_variants=hl.tarray(hl.tint64),
+                possible_variants=hl.tint64,
+            ),
+        )
+        _, plateau_models = build_models(
+            train_ht,
+            train_ht.exomes_coverage,
+            weighted=True,
+            model_group_expr=get_build_plateau_model_expr(
+                train_ht.build_model, "exponential"
+            ),
+            skip_coverage_model=True,
+            plateau_model_form="exponential",
+        )
+        path = str(tmp_path / "plateau.he")
+        hl.experimental.write_expression(plateau_models, path)
+
+        ht = create_per_variant_expected_ht(
+            _preprocessed_ht(),
+            _mutation_ht(),
+            hl.experimental.read_expression(path),
+            _coverage_model_expr(COVERAGE_MODEL),
+            use_mane_select=True,
+        )
+        rows = {(r.locus.position, r.transcript): r for r in ht.collect()}
+        for site, genomic_region, mu in [
+            ((1, "T1"), "autosome_or_par", MU_SNP[False]),
+            ((3, "T1"), "autosome_or_par", MU_SNP[True]),
+            ((3_000_000, "TX"), "chrx_nonpar", MU_SNP[False]),
+        ]:
+            assert rows[site].predicted_proportion_observed == pytest.approx(
+                _exponential_ppo(genomic_region, mu), rel=1e-3
+            )
 
     def test_missing_exponential_plateau_model(self) -> None:
         """Test that a site whose region has no exponential model raises an error."""
