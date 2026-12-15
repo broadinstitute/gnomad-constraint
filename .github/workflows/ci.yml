@@ -22,6 +22,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # No later step uses git with the job's token, so it isn't left in the
+          # checkout's git config for the steps that run the checked-out code.
+          persist-credentials: false
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
