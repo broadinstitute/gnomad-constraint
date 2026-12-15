@@ -1018,6 +1018,8 @@ class TestPerVariantAndAggregatedPathsAgree:
             (COVERAGE_MODEL, True, "linear"),
             (None, False, "linear"),
             (COVERAGE_MODEL, False, "exponential"),
+            (COVERAGE_MODEL, True, "exponential"),
+            (None, False, "exponential"),
         ],
     )
     def test_same_sums(
