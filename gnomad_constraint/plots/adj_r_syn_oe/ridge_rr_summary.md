@@ -1,5 +1,9 @@
 # Ridge-penalized rr: summary
 
+> **Archived.** This branch is no longer updated. The current version of this
+> report is [`ridge_rr_summary.md`](https://github.com/broadinstitute/gnomad-constraint-analysis/blob/main/ridge_rr_summary.md) in the private
+> [gnomad-constraint-analysis](https://github.com/broadinstitute/gnomad-constraint-analysis) repo, with the other constraint analyses.
+
 Condensed from two documents.
 
 - **[Follow-up report][doc]** (`rr_syn_dnm_followup.md`, dated Nov 5, branch `jg/rr_ridge_fit`): the analysis behind the choice.

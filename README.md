@@ -1,5 +1,9 @@
 # gnomad-constraint
 
+> **Archived branch.** The analyses under
+> [`gnomad_constraint/plots/adj_r_syn_oe/`](gnomad_constraint/plots/adj_r_syn_oe/README.md) are no longer updated here; the
+> current versions are in the private [gnomad-constraint-analysis](https://github.com/broadinstitute/gnomad-constraint-analysis) repo.
+
 Genic constraint analysis pipeline for gnomAD. Computes observed/expected ratios, pLI scores, z-scores, and confidence intervals for LoF, missense, and synonymous variants at the gene/transcript level. Current version: **v4.1.1** (GRCh38). Historical version 2.1.1 (GRCh37) is also supported.
 
 An overview of the pipeline and functions that are used can be found in [/gnomad_constraint/flowchart/constraint_pipeline_v4.pdf](./gnomad_constraint/flowchart/constraint_pipeline_v4.pdf). Note that many functions are imported from the [gnomad_methods](https://github.com/broadinstitute/gnomad_methods) repo.

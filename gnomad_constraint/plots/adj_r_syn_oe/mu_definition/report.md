@@ -1,5 +1,9 @@
 # How much of the per-context scatter comes from how μ is defined?
 
+> **Archived.** This branch is no longer updated. The current version of this
+> report is [`mu_definition/report.md`](https://github.com/broadinstitute/gnomad-constraint-analysis/blob/main/mu_definition/report.md) in the private
+> [gnomad-constraint-analysis](https://github.com/broadinstitute/gnomad-constraint-analysis) repo, with the other constraint analyses.
+
 A short follow-up to the [mu calibration report](../mu_calibration/report.md) (2026-12-07),
 which found that most of the spread of synonymous O/E between mutation contexts isn't a
 function of μ and is still there under the saturating curve

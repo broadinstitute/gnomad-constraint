@@ -1,5 +1,9 @@
 # Could expected counts come from one model instead of a stack? (2026-11-05)
 
+> **Archived.** This branch is no longer updated. The current version of this
+> report is [`notes_one_model_for_expected.md`](https://github.com/broadinstitute/gnomad-constraint-analysis/blob/main/notes_one_model_for_expected.md) in the private
+> [gnomad-constraint-analysis](https://github.com/broadinstitute/gnomad-constraint-analysis) repo, with the other constraint analyses.
+
 Notes alongside the [synonymous-DNM rr report](rr_syn_dnm_followup.md).
 
 ## The stack today

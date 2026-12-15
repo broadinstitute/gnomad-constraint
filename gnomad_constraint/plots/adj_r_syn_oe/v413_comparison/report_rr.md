@@ -1,5 +1,9 @@
 # The regional mutation rate (rr) in v4.1.3 constraint
 
+> **Archived.** This branch is no longer updated. The current version of this
+> report is [`v413_comparison/report_rr.md`](https://github.com/broadinstitute/gnomad-constraint-analysis/blob/main/v413_comparison/report_rr.md) in the private
+> [gnomad-constraint-analysis](https://github.com/broadinstitute/gnomad-constraint-analysis) repo, with the other constraint analyses.
+
 **What rr is.** The pipeline's expected counts come from per-context mutation rates and
 coverage, so they miss regional variation in mutation rate (GC content, recombination and
 similar). rr is a factor per 1 kb window and trinucleotide context that multiplies each

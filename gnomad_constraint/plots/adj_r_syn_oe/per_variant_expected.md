@@ -1,5 +1,9 @@
 # Per-variant expected counts and the plateau model (2026-11-05)
 
+> **Archived.** This branch is no longer updated. The current version of this
+> report is [`per_variant_expected.md`](https://github.com/broadinstitute/gnomad-constraint-analysis/blob/main/per_variant_expected.md) in the private
+> [gnomad-constraint-analysis](https://github.com/broadinstitute/gnomad-constraint-analysis) repo, with the other constraint analyses.
+
 A companion note to [the synonymous-DNM rr report](rr_syn_dnm_followup.md#questions-from-the-slack-thread-answered) (the question "Why does synonymous obs/exp sit a little above 1 under every rr?"). It works through why the pipeline's per-variant expected counts can be summed over any set of variants, why they equal what the old cell-table method gave, what changes if the plateau model becomes a curve instead of a straight line, how the fitting method decides whether total expected matches total observed, and where rr can go.
 
 ![Per-variant expected counts: why they add up, and what a curved plateau model changes](followup/rr_per_variant_expected.png)

@@ -1,5 +1,9 @@
 # Synonymous-DNM regional rate (rr): where things stand (2026-11-05)
 
+> **Archived.** This branch is no longer updated. The current version of this
+> report is [`rr_syn_dnm_followup.md`](https://github.com/broadinstitute/gnomad-constraint-analysis/blob/main/rr_syn_dnm_followup.md) in the private
+> [gnomad-constraint-analysis](https://github.com/broadinstitute/gnomad-constraint-analysis) repo, with the other constraint analyses.
+
 ## Contents
 
 - [Resources](#resources)

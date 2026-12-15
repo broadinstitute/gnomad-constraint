@@ -1,5 +1,9 @@
 # Mutation rate and gnomAD obs/exp: the plateau model across releases
 
+> **Archived.** This branch is no longer updated. The current version of this
+> report is [`mu_calibration/report.md`](https://github.com/broadinstitute/gnomad-constraint-analysis/blob/main/mu_calibration/report.md) in the private
+> [gnomad-constraint-analysis](https://github.com/broadinstitute/gnomad-constraint-analysis) repo, with the other constraint analyses.
+
 How well do gnomAD's expected counts hold up when variants are ranked by mutation rate
 alone? A follow-up to the Genetics Gym note (Jeremy Guez, 30 Nov 2026), comparing the v2.1.1, v4.1.1 and v4.1.3 plateau models, and
 building on the plateau-model comparison in the

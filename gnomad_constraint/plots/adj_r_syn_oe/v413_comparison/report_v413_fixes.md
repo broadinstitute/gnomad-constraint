@@ -1,5 +1,9 @@
 # v4.1.3 constraint vs the v4.1.2 release: what #51's fixes change
 
+> **Archived.** This branch is no longer updated. The current version of this
+> report is [`v413_comparison/report_v413_fixes.md`](https://github.com/broadinstitute/gnomad-constraint-analysis/blob/main/v413_comparison/report_v413_fixes.md) in the private
+> [gnomad-constraint-analysis](https://github.com/broadinstitute/gnomad-constraint-analysis) repo, with the other constraint analyses.
+
 This compares the v4.1.2 release with a full-scale v4.1.3 run **without rr**: v4.1.1's
 settings, with every fix merged ([gnomad-constraint #51](https://github.com/broadinstitute/gnomad-constraint/pull/51),
 [#67](https://github.com/broadinstitute/gnomad-constraint/pull/67), [gnomad_methods #865](https://github.com/broadinstitute/gnomad_methods/pull/865)),
