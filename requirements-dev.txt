@@ -30,11 +30,12 @@ mccabe==0.7.0
     # via pylint
 mypy-extensions==0.4.3
     # via black
-packaging==23.1
+packaging==26.4
     # via
     #   black
     #   build
     #   pytest
+    #   wheel
 pathspec==0.9.0
     # via black
 pip-tools==7.6.2
@@ -67,7 +68,7 @@ toml==0.10.2
     #   pydocstyle
 tomlkit==0.11.4
     # via pylint
-wheel==0.45.1
+wheel==0.48.0
     # via pip-tools
 
 # The following packages are considered to be unsafe in a requirements file:
