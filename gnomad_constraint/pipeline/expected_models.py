@@ -185,25 +185,6 @@ def check_gnocchi_rr_args(args: argparse.Namespace) -> None:
         )
 
 
-def check_plateau_model_args(args: argparse.Namespace) -> None:
-    """
-    Check that ``--use-weights`` is only combined with the linear plateau models.
-
-    The exponential fit already weighs each point by its possible variants, and it is
-    the default form, so ``--use-weights`` needs ``--plateau-model-form linear``.
-    Checking here stops the run before any step reads its inputs, rather than inside
-    gnomad_methods ``build_models``.
-
-    :param args: Parsed expected_models.py arguments.
-    :return: None.
-    """
-    if args.use_weights and args.plateau_model_form != "linear":
-        raise ValueError(
-            "--use-weights applies only to the linear plateau models, so it needs"
-            " --plateau-model-form linear."
-        )
-
-
 def check_rr_input_record(
     ht: hl.Table, input_ht: hl.Table, name: str, step: str
 ) -> None:
@@ -373,7 +354,6 @@ def main(args: argparse.Namespace) -> None:
     # coverage model.
     models = ["plateau", "coverage"] if not skip_coverage_model else ["plateau"]
     check_gnocchi_rr_args(args)
-    check_plateau_model_args(args)
     rr_feature_selection = (
         RR_BONFERRONI_CUTOFF if args.gnocchi_rr else args.rr_feature_selection
     )
@@ -441,7 +421,11 @@ def main(args: argparse.Namespace) -> None:
             coverage_model, plateau_models = build_models(
                 ht,
                 ht.exomes_coverage,
-                weighted=args.use_weights,
+                weighted=(
+                    args.use_weights
+                    if args.use_weights is not None
+                    else args.plateau_model_form != "linear"
+                ),
                 model_group_expr=get_build_plateau_model_expr(
                     ht.build_model, args.plateau_model_form
                 ),
@@ -729,25 +713,22 @@ if __name__ == "__main__":
     build_models_args.add_argument(
         "--plateau-model-form",
         help=(
-            "Form of the plateau models: 'exponential', 1 - c - c0 * exp(-k * mu), fit"
-            " by binomial maximum likelihood per genomic region, or 'linear',"
-            " intercept + slope * mu, fit per CpG status and genomic region as for the"
-            " v4.1.x releases. The apply"
-            " steps read the form from the saved models. Default is"
-            f" {DEFAULT_PLATEAU_MODEL_FORM!r}."
+            "Form of the plateau models, one of gnomad_methods' PLATEAU_MODEL_FORMS."
+            " 'linear' gives the models of v4.1.2 and earlier. The apply steps find the"
+            f" form from the saved models. Default is {DEFAULT_PLATEAU_MODEL_FORM!r}."
         ),
-        choices=PLATEAU_MODEL_FORMS,
+        choices=list(PLATEAU_MODEL_FORMS),
         default=DEFAULT_PLATEAU_MODEL_FORM,
     )
     build_models_args.add_argument(
         "--use-weights",
         help=(
-            "With --plateau-model-form linear, generalize the plateau models to"
-            " weighted least squares using 'possible_variants'. The exponential fit,"
-            " the default, already weighs each point by its possible variants, so"
-            " --use-weights needs --plateau-model-form linear."
+            "Whether to weight each point of the plateau models by its"
+            " 'possible_variants'. By default the linear models are unweighted, as for"
+            " v4.1.2 and earlier, and the other forms are weighted, which for the"
+            " exponential gives the binomial likelihood of all the possible variants."
         ),
-        action="store_true",
+        action=argparse.BooleanOptionalAction,
     )
     build_models_args.add_argument(
         "--use-logarithmic-coverage-model",

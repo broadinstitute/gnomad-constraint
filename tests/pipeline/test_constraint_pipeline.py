@@ -35,7 +35,6 @@ from gnomad_constraint.pipeline.expected_counts import (
 from gnomad_constraint.pipeline.expected_models import (
     check_dnm_cohorts,
     check_gnocchi_rr_args,
-    check_plateau_model_args,
     check_rr_input_record,
     check_rr_site_features_ht,
     check_rr_training_ht,
@@ -158,31 +157,6 @@ class TestCheckGnocchiRrArgs:
         )
         with pytest.raises(ValueError, match="can't be combined"):
             check_gnocchi_rr_args(args)
-
-
-class TestCheckPlateauModelArgs:
-    """Test the check_plateau_model_args function."""
-
-    @pytest.mark.parametrize(
-        "use_weights, form",
-        [(False, "exponential"), (False, "linear"), (True, "linear")],
-    )
-    def test_allowed(self, use_weights: bool, form: str) -> None:
-        """Test that --use-weights is allowed with the linear plateau models."""
-        check_plateau_model_args(
-            argparse.Namespace(use_weights=use_weights, plateau_model_form=form)
-        )
-
-    def test_use_weights_with_exponential(self) -> None:
-        """
-        Test that --use-weights with the exponential plateau models is rejected.
-
-        Regression test: the exponential form is the default, so --use-weights alone
-        failed inside gnomad_methods build_models, after the inputs were read.
-        """
-        args = argparse.Namespace(use_weights=True, plateau_model_form="exponential")
-        with pytest.raises(ValueError, match="needs --plateau-model-form linear"):
-            check_plateau_model_args(args)
 
 
 class TestGetRrRidgePenalty:
@@ -1386,7 +1360,8 @@ class TestScriptResources:
     @pytest.mark.parametrize(
         "flags, form, weighted",
         [
-            ([], "exponential", False),
+            ([], "exponential", True),
+            (["--no-use-weights"], "exponential", False),
             (["--plateau-model-form", "linear"], "linear", False),
             (["--plateau-model-form", "linear", "--use-weights"], "linear", True),
         ],
@@ -1403,8 +1378,9 @@ class TestScriptResources:
 
         The exponential form is the default. The build model groups come from
         ``get_build_plateau_model_expr``, which groups the exponential models by
-        region alone, and the saved models are logged. ``--use-weights`` is passed on
-        with the linear form.
+        region alone, and the saved models are logged. The exponential models are
+        weighted and the linear ones aren't, unless ``--use-weights`` or
+        ``--no-use-weights`` says otherwise.
         """
         groupings = []
         builds = []
@@ -1445,25 +1421,6 @@ class TestScriptResources:
         )
         assert writes[1][0][1] == res.model_coverage.path
         assert logs == [((ht, res.model_plateau.he.return_value), {})]
-
-    def test_build_models_use_weights_needs_linear(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """
-        Test that ``--use-weights`` with the default exponential form stops the run.
-
-        Regression test: it failed inside gnomad_methods ``build_models``, after the
-        inputs were read. It now stops before any step runs.
-        """
-        builds = []
-        with pytest.raises(ValueError, match="needs --plateau-model-form linear"):
-            self._run_main(
-                monkeypatch,
-                expected_models,
-                ["--build-models", "--use-weights"],
-                {"build_models": self._recorder(builds)},
-            )
-        assert builds == []
 
     @pytest.mark.parametrize("skip_filter", [False, True])
     def test_create_rr_site_features(
