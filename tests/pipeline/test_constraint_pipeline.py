@@ -15,6 +15,7 @@ from unittest import mock
 import hail as hl
 import pytest
 from gnomad.resources.resource_utils import ExpressionResource, TableResource
+from gnomad.utils.constraint import get_plateau_model_form
 
 import gnomad_constraint.pipeline as pipeline
 import gnomad_constraint.pipeline.constraint_metrics as constraint_metrics
@@ -1376,14 +1377,13 @@ class TestScriptResources:
         """
         Test that ``--build-models`` builds and saves plateau models of the chosen form.
 
-        The exponential form is the default. The build model groups come from
-        ``get_build_plateau_model_expr``, which groups the exponential models by
-        region alone, and the saved models are logged. ``--use-weights`` and
-        ``--no-use-weights`` pass True and False; without either, ``weighted`` is None,
-        which keeps the form's weighting in gnomad_methods (the exponential models
-        weighted, and the lines not).
+        The exponential form is the default, fit per region alone
+        (``EXPONENTIAL_PLATEAU_GROUPING``), and the lines per full build model group;
+        the saved models are logged. ``--use-weights`` and ``--no-use-weights`` pass
+        True and False; without either, ``weighted`` is None, which keeps the form's
+        weighting in gnomad_methods (the exponential models weighted, and the lines
+        not).
         """
-        groupings = []
         builds = []
         writes = []
         logs = []
@@ -1396,23 +1396,26 @@ class TestScriptResources:
             {
                 "print_global_struct": lambda *args: None,
                 "check_skip_coverage_model": lambda *args: None,
-                "get_build_plateau_model_expr": self._recorder(groupings, "groups"),
                 "build_models": self._recorder(builds, ([0.5, 0.01], plateau_models)),
                 "log_plateau_models": self._recorder(logs),
             },
         )
         res = resources.build_models
         ht = res.train_ht.ht.return_value
-        assert groupings == [((ht.build_model, form), {})]
         assert builds == [
             (
                 (ht, ht.exomes_coverage),
                 {
                     "weighted": weighted,
-                    "model_group_expr": "groups",
+                    "model_group_expr": ht.build_model,
                     "skip_coverage_model": False,
                     "log10_coverage": False,
-                    "plateau_model_form": form,
+                    "plateau_model_form": get_plateau_model_form(
+                        form,
+                        model_group_fields=(
+                            ("genomic_region",) if form == "exponential" else None
+                        ),
+                    ),
                 },
             )
         ]

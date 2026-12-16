@@ -37,6 +37,7 @@ from gnomad.utils.constraint import (
     build_models,
     choose_regional_mutation_rate_penalty,
     fit_regional_mutation_rate_models,
+    get_plateau_model_form,
     prepare_regional_mutation_rate_training_ht,
     screen_regional_mutation_rate_features,
     tune_regional_mutation_rate_penalty,
@@ -49,6 +50,7 @@ from gnomad_constraint.resources.constants import (
     ADJ_FREQ_META,
     CURRENT_VERSION,
     DEFAULT_PLATEAU_MODEL_FORM,
+    EXPONENTIAL_PLATEAU_GROUPING,
     MU_GROUPING,
     RR_BACKGROUND_FRACTION,
     RR_BACKGROUND_SEED,
@@ -64,7 +66,6 @@ from gnomad_constraint.resources.constants import (
 from gnomad_constraint.utils.constraint import (
     calculate_mu_by_downsampling,
     create_training_set,
-    get_build_plateau_model_expr,
 )
 from gnomad_constraint.utils.regional_rate import (
     create_rr_site_features_ht,
@@ -418,16 +419,24 @@ def main(args: argparse.Namespace) -> None:
             ht = res.train_ht.ht()
             print_global_struct(ht.build_models_globals)
             check_skip_coverage_model(ht.build_models_globals, skip_coverage_model)
+            # The exponential models are fit per region alone, so CpG and non-CpG
+            # sites share a model; the lines keep the full build model group.
+            plateau_model_form = get_plateau_model_form(
+                args.plateau_model_form,
+                model_group_fields=(
+                    EXPONENTIAL_PLATEAU_GROUPING
+                    if args.plateau_model_form == "exponential"
+                    else None
+                ),
+            )
             coverage_model, plateau_models = build_models(
                 ht,
                 ht.exomes_coverage,
                 weighted=args.use_weights,
-                model_group_expr=get_build_plateau_model_expr(
-                    ht.build_model, args.plateau_model_form
-                ),
+                model_group_expr=ht.build_model,
                 skip_coverage_model=skip_coverage_model,
                 log10_coverage=log10_coverage,
-                plateau_model_form=args.plateau_model_form,
+                plateau_model_form=plateau_model_form,
             )
             hl.experimental.write_expression(
                 plateau_models, res.model_plateau.path, overwrite=overwrite

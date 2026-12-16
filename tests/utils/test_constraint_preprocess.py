@@ -13,7 +13,6 @@ from gnomad_constraint.utils.constraint import (
     filter_freq_for_constraint,
     get_annotations_for_computing_mu,
     get_build_calibration_model_annotation,
-    get_build_plateau_model_expr,
     get_exome_coverage_expr,
     get_exomes_observed_and_possible,
     prepare_context_ht,
@@ -688,29 +687,6 @@ class TestGetBuildCalibrationModelAnnotation:
                 hl.literal("autosome_or_par"),
                 synonymous_transcript_filter_field="ensembl",
             )
-
-
-class TestGetBuildPlateauModelExpr:
-    """Test the get_build_plateau_model_expr function."""
-
-    BUILD_MODEL = hl.Struct(
-        high_or_low_coverage="high",
-        model_group=hl.Struct(cpg=True, genomic_region="chrx_nonpar"),
-    )
-
-    @pytest.mark.parametrize(
-        "form, model_group",
-        [
-            ("linear", hl.Struct(cpg=True, genomic_region="chrx_nonpar")),
-            ("exponential", hl.Struct(genomic_region="chrx_nonpar")),
-        ],
-    )
-    def test_model_group(self, form: str, model_group: hl.Struct) -> None:
-        """Test that only the exponential models are grouped by region alone."""
-        build_model = hl.eval(
-            get_build_plateau_model_expr(hl.literal(self.BUILD_MODEL), form)
-        )
-        assert build_model == self.BUILD_MODEL.annotate(model_group=model_group)
 
 
 class TestCreateTrainingSet:

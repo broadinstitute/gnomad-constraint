@@ -7,9 +7,13 @@ from typing import Callable, Dict, List, Optional, Tuple
 
 import hail as hl
 import pytest
-from gnomad.utils.constraint import build_models
+from gnomad.utils.constraint import build_models, get_plateau_model_form
 
-from gnomad_constraint.resources.constants import AGGREGATE_SUM_FIELDS, MU_GROUPING
+from gnomad_constraint.resources.constants import (
+    AGGREGATE_SUM_FIELDS,
+    EXPONENTIAL_PLATEAU_GROUPING,
+    MU_GROUPING,
+)
 from gnomad_constraint.utils.constraint import (
     _annotate_apply_models_globals,
     _apply_constraint_models,
@@ -18,7 +22,6 @@ from gnomad_constraint.utils.constraint import (
     aggregate_per_variant_expected_ht,
     create_aggregated_expected_ht,
     create_per_variant_expected_ht,
-    get_build_plateau_model_expr,
 )
 
 CSQ_TYPE = hl.tstruct(
@@ -659,10 +662,10 @@ class TestCreatePerVariantExpectedHt:
         Test that models built by gnomad_methods apply after a save and a read.
 
         The training points follow ``EXPONENTIAL_PLATEAU_MODELS`` without noise, with
-        CpG and non-CpG points in each region. The models built from them with the
-        region-only grouping, written with ``write_expression`` and read back as the
-        apply steps read ``plateau.he``, give each site its region's model, so a
-        change in the type, key or shape of the built models fails here.
+        CpG and non-CpG points in each region. The models built from them per region,
+        as ``--build-models`` builds them, written with ``write_expression`` and read
+        back as the apply steps read ``plateau.he``, give each site its region's model,
+        so a change in the type, key or shape of the built models fails here.
         """
         rows = []
         for group, models in EXPONENTIAL_PLATEAU_MODELS.items():
@@ -710,12 +713,11 @@ class TestCreatePerVariantExpectedHt:
         _, plateau_models = build_models(
             train_ht,
             train_ht.exomes_coverage,
-            weighted=True,
-            model_group_expr=get_build_plateau_model_expr(
-                train_ht.build_model, "exponential"
-            ),
+            model_group_expr=train_ht.build_model,
             skip_coverage_model=True,
-            plateau_model_form="exponential",
+            plateau_model_form=get_plateau_model_form(
+                "exponential", model_group_fields=EXPONENTIAL_PLATEAU_GROUPING
+            ),
         )
         path = str(tmp_path / "plateau.he")
         hl.experimental.write_expression(plateau_models, path)

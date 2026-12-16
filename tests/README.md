@@ -35,7 +35,7 @@ implementations against each other is named for the comparison.
 
 | Module | Covers |
 |---|---|
-| `utils/test_constraint_preprocess.py` | `prepare_context_ht`, frequency filtering, mutation rate site selection, exome coverage metrics, exome observed/possible counts, build-model groups and the plateau model groups of each form, `prepare_ht_for_constraint_calculations`, the training set, and the mutation rate |
+| `utils/test_constraint_preprocess.py` | `prepare_context_ht`, frequency filtering, mutation rate site selection, exome coverage metrics, exome observed/possible counts, build-model groups, `prepare_ht_for_constraint_calculations`, the training set, and the mutation rate |
 | `utils/test_constraint_apply.py` | Applying the models with and without a coverage model, linear and exponential plateau models (looked up by the fields they're keyed by), the per-variant and aggregated expected paths (checked against each other, for both forms), the regional mutation rate (rr) in `aggregate_per_variant_expected_ht`, and `aggregate_by_constraint_groups` |
 | `utils/test_constraint_metrics.py` | o/e, both CIs, z-scores and flags, transcript selection, ranks and percentile bins, pLI per LoF group, `compute_constraint_metrics`, and the release Tables (values, globals, and the published TSV columns) |
 | `utils/test_constraint_gene_quality.py` | Coverage, mapping quality, segdup/LCR, and flag thresholds in `compute_gene_quality_metrics` |

@@ -45,7 +45,6 @@ from gnomad_constraint.resources.constants import (
     CLASSIC_LOF_ANNOTATIONS,
     CONSTRAINT_GRANULARITIES,
     COVERAGE_CUTOFF,
-    EXPONENTIAL_PLATEAU_GROUPING,
     GENCODE_FIELD_RENAMES,
     MU_GROUPING,
     MUTATION_TYPE_FIELDS,
@@ -643,33 +642,6 @@ def get_build_calibration_model_annotation(
     )
 
     return hl.or_missing(syn_csq_expr.length() > 0, build_expr)
-
-
-def get_build_plateau_model_expr(
-    build_model_expr: hl.expr.StructExpression,
-    plateau_model_form: str = "linear",
-) -> hl.expr.StructExpression:
-    """
-    Get the build model annotation that groups the plateau models of a form.
-
-    The plateau models are fit per ``model_group`` of the build model annotation, CpG
-    status and genomic region, except the exponential models, which are fit per
-    ``EXPONENTIAL_PLATEAU_GROUPING`` alone, so CpG and non-CpG sites share a model in
-    each region.
-
-    :param build_model_expr: Build model annotation, with ``high_or_low_coverage``
-        and ``model_group`` (see ``get_build_calibration_model_annotation``).
-    :param plateau_model_form: Name of the plateau model form in gnomad_methods'
-        ``PLATEAU_MODEL_FORMS``. Default is "linear".
-    :return: ``build_model_expr``, with ``model_group`` restricted to
-        ``EXPONENTIAL_PLATEAU_GROUPING`` for the exponential models.
-    """
-    if plateau_model_form != "exponential":
-        return build_model_expr
-
-    return build_model_expr.annotate(
-        model_group=build_model_expr.model_group.select(*EXPONENTIAL_PLATEAU_GROUPING)
-    )
 
 
 def prepare_ht_for_constraint_calculations(
