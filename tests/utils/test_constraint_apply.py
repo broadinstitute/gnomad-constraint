@@ -719,6 +719,7 @@ class TestCreatePerVariantExpectedHt:
                 "exponential", model_group_fields=EXPONENTIAL_PLATEAU_GROUPING
             ),
         )
+        assert plateau_models.dtype.key_type == hl.tstruct(genomic_region=hl.tstr)
         path = str(tmp_path / "plateau.he")
         hl.experimental.write_expression(plateau_models, path)
 
