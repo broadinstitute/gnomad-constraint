@@ -1360,9 +1360,9 @@ class TestScriptResources:
     @pytest.mark.parametrize(
         "flags, form, weighted",
         [
-            ([], "exponential", True),
+            ([], "exponential", None),
             (["--no-use-weights"], "exponential", False),
-            (["--plateau-model-form", "linear"], "linear", False),
+            (["--plateau-model-form", "linear"], "linear", None),
             (["--plateau-model-form", "linear", "--use-weights"], "linear", True),
         ],
     )
@@ -1371,16 +1371,17 @@ class TestScriptResources:
         monkeypatch: pytest.MonkeyPatch,
         flags: List[str],
         form: str,
-        weighted: bool,
+        weighted: Optional[bool],
     ) -> None:
         """
         Test that ``--build-models`` builds and saves plateau models of the chosen form.
 
         The exponential form is the default. The build model groups come from
         ``get_build_plateau_model_expr``, which groups the exponential models by
-        region alone, and the saved models are logged. The exponential models are
-        weighted and the linear ones aren't, unless ``--use-weights`` or
-        ``--no-use-weights`` says otherwise.
+        region alone, and the saved models are logged. ``--use-weights`` and
+        ``--no-use-weights`` pass True and False; without either, ``weighted`` is None,
+        which keeps the form's weighting in gnomad_methods (the exponential models
+        weighted, and the lines not).
         """
         groupings = []
         builds = []

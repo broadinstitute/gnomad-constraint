@@ -421,11 +421,7 @@ def main(args: argparse.Namespace) -> None:
             coverage_model, plateau_models = build_models(
                 ht,
                 ht.exomes_coverage,
-                weighted=(
-                    args.use_weights
-                    if args.use_weights is not None
-                    else args.plateau_model_form != "linear"
-                ),
+                weighted=args.use_weights,
                 model_group_expr=get_build_plateau_model_expr(
                     ht.build_model, args.plateau_model_form
                 ),
@@ -724,9 +720,10 @@ if __name__ == "__main__":
         "--use-weights",
         help=(
             "Whether to weight each point of the plateau models by its"
-            " 'possible_variants'. By default the linear models are unweighted, as for"
-            " v4.1.2 and earlier, and the other forms are weighted, which for the"
-            " exponential gives the binomial likelihood of all the possible variants."
+            " 'possible_variants'. The default comes from the form in gnomad_methods:"
+            " the linear models are unweighted, as for v4.1.2 and earlier, and the"
+            " exponential models are weighted, which gives the binomial likelihood of"
+            " all the possible variants."
         ),
         action=argparse.BooleanOptionalAction,
     )
