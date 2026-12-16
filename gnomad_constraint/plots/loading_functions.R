@@ -98,7 +98,8 @@ interactive_authenticate_gcs <- function(
 
   # Save the token to a file that only the current user can read: whoever holds
   # it can read the GCS data this account can read. The umask covers a new
-  # file, and the chmod a file that already exists with wider permissions.
+  # file, and the chmod a file that already exists with wider permissions. On
+  # Windows neither changes who can read the file.
   old_umask <- Sys.umask("077")
   on.exit(Sys.umask(old_umask), add = TRUE)
   saveRDS(token, file = token_output_path)
