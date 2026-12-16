@@ -106,6 +106,7 @@ ENV/
 
 # tokens
 slack_creds.py
+token.rds
 
 # Claude local files
 CLAUDE.local.md

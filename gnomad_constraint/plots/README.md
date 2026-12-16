@@ -27,6 +27,11 @@ the `tidyverse-gcs-access` under `OAuth 2.0 Client IDs`. Then pass that file to 
 `interactive_authenticate_gcs` function in an interactive R session. The saved token
 can be passed `generate_constraint_plots.R`.
 
+Whoever holds the token can read the GCS data your account can read, so treat it like a
+password: the function saves it readable only by you, as `token.rds` in the working
+directory unless you set `token_output_path`. Save it outside the repository if you can
+(`token.rds` is in `.gitignore` in case you don't), and never commit or share it.
+
 If you prefer not to set up GCS authentication, just download the required input files
 and store in the location you plan to use as output for `generate_constraint_plots.R`
 under a `data` directory.
