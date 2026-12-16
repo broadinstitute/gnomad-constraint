@@ -1428,34 +1428,36 @@ class TestScriptResources:
     @pytest.mark.parametrize(
         "flags, form, weighted",
         [
-            ([], "exponential", None),
+            ([], "exponential", True),
             (["--no-use-weights"], "exponential", False),
-            (["--plateau-model-form", "linear"], "linear", None),
+            (["--plateau-model-form", "linear"], "linear", False),
             (["--plateau-model-form", "linear", "--use-weights"], "linear", True),
         ],
     )
     def test_build_models(
         self,
         monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
         flags: List[str],
         form: str,
-        weighted: Optional[bool],
+        weighted: bool,
     ) -> None:
         """
         Test that ``--build-models`` builds and saves plateau models of the chosen form.
 
         The exponential form is the default, fit per region alone
         (``EXPONENTIAL_PLATEAU_GROUPING``), and the lines per full build model group;
-        the saved models are logged. ``--use-weights`` and ``--no-use-weights`` pass
-        True and False; without either, ``weighted`` is None, which keeps the form's
-        weighting in gnomad_methods (the exponential models weighted, and the lines
-        not).
+        the saved models are logged. ``--use-weights`` and ``--no-use-weights`` set
+        the form's weighting; without either, the form keeps its own from
+        gnomad_methods (the exponential models weighted, and the lines not). The
+        weighting is logged, so a run records it.
         """
         builds = []
         writes = []
         logs = []
         plateau_models = mock.MagicMock()
         monkeypatch.setattr(hl.experimental, "write_expression", self._recorder(writes))
+        caplog.set_level(logging.INFO)
         resources = self._run_main(
             monkeypatch,
             expected_models,
@@ -1473,12 +1475,12 @@ class TestScriptResources:
             (
                 (ht, ht.exomes_coverage),
                 {
-                    "weighted": weighted,
                     "model_group_expr": ht.build_model,
                     "skip_coverage_model": False,
                     "log10_coverage": False,
                     "plateau_model_form": get_plateau_model_form(
                         form,
+                        weighted=weighted,
                         model_group_fields=(
                             ("genomic_region",) if form == "exponential" else None
                         ),
@@ -1492,6 +1494,8 @@ class TestScriptResources:
         )
         assert writes[1][0][1] == res.model_coverage.path
         assert logs == [((ht, res.model_plateau.he.return_value), {})]
+        label = "weighted" if weighted else "unweighted"
+        assert f"Building {form} plateau models ({label})" in caplog.text
 
     @pytest.mark.parametrize("skip_filter", [False, True])
     def test_create_rr_site_features(

@@ -410,29 +410,31 @@ def main(args: argparse.Namespace) -> None:
             logger.info("Done with creating training dataset.")
 
         if args.build_models:
-            logger.info(
-                "Building %s plateau models and the coverage model...",
-                args.plateau_model_form,
-            )
             res = resources.build_models
             res.check_resource_existence()
             ht = res.train_ht.ht()
             print_global_struct(ht.build_models_globals)
             check_skip_coverage_model(ht.build_models_globals, skip_coverage_model)
             # The exponential models are fit per region alone, so CpG and non-CpG
-            # sites share a model; the lines keep the full build model group.
+            # sites share a model; the lines keep the full build model group. The
+            # weighting is resolved into the form, so the log records it.
             plateau_model_form = get_plateau_model_form(
                 args.plateau_model_form,
+                weighted=args.use_weights,
                 model_group_fields=(
                     EXPONENTIAL_PLATEAU_GROUPING
                     if args.plateau_model_form == "exponential"
                     else None
                 ),
             )
+            logger.info(
+                "Building %s plateau models (%s) and the coverage model...",
+                args.plateau_model_form,
+                "weighted" if plateau_model_form.weighted else "unweighted",
+            )
             coverage_model, plateau_models = build_models(
                 ht,
                 ht.exomes_coverage,
-                weighted=args.use_weights,
                 model_group_expr=ht.build_model,
                 skip_coverage_model=skip_coverage_model,
                 log10_coverage=log10_coverage,
