@@ -974,8 +974,9 @@ class TestAggregatePerVariantExpectedHt:
             "regional_rr_globals" not in aggregate_per_variant_expected_ht(ht).globals
         )
         assert (
-            "regional_rr_globals"
-            not in aggregate_per_variant_expected_ht(ht, regional_rr_ht=rr_ht).globals
+            "regional_rr_globals" not in aggregate_per_variant_expected_ht(
+                ht, regional_rr_ht=rr_ht
+            ).globals
         )
         rr_ht = rr_ht.annotate_globals(rr_globals=hl.struct(ridge_penalty=0.3))
         ht = aggregate_per_variant_expected_ht(ht, regional_rr_ht=rr_ht)

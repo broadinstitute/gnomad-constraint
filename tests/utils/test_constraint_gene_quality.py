@@ -346,7 +346,7 @@ def flag_cases_rows() -> Dict[str, hl.Struct]:
     for i, (transcript, n_covered, as_mq, _) in enumerate(FLAG_CASES):
         loci = [f"chr{4 + i}:{p}" for p in range(101, 111)]
         cds[transcript] = loci
-        coverage.update({l: (100 if j < n_covered else 0) for j, l in enumerate(loci)})
+        coverage.update({l: 100 if j < n_covered else 0 for j, l in enumerate(loci)})
         sites.append((loci[0], ["C", "T"], as_mq))
     return _by_transcript(
         _run_gene_quality_metrics(_context_ht(coverage), _sites_ht(sites), _cds_ht(cds))

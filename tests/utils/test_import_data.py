@@ -309,9 +309,11 @@ class TestCombineDnmCohorts:
         sources = {"a": "gs://bucket/a.txt", "b": "gs://bucket/b.ht"}
         ht = combine_dnm_cohorts(
             {
-                "a": _cohort_ht(
-                    [(100, ["A", "G"]), (100, ["A", "G"]), (100, ["G", "A"])]
-                ).annotate_globals(x=1),
+                "a": (
+                    _cohort_ht(
+                        [(100, ["A", "G"]), (100, ["A", "G"]), (100, ["G", "A"])]
+                    ).annotate_globals(x=1)
+                ),
                 "b": _cohort_ht([(100, ["A", "G"]), (200, ["C", "CT"])]),
             },
             sources,
