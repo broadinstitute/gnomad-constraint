@@ -96,8 +96,14 @@ interactive_authenticate_gcs <- function(
     client
   )
 
-  # Save the token to a file
+  # Save the token to a file that only the current user can read: whoever holds
+  # it can read the GCS data this account can read. The umask covers a new
+  # file, and the chmod a file that already exists with wider permissions. On
+  # Windows neither changes who can read the file.
+  old_umask <- Sys.umask("077")
+  on.exit(Sys.umask(old_umask), add = TRUE)
   saveRDS(token, file = token_output_path)
+  Sys.chmod(token_output_path, mode = "0600", use_umask = FALSE)
 }
 
 get_or_download_file <- function(
@@ -235,7 +241,7 @@ load_constraint_metrics <- function(
     pipeline_step = pipeline_step
   )
   )
-  
+
 
   # Convert "true/false" values in "canonical" and/or "mane_select" columns to bools
   for(col_name in c("canonical", "mane_select")) {
@@ -243,7 +249,7 @@ load_constraint_metrics <- function(
       df <- mutate(df, !!col_name := .data[[col_name]] == "true")
     }
   }
-  
+
   # Set absesence of constraint flags to "[]" and append version to constraint flag column name
   if (!downsamplings) {
     if (version == "v2") {
@@ -255,7 +261,7 @@ load_constraint_metrics <- function(
           .data$constraint_flags.v2
         )
       )
-    
+
     # Rename columns in v2 and add version to the column names
     df <- df %>% rename(
            lof.oe_ci.upper.v2 = oe_lof_upper,
@@ -272,14 +278,14 @@ load_constraint_metrics <- function(
            mis.oe.v2 = oe_mis,
            syn.oe.v2 = oe_syn)
     }
-    
+
     # Add "v4" version to column names
     if (version == "v4") {
       base_annotations = c("gene", "gene_id", "transcript", "canonical", "mane_select", "level", "transcript_type", "chromosome", "cds_length", "num_coding_exons")
       df <- df %>% rename_with(~ ifelse(. %in% base_annotations, ., paste0(., ".v4")))
     }
   }
-    
+
     # Rename columns in v2 downsamplings
     if (downsamplings && version == "v2") {
       df <- df %>%
@@ -291,13 +297,13 @@ load_constraint_metrics <- function(
               mis.obs = obs_mis,
               lof.obs = obs_lof
             )
-  
-  
-  
+
+
+
   }
   # Create column for version and set to TRUE
   df <- mutate(df, !!version := TRUE)
-  
+
   return(df)
 }
 
