@@ -2239,18 +2239,22 @@ def _restructure_release_rows(
     #   - Attach the group's own pLI/pNull/pRec (from _compute_pli_scores)
     #     to the groups in RELEASE_GROUPS_WITH_PLI.
     cg_fields = {
-        RELEASE_GROUP_RENAMES.get(name, name): cg_expr[i].annotate(
-            oe_ci=cg_expr[i].oe_ci.select(
-                *(
-                    RELEASE_CI_FIELDS_WITH_RANK
-                    if name in RELEASE_GROUPS_WITH_RANK
-                    else RELEASE_CI_FIELDS
-                )
-            ),
-            **{
-                k: ht.constraint_groups[i][k]
-                for k in (RELEASE_LOF_FIELDS if name in RELEASE_GROUPS_WITH_PLI else [])
-            },
+        RELEASE_GROUP_RENAMES.get(name, name): (
+            cg_expr[i].annotate(
+                oe_ci=cg_expr[i].oe_ci.select(
+                    *(
+                        RELEASE_CI_FIELDS_WITH_RANK
+                        if name in RELEASE_GROUPS_WITH_RANK
+                        else RELEASE_CI_FIELDS
+                    )
+                ),
+                **{
+                    k: ht.constraint_groups[i][k]
+                    for k in (
+                        RELEASE_LOF_FIELDS if name in RELEASE_GROUPS_WITH_PLI else []
+                    )
+                },
+            )
         )
         for i, name in enumerate(field_names)
     }

@@ -874,8 +874,9 @@ class TestGetConstraintResources:
         assert step.rr_models_ht.path == resources.train_rr_models.rr_models_ht.path
         if not gnocchi_rr:
             assert (
-                step.regional_rr_ht.path
-                == get_regional_rr_ht(version="4.1.1", **kwargs).path
+                step.regional_rr_ht.path == get_regional_rr_ht(
+                    version="4.1.1", **kwargs
+                ).path
             )
 
     RR_STEPS = [
@@ -1182,8 +1183,9 @@ class TestGetConstraintResourcesImportSteps:
             path_post_fix="p",
         )
         assert (
-            resources.import_dnms.dnm_ht.path
-            == get_dnm_ht(version="4.1.1", test=test).path
+            resources.import_dnms.dnm_ht.path == get_dnm_ht(
+                version="4.1.1", test=test
+            ).path
         )
         assert resources.import_genomic_features.genomic_features_ht.path == (
             get_genomic_features_ht(version="4.1.1", test=test).path
@@ -1332,8 +1334,9 @@ class TestGetConstraintResourcesRrSteps:
             == resources.aggregate_per_variant_expected.per_variant_apply_ht.path
         )
         assert (
-            resources.compute_rr.regional_rr_ht.path
-            == get_regional_rr_ht(version="4.1.1", **kwargs).path
+            resources.compute_rr.regional_rr_ht.path == get_regional_rr_ht(
+                version="4.1.1", **kwargs
+            ).path
         )
 
     @pytest.mark.parametrize("test", [False, True])
@@ -1375,8 +1378,9 @@ class TestGetConstraintResourcesRrSteps:
             get_rr_models_ht(**kwargs).path,
         ]
         assert (
-            resources.compute_rr.regional_rr_ht.path
-            == get_regional_rr_ht(path_post_fix=path_post_fix, **kwargs).path
+            resources.compute_rr.regional_rr_ht.path == get_regional_rr_ht(
+                path_post_fix=path_post_fix, **kwargs
+            ).path
         )
 
     @pytest.mark.parametrize("test", [False, True])

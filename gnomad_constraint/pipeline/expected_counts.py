@@ -106,8 +106,10 @@ def get_coverage_model(
     if not isinstance(coverage_model, hl.expr.StructExpression):
         intercept, slope = hl.eval(coverage_model)
         correction = {
-            log10: intercept
-            + slope * (math.log10(high_cov_cutoff) if log10 else high_cov_cutoff)
+            log10: (
+                intercept
+                + slope * (math.log10(high_cov_cutoff) if log10 else high_cov_cutoff)
+            )
             for log10 in (False, True)
         }
         if abs(correction[log10_coverage] - 1) > abs(

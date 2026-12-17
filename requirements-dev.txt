@@ -8,7 +8,7 @@ astroid==4.0.4
     # via pylint
 autopep8==1.7.0
     # via -r requirements-dev.in
-black==24.3.0
+black==26.10.1
     # via -r requirements-dev.in
 build==1.3.0
     # via pip-tools
@@ -36,7 +36,7 @@ packaging==26.4
     #   build
     #   pytest
     #   wheel
-pathspec==0.9.0
+pathspec==1.1.1
     # via black
 pip-tools==7.6.2
     # via -r requirements-dev.in
@@ -60,6 +60,8 @@ pyproject-hooks==1.3.3
     #   pip-tools
 pytest==9.1.1
     # via -r requirements-dev.in
+pytokens==0.4.1
+    # via black
 snowballstemmer==2.2.0
     # via pydocstyle
 toml==0.10.2
