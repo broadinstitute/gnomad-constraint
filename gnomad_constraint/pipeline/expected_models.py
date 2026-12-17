@@ -6,7 +6,8 @@ The steps, in order, after prepare_data.py:
       context.
     - --create-training-set: count observed and possible synonymous variants for
       model training.
-    - --build-models: build the plateau and coverage models.
+    - --build-models: build the plateau models (exponential by default, or linear
+      with --plateau-model-form linear) and the coverage model.
 
 And the regional mutation rate (rr) model steps, which need only the
 prepare_data.py outputs:
@@ -32,9 +33,11 @@ from typing import Dict, Union
 import hail as hl
 from gnomad.resources.resource_utils import TableResource
 from gnomad.utils.constraint import (
+    PLATEAU_MODEL_FORMS,
     build_models,
     choose_regional_mutation_rate_penalty,
     fit_regional_mutation_rate_models,
+    get_plateau_model_form,
     prepare_regional_mutation_rate_training_ht,
     screen_regional_mutation_rate_features,
     tune_regional_mutation_rate_penalty,
@@ -44,7 +47,11 @@ from hail.utils.misc import new_temp_file
 
 import gnomad_constraint.resources.resource_utils as constraint_res
 from gnomad_constraint.resources.constants import (
+    ADJ_FREQ_META,
     CURRENT_VERSION,
+    DEFAULT_PLATEAU_MODEL_FORM,
+    EXPONENTIAL_PLATEAU_GROUPING,
+    MU_GROUPING,
     RR_BACKGROUND_FRACTION,
     RR_BACKGROUND_SEED,
     RR_BONFERRONI_CUTOFF,
@@ -95,6 +102,44 @@ def check_skip_coverage_model(
             f"--skip-coverage-model is {skip_coverage_model}, but the input Table was"
             f" preprocessed with skip_coverage_model={preprocess_skip}. Use the same"
             " setting as --preprocess-data."
+        )
+
+
+def log_plateau_models(
+    train_ht: hl.Table, plateau_models: hl.expr.DictExpression
+) -> None:
+    """
+    Log each plateau model of the full dataset, with the counts it was fit to.
+
+    For each model group, the high coverage training sites' number of points (each
+    context, substitution, and methylation level), possible variants, and variants
+    observed in the full dataset's adj frequency entry are logged with that entry's
+    model.
+
+    :param train_ht: Training Table the models were built from, with an
+        ``exomes_freq_meta`` global.
+    :param plateau_models: Plateau models built from ``train_ht``, keyed by model
+        group, each an array of models, one per frequency entry.
+    :return: None.
+    """
+    adj_idx = hl.eval(train_ht.exomes_freq_meta).index(ADJ_FREQ_META)
+    ht = train_ht.filter(train_ht.build_model.high_or_low_coverage == "high")
+    counts = ht.aggregate(
+        hl.agg.group_by(
+            ht.build_model.model_group.select(*plateau_models.dtype.key_type.fields),
+            hl.struct(
+                points=hl.len(hl.agg.collect_as_set(ht.row.select(*MU_GROUPING))),
+                possible=hl.agg.sum(ht.possible_variants),
+                observed=hl.agg.sum(ht.observed_variants[adj_idx]),
+            ),
+        )
+    )
+    for group, models in hl.eval(plateau_models).items():
+        logger.info(
+            "Plateau model of %s, fit to %s, in the full dataset: %s",
+            dict(group),
+            dict(counts.get(group, {})),
+            models[adj_idx],
         )
 
 
@@ -365,23 +410,41 @@ def main(args: argparse.Namespace) -> None:
             logger.info("Done with creating training dataset.")
 
         if args.build_models:
-            logger.info("Building plateau and coverage models...")
             res = resources.build_models
             res.check_resource_existence()
             ht = res.train_ht.ht()
             print_global_struct(ht.build_models_globals)
             check_skip_coverage_model(ht.build_models_globals, skip_coverage_model)
+            # The exponential models are fit per region alone, so CpG and non-CpG
+            # sites share a model; the lines keep the full build model group. The
+            # weighting is resolved into the form, so the log records it.
+            plateau_model_form = get_plateau_model_form(
+                args.plateau_model_form,
+                weighted=args.use_weights,
+                model_group_fields=(
+                    EXPONENTIAL_PLATEAU_GROUPING
+                    if args.plateau_model_form == "exponential"
+                    else None
+                ),
+            )
+            logger.info(
+                "Building %s plateau models (%s) and the coverage model...",
+                args.plateau_model_form,
+                "weighted" if plateau_model_form.weighted else "unweighted",
+            )
             coverage_model, plateau_models = build_models(
                 ht,
                 ht.exomes_coverage,
-                weighted=args.use_weights,
                 model_group_expr=ht.build_model,
                 skip_coverage_model=skip_coverage_model,
                 log10_coverage=log10_coverage,
+                plateau_model_form=plateau_model_form,
             )
             hl.experimental.write_expression(
                 plateau_models, res.model_plateau.path, overwrite=overwrite
             )
+            # Log the saved models, so the linear models' aggregation isn't run again.
+            log_plateau_models(ht, res.model_plateau.he())
             if not args.skip_coverage_model:
                 # Save the coverage scale with the model, so it's applied on the same
                 # scale.
@@ -658,12 +721,25 @@ if __name__ == "__main__":
         action="store_true",
     )
     build_models_args.add_argument(
+        "--plateau-model-form",
+        help=(
+            "Form of the plateau models, one of gnomad_methods' PLATEAU_MODEL_FORMS."
+            " 'linear' gives the models of v4.1.2 and earlier. The apply steps find the"
+            f" form from the saved models. Default is {DEFAULT_PLATEAU_MODEL_FORM!r}."
+        ),
+        choices=list(PLATEAU_MODEL_FORMS),
+        default=DEFAULT_PLATEAU_MODEL_FORM,
+    )
+    build_models_args.add_argument(
         "--use-weights",
         help=(
-            "Whether to generalize the models to weighted least squares using"
-            " 'possible_variants'."
+            "Whether to weight each point of the plateau models by its"
+            " 'possible_variants'. The default comes from the form in gnomad_methods:"
+            " the linear models are unweighted, as for v4.1.2 and earlier, and the"
+            " exponential models are weighted, which gives the binomial likelihood of"
+            " all the possible variants."
         ),
-        action="store_true",
+        action=argparse.BooleanOptionalAction,
     )
     build_models_args.add_argument(
         "--use-logarithmic-coverage-model",

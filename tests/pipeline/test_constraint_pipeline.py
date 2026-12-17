@@ -15,6 +15,7 @@ from unittest import mock
 import hail as hl
 import pytest
 from gnomad.resources.resource_utils import ExpressionResource, TableResource
+from gnomad.utils.constraint import get_plateau_model_form
 
 import gnomad_constraint.pipeline as pipeline
 import gnomad_constraint.pipeline.constraint_metrics as constraint_metrics
@@ -362,6 +363,160 @@ class TestCheckSkipCoverageModel:
         params_expr = hl.struct(skip_coverage_model=not skip_coverage_model)
         with pytest.raises(ValueError, match="Use the same setting"):
             check_skip_coverage_model(params_expr, skip_coverage_model)
+
+
+class TestLogPlateauModels:
+    """Test the log_plateau_models function."""
+
+    @staticmethod
+    def _training_ht() -> hl.Table:
+        """
+        Return a training Table of two regions, with the adj entry second.
+
+        Only high coverage rows count, and a point at two coverages counts once, while
+        two methylation levels of one substitution are two points.
+        """
+        rows = [
+            # Methylation level, coverage band, CpG, region, observed per entry,
+            # possible.
+            (0, "high", False, "autosome_or_par", [9, 2], 10),
+            (0, "high", False, "autosome_or_par", [9, 3], 10),
+            (1, "high", True, "autosome_or_par", [9, 4], 10),
+            (0, "low", None, "autosome_or_par", [9, 9], 10),
+            (0, "high", False, "chrx_nonpar", [9, 1], 5),
+        ]
+        ht = hl.Table.parallelize(
+            [
+                dict(
+                    context="ACG",
+                    ref="C",
+                    alt="T",
+                    methylation_level=level,
+                    build_model=hl.Struct(
+                        high_or_low_coverage=band,
+                        model_group=hl.Struct(cpg=cpg, genomic_region=region),
+                    ),
+                    observed_variants=observed,
+                    possible_variants=possible,
+                )
+                for level, band, cpg, region, observed, possible in rows
+            ],
+            hl.tstruct(
+                context=hl.tstr,
+                ref=hl.tstr,
+                alt=hl.tstr,
+                methylation_level=hl.tint32,
+                build_model=hl.tstruct(
+                    high_or_low_coverage=hl.tstr,
+                    model_group=hl.tstruct(cpg=hl.tbool, genomic_region=hl.tstr),
+                ),
+                observed_variants=hl.tarray(hl.tint64),
+                possible_variants=hl.tint64,
+            ),
+        )
+        return ht.annotate_globals(
+            exomes_freq_meta=[
+                {"group": "adj", "gen_anc": "afr", "downsampling": "10"},
+                {"group": "adj"},
+            ]
+        )
+
+    def test_logs_full_dataset_models_and_counts(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """
+        Test that each region's full-dataset model is logged with its counts.
+
+        The adj entry is second in the frequency metadata, so reading the first
+        fails.
+        """
+        ht = self._training_ht()
+        plateau_models = hl.literal(
+            {
+                hl.Struct(genomic_region="autosome_or_par"): [
+                    hl.Struct(c=0.5, c0=0.4, k=1.0),
+                    hl.Struct(c=0.1, c0=0.8, k=2.0),
+                ],
+                hl.Struct(genomic_region="chrx_nonpar"): [
+                    hl.Struct(c=0.6, c0=0.3, k=1.0),
+                    hl.Struct(c=0.2, c0=0.7, k=3.0),
+                ],
+            }
+        )
+
+        with caplog.at_level(logging.INFO, logger="expected_models"):
+            expected_models.log_plateau_models(ht, plateau_models)
+
+        messages = {
+            region: message
+            for message in caplog.messages
+            for region in ["autosome_or_par", "chrx_nonpar"]
+            if region in message
+        }
+        assert "{'points': 2, 'possible': 30, 'observed': 9}" in (
+            messages["autosome_or_par"]
+        )
+        assert "c=0.1, c0=0.8, k=2.0" in messages["autosome_or_par"]
+        assert "{'points': 1, 'possible': 5, 'observed': 1}" in messages["chrx_nonpar"]
+        assert "c=0.2, c0=0.7, k=3.0" in messages["chrx_nonpar"]
+
+    def test_logs_linear_models_and_counts(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """
+        Test that linear models, keyed by CpG status and region, are logged.
+
+        Each CpG status of a region gets its own counts, so a log that grouped the
+        counts by region alone fails.
+        """
+        ht = self._training_ht()
+        plateau_models = hl.literal(
+            {
+                hl.Struct(cpg=False, genomic_region="autosome_or_par"): [
+                    [0.5, 1.0],
+                    [0.1, 2.0],
+                ],
+                hl.Struct(cpg=True, genomic_region="autosome_or_par"): [
+                    [0.6, 1.0],
+                    [0.3, 4.0],
+                ],
+                hl.Struct(cpg=False, genomic_region="chrx_nonpar"): [
+                    [0.7, 1.0],
+                    [0.2, 3.0],
+                ],
+            }
+        )
+
+        with caplog.at_level(logging.INFO, logger="expected_models"):
+            expected_models.log_plateau_models(ht, plateau_models)
+
+        def _logged(cpg: bool, region: str, counts: str, model: str) -> bool:
+            """Return whether a message logs the group's counts and model."""
+            return any(
+                f"'cpg': {cpg}, 'genomic_region': '{region}'" in message
+                and counts in message
+                and model in message
+                for message in caplog.messages
+            )
+
+        assert _logged(
+            False,
+            "autosome_or_par",
+            "{'points': 1, 'possible': 20, 'observed': 5}",
+            "[0.1, 2.0]",
+        )
+        assert _logged(
+            True,
+            "autosome_or_par",
+            "{'points': 1, 'possible': 10, 'observed': 4}",
+            "[0.3, 4.0]",
+        )
+        assert _logged(
+            False,
+            "chrx_nonpar",
+            "{'points': 1, 'possible': 5, 'observed': 1}",
+            "[0.2, 3.0]",
+        )
 
 
 class TestCheckApplyModelsResources:
@@ -1269,6 +1424,78 @@ class TestScriptResources:
             return mock.MagicMock() if out is None else out
 
         return record
+
+    @pytest.mark.parametrize(
+        "flags, form, weighted",
+        [
+            ([], "exponential", True),
+            (["--no-use-weights"], "exponential", False),
+            (["--plateau-model-form", "linear"], "linear", False),
+            (["--plateau-model-form", "linear", "--use-weights"], "linear", True),
+        ],
+    )
+    def test_build_models(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+        flags: List[str],
+        form: str,
+        weighted: bool,
+    ) -> None:
+        """
+        Test that ``--build-models`` builds and saves plateau models of the chosen form.
+
+        The exponential form is the default, fit per region alone
+        (``EXPONENTIAL_PLATEAU_GROUPING``), and the lines per full build model group;
+        the saved models are logged. ``--use-weights`` and ``--no-use-weights`` set
+        the form's weighting; without either, the form keeps its own from
+        gnomad_methods (the exponential models weighted, and the lines not). The
+        weighting is logged, so a run records it.
+        """
+        builds = []
+        writes = []
+        logs = []
+        plateau_models = mock.MagicMock()
+        monkeypatch.setattr(hl.experimental, "write_expression", self._recorder(writes))
+        caplog.set_level(logging.INFO)
+        resources = self._run_main(
+            monkeypatch,
+            expected_models,
+            ["--build-models"] + flags,
+            {
+                "print_global_struct": lambda *args: None,
+                "check_skip_coverage_model": lambda *args: None,
+                "build_models": self._recorder(builds, ([0.5, 0.01], plateau_models)),
+                "log_plateau_models": self._recorder(logs),
+            },
+        )
+        res = resources.build_models
+        ht = res.train_ht.ht.return_value
+        assert builds == [
+            (
+                (ht, ht.exomes_coverage),
+                {
+                    "model_group_expr": ht.build_model,
+                    "skip_coverage_model": False,
+                    "log10_coverage": False,
+                    "plateau_model_form": get_plateau_model_form(
+                        form,
+                        weighted=weighted,
+                        model_group_fields=(
+                            ("genomic_region",) if form == "exponential" else None
+                        ),
+                    ),
+                },
+            )
+        ]
+        assert writes[0] == (
+            (plateau_models, res.model_plateau.path),
+            {"overwrite": False},
+        )
+        assert writes[1][0][1] == res.model_coverage.path
+        assert logs == [((ht, res.model_plateau.he.return_value), {})]
+        label = "weighted" if weighted else "unweighted"
+        assert f"Building {form} plateau models ({label})" in caplog.text
 
     @pytest.mark.parametrize("skip_filter", [False, True])
     def test_create_rr_site_features(

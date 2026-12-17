@@ -49,7 +49,7 @@ Each runs one or more of its steps per invocation, each enabled by a flag:
 | | `--compute-gene-quality-metrics` | Per-transcript coverage, mapping quality, segmental duplication, and low-complexity region metrics |
 | `expected_models.py` | `--calculate-mutation-rate` | Compute the mutation rate for each substitution and context |
 | | `--create-training-set` | Count observed and possible synonymous variants for model training |
-| | `--build-models` | Build the plateau and coverage models |
+| | `--build-models` | Build the plateau models, exponential by default or linear with `--plateau-model-form linear` (see [Plateau models](#plateau-models)), and the coverage model |
 | | `--create-rr-site-features`, `--screen-rr-features`, `--create-rr-training-set`, `--tune-rr-penalty`, `--train-rr-models` | Train the regional mutation rate models; see [Regional mutation rate (rr)](#regional-mutation-rate-rr) |
 | `expected_counts.py` | `--apply-models-per-variant` | Apply the models to compute expected counts per variant |
 | | `--compute-rr` | Compute the regional mutation rate per 1kb window and context, normalized on the `--apply-models-per-variant` output; see [Regional mutation rate (rr)](#regional-mutation-rate-rr) |
@@ -87,6 +87,35 @@ release mutation rate files. The last dot-separated part of a path post-fix can'
 be `rr`, `rr_gnocchi` or `gnocchi`, and its first can't be `aggregated` or
 `downsampling`: the pipeline uses those in its own file names, so the scripts stop
 with an error before they read or write anything.
+
+### Plateau models
+
+The plateau models give the expected proportion of possible variants observed at a
+site from its mutation rate `mu`, as observed at high coverage synonymous sites. By
+default (`--plateau-model-form exponential`), each genomic region and frequency entry
+gets `1 - c - c0 * exp(-k * mu)`, fit by binomial maximum likelihood to the observed
+and possible counts of each context, substitution, and methylation level
+(gnomad_methods `build_models`). It levels off at `1 - c` at the high mutation rates of
+methylated CpG transitions, so CpG and non-CpG sites share a model. The lines of the
+releases up to v4.1.2 (`--plateau-model-form linear`, one per CpG status and genomic region)
+keep rising instead, so they overestimate the expected counts of the least mutable
+sites. The coverage model, which corrects the expected counts of low coverage sites,
+is the same for both forms, and rr multiplies the calibrated expected counts either
+way.
+
+The apply steps read the form from the saved models, so `--apply-models-per-variant`
+and `--apply-models-aggregated` need no flag for it. Use `--path-post-fix` to keep runs
+of the two forms side by side; the training Table takes the path post-fix too, so run
+`--create-training-set` with the same `--path-post-fix` before `--build-models`. New
+models change every expected count, so rerun both apply steps and everything after
+them, including `--compute-rr`, since rr is normalized on them (`--apply-regional-rr`
+stops with an error until then).
+
+Any v4.1.3 outputs already built with the lines are at the same paths, since the form
+isn't part of the model path: to rebuild them with the exponential, start from
+`--build-models` with `--overwrite` and rerun every step after it. Only
+`--apply-regional-rr` (`check_regional_rr_input`) notices a downstream Table built
+from older models.
 
 ### Regional mutation rate (rr)
 
@@ -195,7 +224,8 @@ python -m pytest
 ```
 
 The pipeline needs gnomad_methods at or after the per-base constraint changes
-(gnomad_methods #824, not yet on PyPI), installed from GitHub at the commit
+(gnomad_methods #824) and the exponential plateau models (`build_models`'
+`plateau_model_form`), neither on PyPI yet, installed from GitHub at the commit
 pinned in `requirements.txt`, and Hail 0.2.137 or later for the gamma
 confidence interval, except 0.2.139, which `requirements.txt` excludes for a
 driver memory regression.

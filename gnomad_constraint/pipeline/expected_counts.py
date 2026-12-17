@@ -200,10 +200,14 @@ def main(args: argparse.Namespace) -> None:
                 log10_coverage,
                 hl.eval(ht.apply_models_globals.high_cov_cutoff),
             )
+            # The form of the plateau models, linear or exponential, is read from
+            # their type.
+            plateau_models = res.model_plateau.he()
+            logger.info("Applying plateau models of type %s.", plateau_models.dtype)
             ht = create_per_variant_expected_ht(
                 ht,
                 res.mutation_ht.ht().select("mu_snp"),
-                res.model_plateau.he(),
+                plateau_models,
                 coverage_model=coverage_model,
                 log10_coverage=apply_log10_coverage,
                 use_mane_select=True,
@@ -261,10 +265,12 @@ def main(args: argparse.Namespace) -> None:
                 log10_coverage,
                 hl.eval(ht.apply_models_globals.high_cov_cutoff),
             )
+            plateau_models = res.model_plateau.he()
+            logger.info("Applying plateau models of type %s.", plateau_models.dtype)
             ht = create_aggregated_expected_ht(
                 ht,
                 res.mutation_ht.ht().select("mu_snp"),
-                res.model_plateau.he(),
+                plateau_models,
                 coverage_model=coverage_model,
                 log10_coverage=apply_log10_coverage,
                 use_mane_select=True,

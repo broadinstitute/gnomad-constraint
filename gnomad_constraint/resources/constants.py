@@ -85,6 +85,26 @@ CALIBRATION_GROUPING = ("genomic_region", "build_model", "cpg", "exomes_coverage
 Annotations used to group variants for the mutation rate calibration.
 """
 
+DEFAULT_PLATEAU_MODEL_FORM = "exponential"
+"""
+Default form of the plateau models, set by ``expected_models.py --plateau-model-form``.
+
+The exponential, ``1 - c - c0 * exp(-k * mu)``, levels off at high mutation rates. The
+lines of v4.1.2 and earlier keep rising, so they overestimate the expected counts of
+the least mutable sites.
+"""
+
+EXPONENTIAL_PLATEAU_GROUPING = ("genomic_region",)
+"""
+Fields of the build model group that the exponential plateau models are fit per.
+
+The linear plateau models are fit per CpG status and genomic region. The exponential
+models level off at the high mutation rates of methylated CpG transitions, so one fits
+CpG and non-CpG sites. Each genomic region (autosomes and PAR, chrX non-PAR, chrY
+non-PAR) keeps its own, since each region is sampled in a different number of copies
+per sample.
+"""
+
 AGGREGATE_SUM_FIELDS = (
     "mu_snp",
     "mu",
